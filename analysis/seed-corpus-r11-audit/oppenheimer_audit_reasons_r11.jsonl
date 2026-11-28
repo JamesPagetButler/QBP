@@ -1,0 +1,20 @@
+{"paper": "W1778604937", "n": 8, "grade": "faithful", "reason": "Cor 0.3 proof: 'follows immediately from Corollary 0.2 applied to C=Sch′, E1=P, E2=J': a special case, so generalises(0.2, 0.3) after rewrite."}
+{"paper": "W1778604937", "n": 13, "grade": "faithful", "reason": "Intro: 'The fact that g′′ is a categorical equivalence is an ∞-categorical generalization of Deligne's result [6] Proposition 3.3.2.'"}
+{"paper": "W2015765968", "n": 17, "grade": "faithful", "reason": "Lemma 2.22 states the iff block-form characterisation of P ∈ A′_F on H_F = H_f ⊕ H_f̄."}
+{"paper": "W2080238236", "n": 1, "grade": "faithful", "reason": "Eq. (3.79): μ(λ) = |c_0(λ)|^{-2} = …; equal-value."}
+{"paper": "W2080238236", "n": 19, "grade": "faithful", "reason": "Intro: H^N eigenspinors 'obtained by analytically continuing those on S^N'; Eq. (3.69) is the continuation θ→iy, n→−iλ−N/2; a named method."}
+{"paper": "W2080238236", "n": 20, "grade": "wrong-relation", "reason": "Subject ψ_nl(θ) is an object, not a result; Eq. (3.29)-(3.30) assert ψ_nl(θ) = (−1)^{n−l} φ_nl(π−θ), i.e. equivalent-to (equal-value)."}
+{"paper": "W2085099209", "n": 16, "grade": "wrong-relation", "reason": "Eqs. (62)/(64)-(65) give a formula for the already-named G_ABCD in terms of w, so not defines (rubric §3: formula for an existing quantity → equivalent-to). Also 'quantized', 'self-dual', 'Calabi-Yau' have no support at the locator (5-index ε, transverse space)."}
+{"paper": "W2985524293", "n": 19, "grade": "faithful", "reason": "Lemma 5.3 states both the splitting preservation Λ⁰⊕Λ¹⊕Λ⁶ and Eq. (63) (D^{1/3})² = −ρ_L(Cas_g)+ρ_V(Cas_h)+4."}
+{"paper": "W3146298757", "n": 3, "grade": "faithful", "reason": "Example 2.5.9: 'a map in C is a monomorphism if and only if its diagonal is an equivalence'; equivalent-to (iff)."}
+{"paper": "W3146298757", "n": 12, "grade": "faithful", "reason": "Prop 3.2.9: inclusion exhibits Cat(B) as an accessible localisation of B_Δ; 'In particular … presentable'."}
+{"paper": "W4313326288", "n": 7, "grade": "faithful", "reason": "Inside Prop 5.1, (5.5) introduces δ_{αμνρ} = 1 when {α,μ,ν,ρ}=Δ4, else 0, '(i.e. … the Levi-Civita symbol in absolute value)'; first use."}
+{"paper": "W4390962404", "n": 12, "grade": "wrong-relation", "reason": "Subject is the map g (an object), not a result, so proves is wrong (has-property, or Theorem 1.0.17 proves); object also writes ℓ_{H/X} for ℓ_{H†/X}."}
+{"paper": "W4390962404", "n": 15, "grade": "faithful", "reason": "Theorem 1.0.17 states g: X/(G^la/H†)→Y cohomologically smooth with sheaf Ω^d[d] ⊗ ∧^g Lie G[g] ⊗ ∧^e ℓ_{H†/X}[−e]."}
+{"paper": "W4390977661", "n": 1, "grade": "faithful", "reason": "Definition 1.17: 'A map f … in AnRing is steady if …'."}
+{"paper": "W4390977661", "n": 9, "grade": "faithful", "reason": "Remark 0.6: 'Mann proves faithfully flat descent for discrete rings … in his thesis [Man22] … Mann considers … E(A■) instead of D(A■)'; cited, source as subject per rubric §3(b)."}
+{"paper": "W4390977661", "n": 11, "grade": "faithful", "reason": "Outline: 'In Section 2, we prove fppf descent for discrete rings in the context of condensed mathematics'."}
+{"paper": "W4390977661", "n": 12, "grade": "faithful", "reason": "Construction 1.20 ([Sch19, Ex 7.3, Thm 8.1]): 'We define an uncompleted pre-analytic ring A■ … becomes an analytic ring'; cited."}
+{"paper": "W7168273025", "n": 6, "grade": "faithful", "reason": "'Theorem 1.1 (Corollary 5.2)': the intro theorem is labelled as Corollary 5.2 restated; same result."}
+{"paper": "W7213497312", "n": 11, "grade": "faithful", "reason": "Main theorem (i): 'I_T is coconnective, and there is a canonical isomorphism π0 I_T ≅ T'; matches Prop 3.16."}
+{"paper": "W7213497312", "n": 17, "grade": "faithful", "reason": "Prop 3.16 (1): 'I_T ∈ Cond(Sp)_{≤0}'."}

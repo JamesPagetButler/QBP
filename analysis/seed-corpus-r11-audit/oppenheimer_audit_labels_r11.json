@@ -1,0 +1,109 @@
+{
+ "header": {
+  "labeller": "qbp-oppenheimer",
+  "rubric_sha": "f950c385…ed23",
+  "blind": true
+ },
+ "records": [
+  {
+   "paper": "W1778604937",
+   "n": 8,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W1778604937",
+   "n": 13,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W2015765968",
+   "n": 17,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W2080238236",
+   "n": 1,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W2080238236",
+   "n": 19,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W2080238236",
+   "n": 20,
+   "grade": "wrong-relation"
+  },
+  {
+   "paper": "W2085099209",
+   "n": 16,
+   "grade": "wrong-relation"
+  },
+  {
+   "paper": "W2985524293",
+   "n": 19,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W3146298757",
+   "n": 3,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W3146298757",
+   "n": 12,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W4313326288",
+   "n": 7,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W4390962404",
+   "n": 12,
+   "grade": "wrong-relation"
+  },
+  {
+   "paper": "W4390962404",
+   "n": 15,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W4390977661",
+   "n": 1,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W4390977661",
+   "n": 9,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W4390977661",
+   "n": 11,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W4390977661",
+   "n": 12,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W7168273025",
+   "n": 6,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W7213497312",
+   "n": 11,
+   "grade": "faithful"
+  },
+  {
+   "paper": "W7213497312",
+   "n": 17,
+   "grade": "faithful"
+  }
+ ]
+}
