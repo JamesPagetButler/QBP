@@ -1,0 +1,24 @@
+{
+  "seat": "qbp-oppenheimer",
+  "stage": "r1.1 Q-C fix round (amendment 7)",
+  "amendment": "spikes/prereg/contextus-seed-corpus-r1.1-amend-7.md @ inter 2b13c03, sha256 b47810403ae24ea025b1389366a30928bc83ac0ce1bbeb6eef15f64878ded6ea (verified)",
+  "evidence": "run1/s5_r1.1_l2/fix_qc/W3162009980.fulltext.txt, sha256 57f275d6069e3dde2c55837fb0fd09022fffb37866700677f4c0e58dd74edc0d (verified); plus my L4 file 47538cc0...4989",
+  "rubric": "relation-rubric-v1 (f950c385...), checker-v1 grades and precedence",
+  "exposure": "none for this round: no other reader's fix-round content read; L4 exposure (cartan seq 500) as disclosed at seq 505",
+  "rulings": [
+    {
+      "id": "B8", "paper": "W3162009980", "n": 5,
+      "grade": "wrong-locator",
+      "l4_grade": "faithful",
+      "changed": true,
+      "reason": "The relation holds: equivalent-to (sense equivalent-category), stated, and the paper asserts it. But Prop. 2.1.2's body (full text, offset ~55168) states that condensed sets are equivalent to sheaves on CHaus and to functors on ExtrDisc. It uses ExtrDisc 'of extremally disconnected profinite sets' as a name and never asserts that ExtrDisc-as-compact-Hausdorff equals ExtrDisc-as-profinite. The asserting words are in the Introduction's Definition ('or equivalently, of extremally disconnected profinite sets'), whose own cross-reference for that equivalence is '(cf. Def. 1.1.5)'. The '(cf. Prop. 2.1.2)' tag belongs to the definition of condensed sets. In the body, the equivalence follows from Def. 1.1.8, Remark 1.1.6 and Prop. 1.2.12 (profinite = Stone). So Prop. 2.1.2 is not the asserting result: wrong-locator. My L4 'faithful' rested on following the cf. tag to a body I could not see; the full text shows the tag does not reach this assertion."
+    },
+    {
+      "id": "B9", "paper": "W3162009980", "n": 20,
+      "grade": "faithful",
+      "l4_grade": "faithful",
+      "changed": false,
+      "reason": "Prop. 4.2.7 (full text, offset ~73649): 'There is a fully faithful embedding C ↪ Ani(C) that identifies C with the full subcategory of 0-truncated objects of Ani(C).' The subject is a result. The object encodes the assertion 'C embeds fully faithfully in Ani(C)' (my L4 Q3 reading; consistent with the beekeeper's Q-E). It is asserted at the locator. No attribution is visible: the statement carries no citation, and the text cache has no proofs (0 'Proof' tokens), so 'stated' stands on the visible text."
+    }
+  ]
+}
