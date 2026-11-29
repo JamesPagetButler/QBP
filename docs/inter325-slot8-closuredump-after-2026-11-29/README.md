@@ -40,6 +40,14 @@ A naive byte-diff says **657/665 roots differ** — alarming on its face, but Cl
 
 Per your "read U/D by sampling" — both lists are at [`u-roots-8.txt`](u-roots-8.txt)/[`d-roots-115.txt`](d-roots-115.txt). The 8 U roots are all `GaugeBosons`/`FanoOrientationF3` (small, self-contained, no CDAlg/Quaternion dependency — consistent with why they're untouched by either Mathlib-drift pattern above).
 
+## Cartan's sign-off (seq6313): a stronger, authoritative basis for S=0
+
+**Approved.** Cartan's own independent check is the one that actually carries this gate, and supersedes the ROOT-reference-set criterion above as the *reason* S=0 — that criterion alone would also pass a real statement change that merely swapped one Mathlib constant for another over the same ROOT names (e.g. `=`→`≤`), so it screens candidates but doesn't itself prove nothing structural changed.
+
+The authoritative check: `git diff ce0ddce..f46456c -- proofs/QBP proofs/lakefile.lean proofs/lean-toolchain` — **12 files, +43/−37** (independently re-run and read in full, confirmed byte-for-byte against cartan's own count). Every changed line is inside a proof body (after `:= by`), except: the `crackU` `noncomputable` keyword (no type/value change), the `LeftMulDet` `#eval` demo (not a declaration), one new `import` (`Mathlib.Analysis.ODE.ExistUnique`), and the lakefile/toolchain pin. **No declaration signature or statement line changed anywhere in the bump.** That is what makes every QBP statement source-identical and every ClosureDump difference necessarily Mathlib-side elaboration — consistent with, and now the real grounding for, the two traced causes above.
+
+**For future bumps:** the I-class test should be **"source signature unchanged, read by hand from the proof-only commit range, plus whatever the closure diff shows"** — not a ROOT-name-set comparison alone.
+
 ## What this is and isn't
 
 - **Is:** the committed, reproducible after-ClosureDump record for the same 665 roots, plus a fully-evidenced (not sampled, not assumed) U/D/I/S pre-classification with 0 S.
