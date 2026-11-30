@@ -489,6 +489,13 @@ def cmd_pins(a: argparse.Namespace) -> int:
 
 # ---------------------------------------------------------------- imports
 
+# Matches every Lean4 import-line form that names a Mathlib module: plain `import`, and the
+# `public`/`meta` prefixes and `all` modifier Mathlib itself uses (qbp-architecture, QBP#824
+# review, nit on issuecomment-7286358622 — the original pattern only matched bare `import`).
+MATHLIB_IMPORT_RE = (
+    r"^[ \t]*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(Mathlib[\w.]*)"
+)
+
 
 def qbp_mathlib_imports(proofs: Path) -> list[str]:
     mods: set[str] = set()
@@ -497,7 +504,7 @@ def qbp_mathlib_imports(proofs: Path) -> list[str]:
         if parts[0] in (".lake", "lean-toolcheck"):
             continue
         code = strip_comments(f.read_text(encoding="utf-8", errors="replace"))
-        mods.update(re.findall(r"^[ \t]*import\s+(Mathlib[\w.]*)", code, re.MULTILINE))
+        mods.update(re.findall(MATHLIB_IMPORT_RE, code, re.MULTILINE))
     return sorted(mods)
 
 
@@ -510,7 +517,7 @@ def cmd_imports(a: argparse.Namespace) -> int:
 def cmd_check_imports(a: argparse.Namespace) -> int:
     live = set(qbp_mathlib_imports(Path(a.proofs)))
     code = strip_comments(Path(a.file).read_text())
-    have = set(re.findall(r"^[ \t]*import\s+(Mathlib[\w.]*)", code, re.MULTILINE))
+    have = set(re.findall(MATHLIB_IMPORT_RE, code, re.MULTILINE))
     missing, extra = sorted(live - have), sorted(have - live)
     if missing or extra:
         print(f"toolcheck: import surface STALE — {a.file}")
@@ -544,9 +551,7 @@ def cmd_check_mathlib_resolve(a: argparse.Namespace) -> int:
     for fp in a.file:
         f = Path(fp)
         code = strip_comments(f.read_text(encoding="utf-8", errors="replace"))
-        mods = sorted(
-            set(re.findall(r"^[ \t]*import\s+(Mathlib[\w.]*)", code, re.MULTILINE))
-        )
+        mods = sorted(set(re.findall(MATHLIB_IMPORT_RE, code, re.MULTILINE)))
         missing = [m for m in mods if not mathlib_module_path(proofs, m).is_file()]
         if missing:
             bad = True
