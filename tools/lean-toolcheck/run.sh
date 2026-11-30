@@ -16,9 +16,12 @@
 #            each file is still a separate `lake env lean` process, timed and RSS-measured
 #            with /usr/bin/time; boxrun's RSS watch caps the process group at
 #            TOOLCHECK_MEM_MB and its deadline is TOOLCHECK_TIMEOUT × number of files. Each
-#            inner step ALSO gets its own `timeout -k 10 TOOLCHECK_TIMEOUT` (Finding A,
-#            QBP#824 review, qbp-architecture seq6352/6356): one hung step fails closed within
-#            its own deadline instead of silently consuming the whole lease.
+#            inner step ALSO gets its own `timeout --foreground -k 10 TOOLCHECK_TIMEOUT`
+#            (Finding A, QBP#824 review, qbp-architecture seq6352/6356): one hung step fails
+#            closed within its own deadline instead of silently consuming the whole lease.
+#            `--foreground` keeps the step in the lease's own process group (Finding C,
+#            issuecomment-7285708735) so boxrun's RSS cap and thermal guard still see it;
+#            without it, plain `timeout` moves the step to a new group, invisible to both.
 #   TOOLCHECK_PER_FILE=1  one boxrun lease PER FILE (per-file boxrun records: pauses, max Tctl).
 #
 # Reads the pins from proofs/lean-toolchain and proofs/lakefile.lean — no version is
@@ -475,9 +478,17 @@ INPUTS_SHA="$(sha256sum "$RAW/inputs.json" | cut -d' ' -f1)"
 # boxrun's own --timeout for the non-INNER branch. GNU `timeout` counts wall time (deming
 # seq6368/Nidavellir#164): there is no pause/resume here (that's boxrun's per-file behavior, not
 # this in-process one), so wall time is the right clock for this deadline.
+# Finding C (qbp-architecture, QBP#824 review, issuecomment-7285708735): plain `timeout` calls
+# setpgid(0,0) and puts the step in a NEW process group, invisible to boxrun's group-based RSS
+# cap and thermal-guard signal — so in batch mode the Lean steps ran with NO enforced memory
+# bound at all (and couldn't be paused for heat). `--foreground` keeps `timeout` and its child in
+# the caller's (the single batch boxrun lease's) process group, so boxrun sees them again. Its
+# documented limit ("children of COMMAND will not be timed out") doesn't apply here: every step
+# starts with ISO (`unshare --pid --kill-child`), so killing `unshare` tears down the whole PID
+# namespace below it, grandchildren included.
 bx() {
   local tag="$1"; shift
-  if [[ "$INNER" == 1 ]]; then "$TIMEOUT_BIN" -k 10 "$TIMEOUT" "$@"
+  if [[ "$INNER" == 1 ]]; then "$TIMEOUT_BIN" --foreground -k 10 "$TIMEOUT" "$@"
   else "$BOXRUN" --gpu --mem-mb "$MEM_MB" --timeout "$TIMEOUT" --wait --label "lean-toolcheck-${tag}-${RUN_ID}" -- "$@"
   fi
 }
