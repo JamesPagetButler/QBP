@@ -1030,6 +1030,14 @@ def test_r8_h4_write_scope_regex_is_linear():
     assert c._WF_WRITE_SCOPE_RE.search("# " + letters) is None
     assert c._WF_POWER_RE.search("# " + letters) is None
     assert time.monotonic() - t0 < 2.0, time.monotonic() - t0
+    # r9 (I2, kills H4b): the lookbehind must exclude `-` (and `_`, digits) too.
+    # Narrowed to (?<![a-z]), a match may start after every `-` and `[a-z-]*`
+    # re-scans to the run's end: quadratic, ~5.5 s on 20 k `a-` vs ms linear.
+    for run in ("a-" * 20_000, "_a" * 20_000, "1a" * 20_000):
+        assert len(run) == 40_000
+        t0 = time.monotonic()
+        assert c._WF_WRITE_SCOPE_RE.search("# " + run) is None
+        assert time.monotonic() - t0 < 2.0, (run[:4], time.monotonic() - t0)
     # still matches real grants
     for txt in (
         "pull-requests: write",
@@ -1109,10 +1117,35 @@ def test_r8_h2_alias_bomb_and_recursive_alias():
     assert "Traceback" not in r.stderr, r.stderr[-500:]
     assert r.returncode == 0, r.stdout[:300]  # cycle visited once; no grant
     assert c._permissions_power("a: &a [*a]\npermissions: {checks: write}\n")
-    # pathologically deep nesting: RecursionError (in the loader, before the
-    # walk can recurse) → power, no traceback
+    # pathologically deep nesting: RecursionError in the loader → power, no
+    # traceback (a shallower flow list overflows in the walk instead: r9 test)
     deep = "a: " + "[" * 2000 + "]" * 2000 + "\n"
     assert c._permissions_power(deep) is True
+
+
+def test_r9_h2b_deep_flow_list_reaches_the_walk_recursion_catch():
+    # r9 (I1, kills H2b): the walk's RecursionError catch IS reachable.  A
+    # 350-deep flow list loads fine in safe_load (it fails only from ~500), but
+    # walk() spends two frames per list level and overflows first.  The grant
+    # after it is YAML-escaped, so neither text regex sees it: only the catch
+    # (fail closed → power) keeps this PR in the merge lane.
+    import yaml
+
+    depth = 350
+    witness = (
+        "x: "
+        + "[" * depth
+        + "]" * depth
+        + '\npermissions:\n  pull-requests: "\\x77rite"\n'
+    )
+    assert len(witness.encode()) == 745, len(witness.encode())
+    yaml.safe_load(witness)  # loads: the overflow is in the walk, not the loader
+    assert c._WF_WRITE_SCOPE_RE.search(witness) is None
+    assert c._WF_POWER_RE.search(witness) is None
+    assert c._permissions_power(witness) is True
+    r = _power_rc(".github/workflows/new.yml", witness)
+    assert "Traceback" not in r.stderr, r.stderr[-500:]
+    assert r.returncode == 1 and "merge-lane" in r.stdout, r.stdout[:300]
 
 
 def test_r8_h3_verdict_job_requires_pyyaml_before_the_verdict():
