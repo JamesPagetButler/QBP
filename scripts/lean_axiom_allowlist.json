@@ -1,0 +1,48 @@
+{
+  "policy": "Exact, issue-linked, identity-pinned exceptions to the CI axiom audit (QBP #827; director ruling, option (a); identity pins per PR #829 Red Team finding 3). Each entry names ONE fully qualified declaration, its MODULE and a FINGERPRINT (SHA-256 of the canonical serialisation the Lean auditor computes: the constant's statement/body plus every project constant it reaches), and for EACH excepted axiom its exact name, module and fingerprint, plus the open issue that owns it. A declaration is allowed only if name, module and fingerprint match AND its non-standard axioms are EXACTLY the entry's, each with matching module and fingerprint. The pins are identity checks only; no axiom name decides pass or fail. Any other non-standard axiom fails the gate; an entry whose declaration is not reported, or no longer matches, is STALE and fails, so the entry must be deleted when its issue lands (or re-pinned after review — never widened). No wildcards, prefixes or per-file entries. A Lean toolchain bump that renumbers the native axiom, or any edit to a project constant the theorem reaches, makes the entry stale on purpose: re-check it.",
+  "entries": [
+    {
+      "declaration": "hessian_traceSq_1152_universal",
+      "module": "SedenionHessianTraceSq",
+      "fingerprint": "b983c083def33ec420ac43d50dd117c4b36b9a671c195c558029bf45e1ada4a1",
+      "axioms": [
+        {
+          "name": "hessian_traceSq_1152_universal._native.native_decide.ax_1_1",
+          "module": "SedenionHessianTraceSq",
+          "fingerprint": "0bdb643f9c2a20f35e5bf776f7825504939f82cecec2711dbfaad47a34ac88d9"
+        }
+      ],
+      "issue": 582,
+      "reason": "Sprint12-Inherited/SedenionHessianTraceSq.lean: the one documented native_decide theorem of the corpus (kernel decide impractical). Issue #582 (OPEN) resolves it by native-compute attestation, not a kernel proof.",
+      "repinned": {
+        "note": "re-checked for v4.36.0 (inter#325 slot 8); fingerprint moved with the toolchain bump, identity did not",
+        "toolchain": "leanprover/lean4:v4.36.0, Mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+        "old_fingerprint": "81974184ddd29e4bfb5312eb1dfa704b554969440099ea13982ccafe7c6465c0",
+        "new_fingerprint": "b983c083def33ec420ac43d50dd117c4b36b9a671c195c558029bf45e1ada4a1",
+        "identity_check": "declaration name, module and the single depended-on axiom name (hessian_traceSq_1152_universal._native.native_decide.ax_1_1) are unchanged; `git diff` of Sprint12-Inherited/SedenionHessianTraceSq.lean against the before-snapshot source commit ce0ddce is empty — the file was not touched by this bump"
+      }
+    },
+    {
+      "declaration": "hessian_traceSq_1152_universal._native.native_decide.ax_1_1",
+      "module": "SedenionHessianTraceSq",
+      "fingerprint": "0bdb643f9c2a20f35e5bf776f7825504939f82cecec2711dbfaad47a34ac88d9",
+      "axioms": [
+        {
+          "name": "hessian_traceSq_1152_universal._native.native_decide.ax_1_1",
+          "module": "SedenionHessianTraceSq",
+          "fingerprint": "0bdb643f9c2a20f35e5bf776f7825504939f82cecec2711dbfaad47a34ac88d9"
+        }
+      ],
+      "issue": 582,
+      "reason": "The per-call native axiom that native_decide declares for hessian_traceSq_1152_universal is itself a constant of the same module; the audit (every declaration) reports it as depending on itself. Same exception as the entry above, issue #582.",
+      "repinned": {
+        "note": "re-checked for v4.36.0 (inter#325 slot 8); fingerprint moved with the toolchain bump, identity did not",
+        "toolchain": "leanprover/lean4:v4.36.0, Mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+        "old_fingerprint": "d1034767b9cafca505882e44d65e8586e8be616261b95139db4b0c5aff69d9e3",
+        "new_fingerprint": "0bdb643f9c2a20f35e5bf776f7825504939f82cecec2711dbfaad47a34ac88d9",
+        "identity_check": "declaration name and module are unchanged (self-referential entry, same axiom as above); `git diff` of Sprint12-Inherited/SedenionHessianTraceSq.lean against the before-snapshot source commit ce0ddce is empty — the file was not touched by this bump"
+      }
+    }
+  ],
+  "pins_recorded": "Pins originally observed by the Lean auditor in CI run 45515692569 (head 22200a2) on master's proofs/ tree, toolchain v4.30.0; recorded after review of the module and axiom names (SedenionHessianTraceSq; the per-call native axiom). Re-pinned 2026-11-29 for inter#325 slot 8 (toolchain v4.36.0/Mathlib fc4f59e) per each entry's own `repinned` record above — the source file is byte-identical to the before-snapshot, so the re-pin is a toolchain-serialization artifact, not a content review."
+}

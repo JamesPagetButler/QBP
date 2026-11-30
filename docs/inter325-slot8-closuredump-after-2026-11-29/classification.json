@@ -1,0 +1,4629 @@
+{
+ "results": [
+  {
+   "root": "QBP_Cosmo_DenseMatter_iron_to_ns_dim_im_octonion_link",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Cosmo_FanoChoiceInformation_fano_choice_information",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Cosmo_Nucleosynthesis_alpha_particle_is_quaternionic",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Cosmo_Nucleosynthesis_iron_56_double_octet",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Cosmo_Nucleosynthesis_oxygen_16_is_sedenion",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Cosmo_Nucleosynthesis_silicon_28_alpha_ladder",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Cosmo_RedshiftEvolution_a0_inverse_scale_factor",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Cosmo_RedshiftEvolution_a0_redshift_evolution",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Cosmo_RedshiftEvolution_btfr_mass_correction",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Cosmo_RedshiftEvolution_kappa_inverse_mass",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Cosmo_SeedMass_M_seed_arg_nonneg",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Cosmo_SeedMass_M_seed_pos",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Cosmo_SeedMass_S_BH_at_M_seed",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Cosmo_SeedMass_S_BH_at_M_seed_log_seven",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Experiments_AngleDependent_expectation_angle",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_AngleDependent_prob_down_angle",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_AngleDependent_prob_down_angle_sin_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Experiments_AngleDependent_prob_up_angle",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_AngleDependent_prob_up_angle_cos_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Experiments_AngleDependent_prob_up_theta_pi",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_AngleDependent_prob_up_theta_pi_div_two",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_AngleDependent_prob_up_theta_zero",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_complex_mul_j",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_coupling_cancellation",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_coupling_cancellation_inner",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_coupling_decomposition",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_coupling_decomposition_real",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_j_complex_j",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_j_mul_complex",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_normSq_sympForm",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_qJ_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_quatFraction_le_one",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_quatFraction_nonneg",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_quatFraction_zero_iff",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_visibility_antitone_background",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_visibility_correlated",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_visibility_eq_one_sub_quatFraction",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_visibility_le_one",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_visibility_nonneg",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_visibility_one",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_DoubleSlit_visibility_zero",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_General3D_expectation_azimuthal_invariance",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_General3D_expectation_general",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_General3D_prob_up_antiz_on_z",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_General3D_prob_up_general",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_General3D_prob_up_same_direction",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_General3D_prob_up_x_on_z",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_General3D_prob_up_y_on_z",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_General3D_prob_up_z_on_z",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_SternGerlach_expectation_x_measured_z_is_zero",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_SternGerlach_prob_down_x_measured_z_is_half",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Experiments_SternGerlach_prob_up_x_measured_z_is_half",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_Breakdown_complex_no_linear_order",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_Breakdown_octonion_no_order",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_Breakdown_quaternion_no_linear_order",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_Breakdown_sedenion_no_order",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_N_exp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_N_sAll",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_alt_assoc_one_right",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_anticomm_of_orthogonal_imaginary",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_assoc_e",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_assoc_self_eq_laMap",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_basis_expansion",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_cdAlg_mul_add_swap",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_cdAlg_mul_add_swap_pure",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_cdAlg_mul_one",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_cdAlg_one_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_cdAlg_sq_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_cdAlg_two_assoc",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_contractCoeffZ_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_contractMap_bilinear",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_contractMap_e",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_contractMap_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_e_mul_e",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_exp_eq_quaternion",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_exp_log",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_exp_neg_mul_exp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_exp_smul_add_real",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_exp_unit_axis_real",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_imaginary_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laCoeffZ_hi_hi",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laCoeffZ_lo_hi0",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laCoeffZ_lo_hi_sym",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laCoeffZ_lo_lo",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laMap_e",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laMap_e_e_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laMap_expand_sums",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laMap_hiPart_hiPart",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laMap_loOf_hiOf_self",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laMap_loOf_hiOne",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laMap_loPart_loPart",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_laMap_lo_hi_antisym",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_left_mul_sq_imaginary",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_log_exp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_mulCoeff_four_eq_sgnTable",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_mulCoeff_props",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_mulCoeff_three_eq_fano",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_mul_add_mul_comm",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_N_exp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_artin",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_artin_assoc",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_artin_gen",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_assoc_contract",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_assoc_vanishes_iff_commute",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_commutant",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_e1_e2_not_commute",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_exp_log",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_exp_neg_mul_exp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_exp_smul_add",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_exp_smul_add_real",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_log_exp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_moufang_left",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_moufang_middle",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_moufang_right",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_power_associative",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_octonion_power_associative_4",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sAllLZ_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sAll_assoc_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sAll_components_commute",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sAll_coord",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sAll_coord_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sAll_left_mul_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sAll_left_mul_sq_via_T2c",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sAll_mul_coord",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sAll_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedContractZ",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedContract_basis",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedWitX_alternator_ne_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedWitX_cdHi",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedWitX_cdLo",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedWitX_coord_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_N_exp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_alternator_contract",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_alternator_vanishes_iff_components_commute",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_exp_log",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_exp_neg_mul_exp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_exp_smul_add",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_exp_smul_add_real",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_log_exp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_not_alternative_via_commutator",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_power_associative",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDAlg_sedenion_power_associative_4",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDDimension_even_tower_imDim",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDDimension_finrank_cdAlg",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CDDimension_finrank_imSubmodule",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CPPhase_cos_sq_delta_CP",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CPPhase_sin_sq_delta_CP",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CPPhase_tan_delta_CP",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_CrossProduct_cross_antisymm",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrossProduct_cross_reCoord_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrossProduct_cross_self",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrossProduct_no_sedenion_composition_for_cross",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrossProduct_octonion_cross_norm_identity",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrossProduct_octonion_cross_orthogonal_left",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrossProduct_octonion_cross_orthogonal_right",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrossProduct_quaternion_cross_norm_identity",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrossProduct_quaternion_cross_orthogonal_left",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrossProduct_quaternion_cross_orthogonal_right",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_CDAut_map_assoc",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_CDAut_map_conj",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_CDAut_map_re_and_N",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_alternator_expansion_off_vacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_aut_alternator_flat",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_aut_genByPair",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_aut_hosting_equivariant",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_aut_image_quatSpan",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_aut_map_isVacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_cdLiftFun_bijective",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_cdLiftFun_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_cdLift_ell",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_cdLift_gradeAut3_ne_id",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_crystal_quatSpan_independent",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_crystal_quaternion_table",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_deriv2_potential_at_vacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_ell_isVacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_eq_of_halves",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_exists_mem_lowHalf_rotAut3_not_mem",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_exists_pole_flip_vacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_genByPair_neg_right",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_gradeAut_ell",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_gradeAut_hosting_equivariant",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_gradeAut_ne_id",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_gradeMap_involutive",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_gradeMap_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_hessQuad_closed",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_hessQuad_eigenvalue_even_exists",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_hessQuad_eq_transverse",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_hessQuad_flatDir",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_hessQuad_pole_eq_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_inQuatSpan_ell_right",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_inQuatSpan_of_dir",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_isVacuum_iff_alternator_flat",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_left_mul_sq_at_vacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_left_mul_sq_scalar_iff_vacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_mul_swap_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_neg_left_mul_sq_at_vacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_potential_taylor_at_vacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_quatSpan_dir_proper",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_quatSpan_eq_cd_double",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_quatSpan_inter_lowHalf",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_reCoord_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rho_moves_cd_half",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rotAut3_ell",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rotAut3_hosting_equivariant",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rotAut3_lowHalf_not_subset",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rotAut3_moves_lowHalf",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rotAut3_ne_id",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rotAut3_pow_three",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rotMap3_cube",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rotMap3_loOf",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rotMap3_loOf_mul_ell",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rotMap3_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rot_hi_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_rot_lo_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_sAll_isVacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_sedWitX_not_isVacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_split_lo_hi",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_vacuum_eigenvalue_unique",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_vacuum_hosts_quaternion",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_vacuum_iff_parametrised",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_vacuum_norm_parametrised",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_CrystalHosting_vacuum_pole_of_dir_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_commutator_eq_two_smul_cross",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_commutator_sub_central",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_im_coord_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_octonion_commutator_norm",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_octonion_commutator_norm_im",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_rot120_h22_of_h11",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_rot120_invariant_form_scalar",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_rot180_admits_nonscalar",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_sedenion_gram_nonneg",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_sedenion_landscape_descends",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_DeltaLandscape_sedenion_landscape_nonneg",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_FanoGenesis_fano_anticommutative",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_FanoGenesis_imaginary_units_square_neg_one",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_FanoGenesis_lines_units_consistent",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_FanoGenesis_octonion_non_associative",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_FanoOrientationF3_Omul",
+   "class": "U"
+  },
+  {
+   "root": "QBP_Foundations_FanoOrientationF3_e",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_FanoOrientationF3_fanoTableF4",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_FanoOrientationF3_fanoTableF4_eq_cayleyDickson",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_FanoOrientationF3_signedBasis",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_G2Transitivity_g2_transitive_genuine_automorphisms",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_assoc_e1_e2_e4_ne_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_assoc_e1_e2_e4_ne_zero_structural",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_assoc_orthogonal_triple",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_assoc_orthogonal_triple_ne_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_bil_eq_inner",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_bil_mul_left_adjoint",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_bil_mul_right_adjoint",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_bil_proj4",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_bil_u_uv",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_bil_v_uv",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_ell_mem_quatDouble",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_encoding_family_member",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_encoding_family_transitive_of_aut",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_exists_orthonormal_perpIm_frame",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_fano_pair_frame",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_finrank_eq_four_of_associative",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_finrank_perpIm_eq_six",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_finrank_quaternion_frame",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_gen4_eq_range",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_hess_trace_transverse",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_hess_trace_transverse_exists",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_lMul_comp_eq_iff_assoc_forall",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_lMul_comp_eq_iff_assoc_mem",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_lMul_comp_fails_on_octonions",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_lMul_comp_of_forall",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_lMul_comp_on_quaternion_frame",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_leftMul_sq_eq_neg",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_map_span_gen4",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_mem_quatDouble_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_mul_assoc_flip",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_mul_mem_quatDouble",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_not_associative_of_gt_span4",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_one_mem_quatDouble",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_perp_span4_left_module",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_perp_span4_right_module",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_perp_stable_under_leftMul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_quatDouble_eq_of_mul_u",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_quatDouble_proper",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_quatSpan_subset_quatDouble",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_quaternion_frame_codim_four'",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_quaternion_frame_codim_four",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_quaternion_frame_linearIndependent",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_quaternion_frame_subalgebra",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_quaternion_frame_table",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_rMul_injective",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_residual_orth_uv",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_rotAut3_image_quatDouble",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_span4_eq_of_associative",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_span4_maximal",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_span4_sup_rMul_eq_top",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_span_gen4_u_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_HolographicSubalgebra_transComp_surjOn_perpIm",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_Hurwitz_octonion_norm_multiplicative",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_Hurwitz_sedenion_not_composition",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_Hurwitz_tower_dims_in_1248",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_assoc_self_add_smul_ell",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_cdComm_eq_comm_imHi",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_delta_blind_to_ell",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_delta_eq_neg_assoc",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_delta_vanishes_on_inFlightSpan",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_ell_mem_ker_delta",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_ell_mul_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_gradVof_components_mem_kernelAlgebra",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_gradVof_mem_kernelAlgebra",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_inFlightSpan_assoc",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_inFlightSpan_mul_closed",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_inFlight_associative_even_where_alternator_nonzero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_inFlight_closed_associative",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_inFlight_dependent_of_pOf_eq_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_inFlight_independent",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_inFlight_independent_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_inQuatSpanOct_assoc",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_inQuatSpanOct_conj",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_inQuatSpanOct_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_left_mul_sq_ell_shift",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_left_mul_sq_on_inFlightSpan",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_one_mem_ker_delta",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_pOf_eq_zero_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_quatSpan_assoc",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_quatSpan_mul_expand",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_s_mem_ker_delta",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_s_mul_ell_mem_ker_delta",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_self_mem_kernelAlgebra",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_InFlightAlgebra_smul_self_add_smul_gradV_mem_kernelAlgebra",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LeftMulDet_octonionLeftMul_det",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LeftMulDet_octonionLeftMul_det_comm",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LeftMulDet_octonionLeftMul_det_eq_zero_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_LocaleValuation_card_mul_le_top",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_LocaleValuation_eq_zero_of_compressed",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_crack_vacNucleus_not_defOpens",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_crack_vacNucleus_separates_inside_level_set",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_iInf_sublevel_eq_bot_of_interior_eq_empty",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_iInf_sublevel_eq_interior",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_natural_valuation_vanishes_of_const",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_vacNucleus_fixed_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_vacNucleus_natural",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_vacNucleus_trace_injective",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_LocaleDynamics_vacNucleus_trace_surjective",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_N_mul_ell",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_N_mul_right_of_hi",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_N_mul_right_of_lo",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_N_split",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_assoc_self_ell",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_assoc_self_zero_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_cdHi_ell_commutator",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_cdHi_ell_commutator_imaginary",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_cdHi_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_cdLo_ell_commutator",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_cdLo_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_ell_p_mul_p",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_ell_p_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_ell_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_genByPair_ell_mem_quatSpan",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_genBy_mem_span",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_genBy_unit_imag_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_half_hypothesis_necessary",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_p_ell_anticomm",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_p_mul_ell_p",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_p_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_quatSpan_conj_closed",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_quatSpan_mul_closed",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_quatSpan_proper",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_rightMul_isometry_of_half",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_sum_N_basis_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NoAutonomousDynamics_sum_N_mul_basis",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NormForm_N_eq_zero_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NormForm_N_nonneg",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NormForm_bil_eq_reCoord_mul_conj",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NormForm_bil_symm",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NormForm_octonion_bilinear_form",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NormForm_octonion_norm_form_composition",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NormForm_sedenion_bilinear_form",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_NormForm_sedenion_norm_form_not_composition",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_Octonion32Count_all_sedenion_lines_associative",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_Octonion32Count_alternative_subspace_count_32_eq_fifty",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_Octonion32Count_base_copies_persist",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_Octonion32Count_base_plus_crossing_eq_fifty",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_Octonion32Count_crossing_pass_iff_discriminator",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_Octonion32Count_forty_two_split",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_OctonionAutBranching_gammaAut",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_OctonionAutBranching_gamma_bijective",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_OctonionAutBranching_gamma_fixes_hosted",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_OctonionAutBranching_gamma_id_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_OctonionAutBranching_gamma_mul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_QBPHorizonFoundations_accreting_horizon_spacelike",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_QBPHorizonFoundations_eta_symmetric_spectrum_zero",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_QBPHorizonFoundations_hubble_half_entropy",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_N_seamX",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_k1_mul_k3_coord2",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_k1_mul_seamX",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_k1_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_k2_mul_seamX",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_k3_mul_seamX",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_k4_mul_seamX",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_octonion_copy_mul_eq_zero_imp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_octonion_copy_mul_eq_zero_imp_right",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_octonion_copy_mul_injective",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_octonion_copy_mul_injective_right",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_seamL_ker_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_seamR_ker_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_seamX_mul_k1",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_seamX_mul_k2",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_seamX_mul_k3",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_seamX_mul_k4",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_seamX_not_in_octonion_copy",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_seam_finrank_ker_eq_four",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_seam_finrank_range_eq_twelve",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_sum_N_mul_basis_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_zd_witness_frobenius_preserved",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_zd_witness_kernel_not_subalgebra",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_zd_witness_kernels_coincide",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamKernel_zd_witness_left_kernel_four",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_N_basisPair_le_neg",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_N_basisPair_split",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_basisPair_sq_split",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_finrank_seamEig_four",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_finrank_seamEig_two",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_finrank_seamEig_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_midSpan_sup_topSpan_sup_seamKerSpan",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_proj_decomp",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_sbpEig_four_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_sbpEig_seam",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_sbpEig_zero_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_sbpG_eigenvalue_mem_Icc",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_sbpG_rayleigh",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_sbpG_seam",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_sbpGram_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_sbpL_seam",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_sbp_sq_eq_zero_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seamEig_four_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seamEig_two_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seamEig_zero_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seamGR_eq_seamG",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seamG_cubic",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seamG_self_adjoint",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seamGram_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seamLm_ker_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seamRGram_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seamRm_ker_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_seam_gram_lr",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_top_plane_on_ridge_mem",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SeamSpectrum_top_plane_zero_divisor",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SedenionOctonionCount_alternative_fails",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SedenionOctonionCount_alternative_hyperplane_count_eq_eight",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SedenionOctonionCount_alternative_passes",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SedenionOctonionCount_zero_divisor_normal10",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SedenionOctonionCount_zero_divisor_normal11",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SedenionOctonionCount_zero_divisor_normal12",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SedenionOctonionCount_zero_divisor_normal13",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SedenionOctonionCount_zero_divisor_normal14",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SedenionOctonionCount_zero_divisor_normal15",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SedenionOctonionCount_zero_divisor_normal9",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SpatialFirstLink_localeIsoOfCondensed_hom",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SpatialFirstLink_realTop_locale_eq",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_SpectralMoments_f2_scaling",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SpectralMoments_f4_scaling",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_SpectralMoments_profileMoment_dilate",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_complex_alternative",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_complex_associative",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_complex_division",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_complex_flexible",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_complex_mul_comm",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_complex_norm_composition",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_quaternion_alternative",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_quaternion_associative",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_quaternion_division",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_quaternion_flexible",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_quaternion_norm_composition",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_real_alternative",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_real_associative",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_real_division",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_real_flexible",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_real_mul_comm",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Foundations_TowerLaws_real_norm_composition",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TransitionState_add_vNeutral_ne",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TransitionState_add_vNeutral_preserves_data",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TransitionState_exists_vNeutral_ne_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TransitionState_finrank_tangent",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TransitionState_finrank_vNeutral",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TransitionState_hypotheses_satisfiable",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TransitionState_vNeutral_add_normal",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TransitionState_vNeutral_eq_tangent_of_gradient_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_TransitionState_vNeutral_neg",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_UnitQuaternion_mem_Sp1_iff_norm",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_UnitQuaternion_norm_mul_of_unit",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_UnitQuaternion_norm_preserving_iff_unit",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_imH_casimir",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Foundations_imH_structure_constants",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_GaugeBosons_anomaly_cancellation",
+   "class": "D"
+  },
+  {
+   "root": "QBP_GaugeBosons_charge_multiplicities",
+   "class": "U"
+  },
+  {
+   "root": "QBP_GaugeBosons_charge_quantisation",
+   "class": "D"
+  },
+  {
+   "root": "QBP_GaugeBosons_charge_spectrum",
+   "class": "D"
+  },
+  {
+   "root": "QBP_GaugeBosons_eigenvalue_ratio_factor",
+   "class": "U"
+  },
+  {
+   "root": "QBP_GaugeBosons_eigenvalue_ratios",
+   "class": "U"
+  },
+  {
+   "root": "QBP_GaugeBosons_hessian_multiplicities_unique",
+   "class": "U"
+  },
+  {
+   "root": "QBP_GaugeBosons_hessian_spectrum_moments",
+   "class": "U"
+  },
+  {
+   "root": "QBP_GaugeBosons_im_quaternion_dim_three",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_GaugeBosons_nonzero_eigenspace_dims",
+   "class": "U"
+  },
+  {
+   "root": "QBP_GaugeBosons_particle_charge_sum_value",
+   "class": "D"
+  },
+  {
+   "root": "QBP_GaugeBosons_total_state_count",
+   "class": "U"
+  },
+  {
+   "root": "QBP_Optics_Fraunhofer_fraunhoferIntensityFull_factor",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Optics_Fraunhofer_fraunhoferIntensityFull_le",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Optics_Fraunhofer_fraunhoferIntensityFull_nonneg",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Optics_Fraunhofer_fraunhoferIntensityFull_slit_width_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Optics_Fraunhofer_fringeSpacing_inverse_d",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Optics_Fraunhofer_fringeSpacing_linear_L",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Optics_Fraunhofer_fringeSpacing_linear_lambda",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Optics_Fraunhofer_intensity_at_maximum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Optics_Fraunhofer_intensity_at_minimum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_SpectralAction_ProfileFit_profile_uniqueness",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Substrate_Hosting_Universe_hosted_eq_quatSpan",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_Universe_nonPole_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_deriv2_potential_at_universe",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_exists_nonPole_universe",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_hosting_equivariant",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_hosting_equivariant_grade",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_hosting_equivariant_rot3",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_inFlight_no_complex_structure",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_inFlight_no_quaternion_closure",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_inFlight_nonempty",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_isVacuum_smul_iff",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_local_spectrum_at_universe",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_local_spectrum_at_universe_smul",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_mem_inFlight_iff_potential",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_mem_universeSpace_iff_complex_structure",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_mem_universeSpace_iff_potential",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_normalise_mem_stateSphere",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_polePlus_hessian_eq_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_polePlus_hosted_eq_complex",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_polePlus_not_nonPole",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_pole_hosts_complex",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_potential_descends",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_potential_eq_zero_iff_isVacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_potential_taylor_at_universe",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_smul_ell_hosted_eq_complex",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_stateSphere_map_mem",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_stateSphere_partition",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universeSpace_inFlight_disjoint",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universeSpace_ne_stateSphere",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universeSpace_nonempty",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universeSpace_nonpole",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universeSpace_union_inFlight",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universe_eigenvalue_unique",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universe_hessian_eigenvalue",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universe_hessian_eigenvalue_depends_only_on_b0_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universe_hosted_proper",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universe_hosts_quaternion",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universe_intersection_eq_complex",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_Hosting_universe_quaternion_table",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowBridge_gradV_mem_kernelAlgebra",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowBridge_gradVhi_eq_cdHi_gradV",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowBridge_gradVlo_eq_cdLo_gradV",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowBridge_gradVof_eq_gradV",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowBridge_smul_self_add_smul_gradV_mem_kernelAlgebra",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_bil_gradV_self",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_ellSq_limit_eq_closed_form",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_ellSq_limit_ge_initial",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_ellSq_monotone_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_ellSq_tendsto_closed_form",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_gram_ray",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_gram_sum_hasDerivAt_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_hasDerivAt_ellCoeff_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_hasDerivAt_ellSq_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_hasDerivAt_gramA_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_hasDerivAt_gramC_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_hasDerivAt_gramP_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_isRayCoord_ellSq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_isRayCoord_gramA_sub",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_isRayCoord_gramC_sub",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_isRayCoord_gramP",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_isRayCoord_rayVec",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_quench_relation",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_quench_relation_univ",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_quench_root_ge_initial",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_quench_root_pick",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_quench_root_pick_aux",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_rayVec_collinear",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowInvariants_ray_minor_eq_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowLeafFoliation_cdHi_gradV_eq_plane_comb",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowLeafFoliation_cdLo_gradV_eq_plane_comb",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowLeafFoliation_gradV_mem_fixed_leaf",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowLeafFoliation_liftLeaf_gradV_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowLeafFoliation_octonion_double_comm_pure",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowLeafFoliation_rk4Stage_mem_fixed_leaf",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowLeafFoliation_ruleField_mem_fixed_leaf",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlowLeafFoliation_ruleField_mem_kernelAlgebra",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_abs_normForm_mul_sub_le",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_abs_normForm_mul_sub_le_right",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_contDiff_potential",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_crystal_not_zeroDivisor",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_eulerStep_injOn",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_exists_isMaxOn_potential_stateSphere",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_exists_lipschitzOnWith_ruleField",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_exists_rest_point_not_vacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_exists_ruleField_ne_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_flow_time_map_injective",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_flow_unique_of_endpoint",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_flow_unique_of_mem_Icc",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_gradV_eq_zero_of_isVacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_hasDerivAt_potential_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_hasGradientAt_potential",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_normForm_eulerStep",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_normForm_mul_eq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_not_zeroDivisor_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_omega_avoids_locus",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_omega_avoids_zeroDivisors",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_potential_antitone_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_potential_eq_cross",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_potential_eq_normForm_sq_of_mul_eq_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_potential_eq_one_of_zeroDivisor",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_potential_le_initial_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_potential_le_normForm_sq",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_potential_nonincreasing_along_flow",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_renormStep_injOn_of_normForm_const",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_ruleField_bil_self",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_ruleField_coord_zero",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_ruleField_eq_zero_of_isVacuum",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_ruleField_eq_zero_of_potential_eq_one",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Substrate_RuleFlow_stateSphere_invariant",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Units_eV_in_J_pos",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Units_e_SI_pos",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Units_energy_round_trip",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Units_h_SI_pos",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Units_hbar_SI_pos",
+   "class": "I",
+   "root_added": [],
+   "root_removed": [],
+   "s_candidates": []
+  },
+  {
+   "root": "QBP_Units_hbar_code_pos",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Units_k0_code_pos",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Units_m_code_pos",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Units_position_round_trip",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Units_v_z_code_eq_40",
+   "class": "D"
+  },
+  {
+   "root": "QBP_Units_v_z_code_pos",
+   "class": "D"
+  },
+  {
+   "root": "QBP_expectation_orthogonal_is_zero",
+   "class": "D"
+  },
+  {
+   "root": "QBP_prob_up_orthogonal_is_half",
+   "class": "D"
+  },
+  {
+   "root": "alpha_near_inv_sqrt3",
+   "class": "D"
+  },
+  {
+   "root": "band_inversion_satisfied",
+   "class": "D"
+  },
+  {
+   "root": "bi_screening_valid",
+   "class": "D"
+  },
+  {
+   "root": "c2z_reverses_momentum",
+   "class": "D"
+  },
+  {
+   "root": "cl_screening_correct",
+   "class": "D"
+  },
+  {
+   "root": "clifford_anticommutation",
+   "class": "D"
+  },
+  {
+   "root": "clifford_collapse_to_quaternion",
+   "class": "D"
+  },
+  {
+   "root": "convergence_ordering",
+   "class": "D"
+  },
+  {
+   "root": "dirac_helicity",
+   "class": "D"
+  },
+  {
+   "root": "eigenspace_gauge_match",
+   "class": "D"
+  },
+  {
+   "root": "growth_enhancement",
+   "class": "D"
+  },
+  {
+   "root": "hessian_traceSq_1152_universal",
+   "class": "D"
+  },
+  {
+   "root": "honeycomb_chirality",
+   "class": "D"
+  },
+  {
+   "root": "honeycomb_z3_cyclic",
+   "class": "D"
+  },
+  {
+   "root": "jeff_half_filling",
+   "class": "D"
+  },
+  {
+   "root": "kramers_degeneracy",
+   "class": "D"
+  },
+  {
+   "root": "kramers_orthogonality",
+   "class": "D"
+  },
+  {
+   "root": "moire_fragile_topology",
+   "class": "D"
+  },
+  {
+   "root": "moment_scaling_hierarchy",
+   "class": "D"
+  },
+  {
+   "root": "non_abelian_braiding",
+   "class": "D"
+  },
+  {
+   "root": "plaquette_flux_z2",
+   "class": "D"
+  },
+  {
+   "root": "ru_screening_correct",
+   "class": "D"
+  },
+  {
+   "root": "se_screening_valid",
+   "class": "D"
+  },
+  {
+   "root": "shell_capacity_formula",
+   "class": "D"
+  },
+  {
+   "root": "slater_bi_correct",
+   "class": "D"
+  },
+  {
+   "root": "slater_se_correct",
+   "class": "D"
+  },
+  {
+   "root": "soc_regime_valid",
+   "class": "D"
+  },
+  {
+   "root": "triple_product_all_orderings",
+   "class": "D"
+  },
+  {
+   "root": "variation_correlation",
+   "class": "D"
+  },
+  {
+   "root": "zero_divisor_count_42",
+   "class": "D"
+  }
+ ],
+ "distinct_i_decls": {
+  "ROOT.Foundations.CDAlg.e": "QBP_Cosmo_DenseMatter_iron_to_ns_dim_im_octonion_link",
+  "ROOT.Foundations.CDAlg.instAddCDAlg": "QBP_Cosmo_DenseMatter_iron_to_ns_dim_im_octonion_link",
+  "ROOT.Foundations.CDAlg.CDAlg.coord": "QBP_Cosmo_DenseMatter_iron_to_ns_dim_im_octonion_link",
+  "ROOT.Foundations.CDAlg.instSMulCDAlg": "QBP_Cosmo_DenseMatter_iron_to_ns_dim_im_octonion_link",
+  "ROOT.Foundations.CDAlg.instNegCDAlg": "QBP_Cosmo_DenseMatter_iron_to_ns_dim_im_octonion_link",
+  "ROOT.Foundations.CDAlg.CDAlg.mk": "QBP_Cosmo_DenseMatter_iron_to_ns_dim_im_octonion_link",
+  "ROOT.Foundations.CDDimension.ImSubmodule": "QBP_Cosmo_DenseMatter_iron_to_ns_dim_im_octonion_link",
+  "ROOT.Foundations.CDAlg.instAddCommGroupCDAlg": "QBP_Cosmo_DenseMatter_iron_to_ns_dim_im_octonion_link",
+  "ROOT.Foundations.CDAlg.instZeroCDAlg": "QBP_Cosmo_DenseMatter_iron_to_ns_dim_im_octonion_link",
+  "ROOT.Cosmo.Nucleosynthesis.oxygen_16_is_sedenion": "QBP_Cosmo_Nucleosynthesis_oxygen_16_is_sedenion",
+  "ROOT.Cosmo.RedshiftEvolution.a0": "QBP_Cosmo_RedshiftEvolution_a0_inverse_scale_factor",
+  "ROOT.Cosmo.RedshiftEvolution.btfr_mass_correction": "QBP_Cosmo_RedshiftEvolution_btfr_mass_correction",
+  "ROOT.Cosmo.SeedMass.S_BH": "QBP_Cosmo_SeedMass_S_BH_at_M_seed",
+  "ROOT.Experiments.AngleDependent.prob_down_angle_sin_sq": "QBP_Experiments_AngleDependent_prob_down_angle_sin_sq",
+  "ROOT.Experiments.AngleDependent.prob_up_angle_cos_sq": "QBP_Experiments_AngleDependent_prob_up_angle_cos_sq",
+  "ROOT.Experiments.DoubleSlit.complex_mul_j": "QBP_Experiments_DoubleSlit_complex_mul_j",
+  "ROOT.Experiments.DoubleSlit.coupling_decomposition": "QBP_Experiments_DoubleSlit_coupling_decomposition",
+  "ROOT.Experiments.DoubleSlit.coupling_decomposition_real": "QBP_Experiments_DoubleSlit_coupling_decomposition_real",
+  "ROOT.Experiments.DoubleSlit.j_complex_j": "QBP_Experiments_DoubleSlit_j_complex_j",
+  "ROOT.Experiments.DoubleSlit.j_mul_complex": "QBP_Experiments_DoubleSlit_j_mul_complex",
+  "ROOT.Experiments.DoubleSlit.normSq_sympForm": "QBP_Experiments_DoubleSlit_normSq_sympForm",
+  "ROOT.Experiments.DoubleSlit.qJ_sq": "QBP_Experiments_DoubleSlit_qJ_sq",
+  "ROOT.Foundations.CDAlg.instOneCDAlg": "QBP_Foundations_Breakdown_octonion_no_order",
+  "ROOT.Foundations.CDAlg.conjSign": "QBP_Foundations_Breakdown_octonion_no_order",
+  "ROOT.Foundations.CDAlg.mulCoeff._f": "QBP_Foundations_Breakdown_octonion_no_order",
+  "ROOT.Foundations.CDAlg.mulCoeff.match_3": "QBP_Foundations_Breakdown_octonion_no_order",
+  "ROOT.Foundations.CDAlg.mulCoeff": "QBP_Foundations_Breakdown_octonion_no_order",
+  "ROOT.Foundations.CDAlg.instMulCDAlg": "QBP_Foundations_Breakdown_octonion_no_order",
+  "ROOT.Foundations.Breakdown.quaternion_no_linear_order": "QBP_Foundations_Breakdown_quaternion_no_linear_order",
+  "ROOT.Foundations.CDAlg.N": "QBP_Foundations_CDAlg_N_exp",
+  "ROOT.Foundations.CDAlg.re": "QBP_Foundations_CDAlg_N_exp",
+  "ROOT.Foundations.CDAlg.sAll": "QBP_Foundations_CDAlg_N_sAll",
+  "ROOT.Foundations.CDAlg.bil": "QBP_Foundations_CDAlg_anticomm_of_orthogonal_imaginary",
+  "ROOT.Foundations.CDAlg.anticomm_of_orthogonal_imaginary": "QBP_Foundations_CDAlg_anticomm_of_orthogonal_imaginary",
+  "ROOT.Foundations.CDAlg.assoc_e": "QBP_Foundations_CDAlg_assoc_e",
+  "ROOT.Foundations.CDAlg.assocCoeffZ": "QBP_Foundations_CDAlg_assoc_e",
+  "ROOT.Foundations.CDAlg.loIdx": "QBP_Foundations_CDAlg_assoc_self_eq_laMap",
+  "ROOT.Foundations.CDAlg.hiPart": "QBP_Foundations_CDAlg_assoc_self_eq_laMap",
+  "ROOT.Foundations.CDAlg.loPart": "QBP_Foundations_CDAlg_assoc_self_eq_laMap",
+  "ROOT.Foundations.CDAlg.hiIdx": "QBP_Foundations_CDAlg_assoc_self_eq_laMap",
+  "ROOT.Foundations.CDAlg.basis_expansion": "QBP_Foundations_CDAlg_basis_expansion",
+  "ROOT.Foundations.CDAlg.cdAlg_mul_add_swap": "QBP_Foundations_CDAlg_cdAlg_mul_add_swap",
+  "ROOT.Foundations.CDAlg.cdAlg_mul_add_swap_pure": "QBP_Foundations_CDAlg_cdAlg_mul_add_swap_pure",
+  "ROOT.Foundations.CDAlg.cdAlg_sq_eq": "QBP_Foundations_CDAlg_cdAlg_sq_eq",
+  "ROOT.Foundations.CDAlg.contractCoeffZ_zero": "QBP_Foundations_CDAlg_contractCoeffZ_zero",
+  "ROOT.Foundations.CDAlg.contractCoeffZ": "QBP_Foundations_CDAlg_contractCoeffZ_zero",
+  "ROOT.Foundations.CDAlg.contractMap": "QBP_Foundations_CDAlg_contractMap_bilinear",
+  "ROOT.Foundations.CDAlg.contractMap_e": "QBP_Foundations_CDAlg_contractMap_e",
+  "ROOT.Foundations.CDAlg.e_mul_e": "QBP_Foundations_CDAlg_e_mul_e",
+  "ROOT.Foundations.CDAlg.cdAlg2EquivQuaternion": "QBP_Foundations_CDAlg_exp_eq_quaternion",
+  "ROOT.Foundations.CDAlg.instRingTwo": "QBP_Foundations_CDAlg_exp_eq_quaternion",
+  "ROOT.Foundations.CDAlg.exp_eq_quaternion": "QBP_Foundations_CDAlg_exp_eq_quaternion",
+  "ROOT.Foundations.CDAlg.imaginary_sq": "QBP_Foundations_CDAlg_imaginary_sq",
+  "ROOT.Foundations.CDAlg.laCoeffZ": "QBP_Foundations_CDAlg_laCoeffZ_hi_hi",
+  "ROOT.Foundations.CDAlg.laCoeffZ_hi_hi": "QBP_Foundations_CDAlg_laCoeffZ_hi_hi",
+  "ROOT.Foundations.CDAlg.laCoeffZ_lo_hi0": "QBP_Foundations_CDAlg_laCoeffZ_lo_hi0",
+  "ROOT.Foundations.CDAlg.laCoeffZ_lo_hi_sym": "QBP_Foundations_CDAlg_laCoeffZ_lo_hi_sym",
+  "ROOT.Foundations.CDAlg.laCoeffZ_lo_lo": "QBP_Foundations_CDAlg_laCoeffZ_lo_lo",
+  "ROOT.Foundations.CDAlg.laMap_e": "QBP_Foundations_CDAlg_laMap_e",
+  "ROOT.Foundations.CDAlg.laMap_e_e_zero": "QBP_Foundations_CDAlg_laMap_e_e_zero",
+  "ROOT.Foundations.CDAlg.laMap_expand_sums": "QBP_Foundations_CDAlg_laMap_expand_sums",
+  "ROOT.Foundations.CDAlg.loOf": "QBP_Foundations_CDAlg_laMap_loOf_hiOf_self",
+  "ROOT.Foundations.CDAlg.hiOf": "QBP_Foundations_CDAlg_laMap_loOf_hiOf_self",
+  "ROOT.Foundations.CDAlg.laMap_loOf_hiOne": "QBP_Foundations_CDAlg_laMap_loOf_hiOne",
+  "ROOT.Foundations.CDAlg.laMap_lo_hi_antisym": "QBP_Foundations_CDAlg_laMap_lo_hi_antisym",
+  "ROOT.Foundations.CDAlg.left_mul_sq_imaginary": "QBP_Foundations_CDAlg_left_mul_sq_imaginary",
+  "ROOT.Foundations.CDAlg.mulCoeff_props": "QBP_Foundations_CDAlg_mulCoeff_props",
+  "ROOT.Foundations.CDAlg.mul_add_mul_comm": "QBP_Foundations_CDAlg_mul_add_mul_comm",
+  "ROOT.Foundations.CDAlg.octonion_assoc_contract": "QBP_Foundations_CDAlg_octonion_assoc_contract",
+  "ROOT.Foundations.CDAlg.octonion_assoc_vanishes_iff_commute": "QBP_Foundations_CDAlg_octonion_assoc_vanishes_iff_commute",
+  "ROOT.Foundations.CDAlg.octonion_commutant": "QBP_Foundations_CDAlg_octonion_commutant",
+  "ROOT.Foundations.CDAlg.octonion_e1_e2_not_commute": "QBP_Foundations_CDAlg_octonion_e1_e2_not_commute",
+  "ROOT.Foundations.CDAlg.sAllLZ": "QBP_Foundations_CDAlg_sAllLZ_sq",
+  "ROOT.Foundations.CDAlg.sAllLZ_sq": "QBP_Foundations_CDAlg_sAllLZ_sq",
+  "ROOT.Foundations.CDAlg.cdHi": "QBP_Foundations_CDAlg_sAll_components_commute",
+  "ROOT.Foundations.CDAlg.cdLo": "QBP_Foundations_CDAlg_sAll_components_commute",
+  "ROOT.Foundations.CDAlg.sAll_coord": "QBP_Foundations_CDAlg_sAll_coord",
+  "ROOT.Foundations.CDAlg.sAll_coord_zero": "QBP_Foundations_CDAlg_sAll_coord_zero",
+  "ROOT.Foundations.CDAlg.sAll_mul_coord": "QBP_Foundations_CDAlg_sAll_mul_coord",
+  "ROOT.Foundations.CDAlg.sedContractZ": "QBP_Foundations_CDAlg_sedContractZ",
+  "ROOT.Foundations.CDAlg.sedContract_basis": "QBP_Foundations_CDAlg_sedContract_basis",
+  "ROOT.Foundations.CDAlg.sedWitX": "QBP_Foundations_CDAlg_sedWitX_alternator_ne_zero",
+  "ROOT.Foundations.CDAlg.sedWitX_cdHi": "QBP_Foundations_CDAlg_sedWitX_cdHi",
+  "ROOT.Foundations.CDAlg.sedWitX_cdLo": "QBP_Foundations_CDAlg_sedWitX_cdLo",
+  "ROOT.Foundations.CDAlg.sedWitX_coord_zero": "QBP_Foundations_CDAlg_sedWitX_coord_zero",
+  "ROOT.Foundations.CDAlg.sedenion_alternator_contract": "QBP_Foundations_CDAlg_sedenion_alternator_contract",
+  "ROOT.Foundations.CDAlg.sedenion_alternator_vanishes_iff_components_commute": "QBP_Foundations_CDAlg_sedenion_alternator_vanishes_iff_components_commute",
+  "ROOT.Foundations.CDDimension.even_tower_imDim": "QBP_Foundations_CDDimension_even_tower_imDim",
+  "ROOT.Foundations.CDDimension.finrank_cdAlg": "QBP_Foundations_CDDimension_finrank_cdAlg",
+  "ROOT.Foundations.CDDimension.finrank_imSubmodule": "QBP_Foundations_CDDimension_finrank_imSubmodule",
+  "ROOT.Foundations.CPPhase.cos_sq_delta_CP": "QBP_Foundations_CPPhase_cos_sq_delta_CP",
+  "ROOT.Foundations.CPPhase.sin_sq_delta_CP": "QBP_Foundations_CPPhase_sin_sq_delta_CP",
+  "ROOT.Foundations.CrossProduct.cross_reCoord_zero": "QBP_Foundations_CrossProduct_cross_reCoord_zero",
+  "ROOT.Foundations.CrossProduct.octonion_cross_norm_identity": "QBP_Foundations_CrossProduct_octonion_cross_norm_identity",
+  "ROOT.Foundations.CrossProduct.quaternion_cross_norm_identity": "QBP_Foundations_CrossProduct_quaternion_cross_norm_identity",
+  "ROOT.Foundations.CDAlg.conj": "QBP_Foundations_CrystalHosting_CDAut_map_conj",
+  "ROOT.Foundations.CrystalHosting.CDAut.map_re_and_N": "QBP_Foundations_CrystalHosting_CDAut_map_re_and_N",
+  "ROOT.Foundations.CrystalHosting.alternator_expansion_off_vacuum": "QBP_Foundations_CrystalHosting_alternator_expansion_off_vacuum",
+  "ROOT.Foundations.CrystalHosting.IsVacuum": "QBP_Foundations_CrystalHosting_alternator_expansion_off_vacuum",
+  "ROOT.Foundations.NoAutonomousDynamics.ell": "QBP_Foundations_CrystalHosting_aut_hosting_equivariant",
+  "ROOT.Foundations.CrystalHosting.gradeSign3": "QBP_Foundations_CrystalHosting_cdLift_gradeAut3_ne_id",
+  "ROOT.Foundations.CrystalHosting.gradeMap3": "QBP_Foundations_CrystalHosting_cdLift_gradeAut3_ne_id",
+  "ROOT.Foundations.CrystalHosting.cdLift_gradeAut3_ne_id": "QBP_Foundations_CrystalHosting_cdLift_gradeAut3_ne_id",
+  "ROOT.Foundations.CrystalHosting.crystal_quatSpan_independent": "QBP_Foundations_CrystalHosting_crystal_quatSpan_independent",
+  "ROOT.Foundations.CrystalHosting.crystal_quaternion_table": "QBP_Foundations_CrystalHosting_crystal_quaternion_table",
+  "ROOT.Foundations.CrystalHosting.deriv2_potential_at_vacuum": "QBP_Foundations_CrystalHosting_deriv2_potential_at_vacuum",
+  "ROOT.Foundations.CrystalHosting.rotHi": "QBP_Foundations_CrystalHosting_exists_mem_lowHalf_rotAut3_not_mem",
+  "ROOT.Foundations.CrystalHosting.rotLo": "QBP_Foundations_CrystalHosting_exists_mem_lowHalf_rotAut3_not_mem",
+  "ROOT.Foundations.CrystalHosting.lowHalf": "QBP_Foundations_CrystalHosting_exists_mem_lowHalf_rotAut3_not_mem",
+  "ROOT.Foundations.CrystalHosting.exists_pole_flip_vacuum": "QBP_Foundations_CrystalHosting_exists_pole_flip_vacuum",
+  "ROOT.Foundations.CrystalHosting.gradeMap": "QBP_Foundations_CrystalHosting_gradeAut_ell",
+  "ROOT.Foundations.CrystalHosting.hiSign": "QBP_Foundations_CrystalHosting_gradeAut_ell",
+  "ROOT.Foundations.CrystalHosting.hessQuad_closed": "QBP_Foundations_CrystalHosting_hessQuad_closed",
+  "ROOT.Foundations.CrystalHosting.mVec": "QBP_Foundations_CrystalHosting_hessQuad_closed",
+  "ROOT.Foundations.CrystalHosting.hessQuad_eigenvalue_even_exists": "QBP_Foundations_CrystalHosting_hessQuad_eigenvalue_even_exists",
+  "ROOT.Foundations.CrystalHosting.hessQuad_eq_transverse": "QBP_Foundations_CrystalHosting_hessQuad_eq_transverse",
+  "ROOT.Foundations.CrystalHosting.transComp": "QBP_Foundations_CrystalHosting_hessQuad_eq_transverse",
+  "ROOT.Foundations.CrystalHosting.hessQuad_flatDir": "QBP_Foundations_CrystalHosting_hessQuad_flatDir",
+  "ROOT.Foundations.CrystalHosting.inQuatSpan_ell_right": "QBP_Foundations_CrystalHosting_inQuatSpan_ell_right",
+  "ROOT.Foundations.CrystalHosting.isVacuum_iff_alternator_flat": "QBP_Foundations_CrystalHosting_isVacuum_iff_alternator_flat",
+  "ROOT.Foundations.CrystalHosting.left_mul_sq_scalar_iff_vacuum": "QBP_Foundations_CrystalHosting_left_mul_sq_scalar_iff_vacuum",
+  "ROOT.Foundations.CrystalHosting.mul_swap_eq": "QBP_Foundations_CrystalHosting_mul_swap_eq",
+  "ROOT.Foundations.CrystalHosting.potential_taylor_at_vacuum": "QBP_Foundations_CrystalHosting_potential_taylor_at_vacuum",
+  "ROOT.Foundations.CrystalHosting.quatSpan_dir_proper": "QBP_Foundations_CrystalHosting_quatSpan_dir_proper",
+  "ROOT.Foundations.CrystalHosting.quatSpan_eq_cd_double": "QBP_Foundations_CrystalHosting_quatSpan_eq_cd_double",
+  "ROOT.Foundations.CrystalHosting.quatSpan_inter_lowHalf": "QBP_Foundations_CrystalHosting_quatSpan_inter_lowHalf",
+  "ROOT.Foundations.CrystalHosting.reCoord_mul": "QBP_Foundations_CrystalHosting_reCoord_mul",
+  "ROOT.Foundations.CrystalHosting.rotAut3_lowHalf_not_subset": "QBP_Foundations_CrystalHosting_rotAut3_lowHalf_not_subset",
+  "ROOT.Foundations.CrystalHosting.rotAut3_moves_lowHalf": "QBP_Foundations_CrystalHosting_rotAut3_moves_lowHalf",
+  "ROOT.Foundations.CrystalHosting.rotAut3_ne_id": "QBP_Foundations_CrystalHosting_rotAut3_ne_id",
+  "ROOT.Foundations.CrystalHosting.rotMap3_loOf": "QBP_Foundations_CrystalHosting_rotMap3_loOf",
+  "ROOT.Foundations.CrystalHosting.rotMap3_loOf_mul_ell": "QBP_Foundations_CrystalHosting_rotMap3_loOf_mul_ell",
+  "ROOT.Foundations.CrystalHosting.rot_hi_mul": "QBP_Foundations_CrystalHosting_rot_hi_mul",
+  "ROOT.Foundations.CrystalHosting.rot_lo_mul": "QBP_Foundations_CrystalHosting_rot_lo_mul",
+  "ROOT.Foundations.CrystalHosting.vacuum_hosts_quaternion": "QBP_Foundations_CrystalHosting_vacuum_hosts_quaternion",
+  "ROOT.Foundations.CrystalHosting.vacuum_iff_parametrised": "QBP_Foundations_CrystalHosting_vacuum_iff_parametrised",
+  "ROOT.Foundations.CrystalHosting.vacuum_norm_parametrised": "QBP_Foundations_CrystalHosting_vacuum_norm_parametrised",
+  "ROOT.Foundations.DeltaLandscape.im_coord_zero": "QBP_Foundations_DeltaLandscape_im_coord_zero",
+  "ROOT.Foundations.DeltaLandscape.octonion_commutator_norm": "QBP_Foundations_DeltaLandscape_octonion_commutator_norm",
+  "ROOT.Foundations.DeltaLandscape.octonion_commutator_norm_im": "QBP_Foundations_DeltaLandscape_octonion_commutator_norm_im",
+  "ROOT.Foundations.DeltaLandscape.rot180_admits_nonscalar": "QBP_Foundations_DeltaLandscape_rot180_admits_nonscalar",
+  "ROOT.Foundations.DeltaLandscape.sedenion_gram_nonneg": "QBP_Foundations_DeltaLandscape_sedenion_gram_nonneg",
+  "ROOT.Foundations.DeltaLandscape.sedenion_landscape_descends": "QBP_Foundations_DeltaLandscape_sedenion_landscape_descends",
+  "ROOT.Foundations.FanoGenesis.fano_anticommutative": "QBP_Foundations_FanoGenesis_fano_anticommutative",
+  "ROOT.Foundations.CDAlg.Fano.isFanoTriple": "QBP_Foundations_G2Transitivity_g2_transitive_genuine_automorphisms",
+  "ROOT.Foundations.HolographicSubalgebra.i4": "QBP_Foundations_HolographicSubalgebra_assoc_e1_e2_e4_ne_zero",
+  "ROOT.Foundations.HolographicSubalgebra.i2": "QBP_Foundations_HolographicSubalgebra_assoc_e1_e2_e4_ne_zero",
+  "ROOT.Foundations.HolographicSubalgebra.i1": "QBP_Foundations_HolographicSubalgebra_assoc_e1_e2_e4_ne_zero",
+  "ROOT.Foundations.HolographicSubalgebra.assoc_orthogonal_triple": "QBP_Foundations_HolographicSubalgebra_assoc_orthogonal_triple",
+  "ROOT.Foundations.HolographicSubalgebra.assoc_orthogonal_triple_ne_zero": "QBP_Foundations_HolographicSubalgebra_assoc_orthogonal_triple_ne_zero",
+  "ROOT.Foundations.CDDimension.coordEquiv": "QBP_Foundations_HolographicSubalgebra_bil_eq_inner",
+  "ROOT.Foundations.HolographicSubalgebra.toEuclid": "QBP_Foundations_HolographicSubalgebra_bil_eq_inner",
+  "ROOT.Foundations.HolographicSubalgebra.bil_eq_inner": "QBP_Foundations_HolographicSubalgebra_bil_eq_inner",
+  "ROOT.Foundations.HolographicSubalgebra.bil_u_uv": "QBP_Foundations_HolographicSubalgebra_bil_u_uv",
+  "ROOT.Foundations.HolographicSubalgebra.bil_v_uv": "QBP_Foundations_HolographicSubalgebra_bil_v_uv",
+  "ROOT.Foundations.HolographicSubalgebra.quatDouble": "QBP_Foundations_HolographicSubalgebra_ell_mem_quatDouble",
+  "ROOT.Foundations.HolographicSubalgebra.encoding_family_member": "QBP_Foundations_HolographicSubalgebra_encoding_family_member",
+  "ROOT.Foundations.HolographicSubalgebra.exists_orthonormal_perpIm_frame": "QBP_Foundations_HolographicSubalgebra_exists_orthonormal_perpIm_frame",
+  "ROOT.Foundations.HolographicSubalgebra.finrank_eq_four_of_associative": "QBP_Foundations_HolographicSubalgebra_finrank_eq_four_of_associative",
+  "ROOT.Foundations.HolographicSubalgebra.finrank_perpIm_eq_six": "QBP_Foundations_HolographicSubalgebra_finrank_perpIm_eq_six",
+  "ROOT.Foundations.HolographicSubalgebra.imPerpMap": "QBP_Foundations_HolographicSubalgebra_finrank_perpIm_eq_six",
+  "ROOT.Foundations.HolographicSubalgebra.finrank_quaternion_frame": "QBP_Foundations_HolographicSubalgebra_finrank_quaternion_frame",
+  "ROOT.Foundations.HolographicSubalgebra.hess_trace_transverse": "QBP_Foundations_HolographicSubalgebra_hess_trace_transverse",
+  "ROOT.Foundations.HolographicSubalgebra.hess_trace_transverse_exists": "QBP_Foundations_HolographicSubalgebra_hess_trace_transverse_exists",
+  "ROOT.Foundations.HolographicSubalgebra.leftMul_sq_eq_neg": "QBP_Foundations_HolographicSubalgebra_leftMul_sq_eq_neg",
+  "ROOT.Foundations.HolographicSubalgebra.mul_assoc_flip": "QBP_Foundations_HolographicSubalgebra_mul_assoc_flip",
+  "ROOT.Foundations.HolographicSubalgebra.not_associative_of_gt_span4": "QBP_Foundations_HolographicSubalgebra_not_associative_of_gt_span4",
+  "ROOT.Foundations.HolographicSubalgebra.perp_stable_under_leftMul": "QBP_Foundations_HolographicSubalgebra_perp_stable_under_leftMul",
+  "ROOT.Foundations.HolographicSubalgebra.quatDouble_eq_of_mul_u": "QBP_Foundations_HolographicSubalgebra_quatDouble_eq_of_mul_u",
+  "ROOT.Foundations.HolographicSubalgebra.quatDouble_proper": "QBP_Foundations_HolographicSubalgebra_quatDouble_proper",
+  "ROOT.Foundations.HolographicSubalgebra.quatSpan_subset_quatDouble": "QBP_Foundations_HolographicSubalgebra_quatSpan_subset_quatDouble",
+  "ROOT.Foundations.HolographicSubalgebra.quaternion_frame_codim_four'": "QBP_Foundations_HolographicSubalgebra_quaternion_frame_codim_four'",
+  "ROOT.Foundations.HolographicSubalgebra.quaternion_frame_codim_four": "QBP_Foundations_HolographicSubalgebra_quaternion_frame_codim_four",
+  "ROOT.Foundations.HolographicSubalgebra.quaternion_frame_linearIndependent": "QBP_Foundations_HolographicSubalgebra_quaternion_frame_linearIndependent",
+  "ROOT.Foundations.HolographicSubalgebra.quaternion_frame_table": "QBP_Foundations_HolographicSubalgebra_quaternion_frame_table",
+  "ROOT.Foundations.HolographicSubalgebra.residual_orth_uv": "QBP_Foundations_HolographicSubalgebra_residual_orth_uv",
+  "ROOT.Foundations.HolographicSubalgebra.span4_eq_of_associative": "QBP_Foundations_HolographicSubalgebra_span4_eq_of_associative",
+  "ROOT.Foundations.HolographicSubalgebra.span4_maximal": "QBP_Foundations_HolographicSubalgebra_span4_maximal",
+  "ROOT.Foundations.HolographicSubalgebra.span4_sup_rMul_eq_top": "QBP_Foundations_HolographicSubalgebra_span4_sup_rMul_eq_top",
+  "ROOT.Foundations.HolographicSubalgebra.span_gen4_u_mul": "QBP_Foundations_HolographicSubalgebra_span_gen4_u_mul",
+  "ROOT.Foundations.HolographicSubalgebra.transComp_surjOn_perpIm": "QBP_Foundations_HolographicSubalgebra_transComp_surjOn_perpIm",
+  "ROOT.Foundations.Hurwitz.tower_dims_in_1248": "QBP_Foundations_Hurwitz_tower_dims_in_1248",
+  "ROOT.Foundations.InFlightAlgebra.imHi": "QBP_Foundations_InFlightAlgebra_cdComm_eq_comm_imHi",
+  "ROOT.Foundations.InFlightAlgebra.delta_blind_to_ell": "QBP_Foundations_InFlightAlgebra_delta_blind_to_ell",
+  "ROOT.Foundations.InFlightAlgebra.delta_eq_neg_assoc": "QBP_Foundations_InFlightAlgebra_delta_eq_neg_assoc",
+  "ROOT.Foundations.InFlightAlgebra.delta_vanishes_on_inFlightSpan": "QBP_Foundations_InFlightAlgebra_delta_vanishes_on_inFlightSpan",
+  "ROOT.Foundations.InFlightAlgebra.ell_mem_ker_delta": "QBP_Foundations_InFlightAlgebra_ell_mem_ker_delta",
+  "ROOT.Foundations.InFlightAlgebra.ell_mul_eq": "QBP_Foundations_InFlightAlgebra_ell_mul_eq",
+  "ROOT.Foundations.InFlightAlgebra.inFlightSpan_assoc": "QBP_Foundations_InFlightAlgebra_inFlightSpan_assoc",
+  "ROOT.Foundations.InFlightAlgebra.inFlightSpan_mul_closed": "QBP_Foundations_InFlightAlgebra_inFlightSpan_mul_closed",
+  "ROOT.Foundations.InFlightAlgebra.inFlight_closed_associative": "QBP_Foundations_InFlightAlgebra_inFlight_closed_associative",
+  "ROOT.Foundations.InFlightAlgebra.pOf": "QBP_Foundations_InFlightAlgebra_inFlight_dependent_of_pOf_eq_zero",
+  "ROOT.Foundations.InFlightAlgebra.inFlight_independent": "QBP_Foundations_InFlightAlgebra_inFlight_independent",
+  "ROOT.Foundations.InFlightAlgebra.inFlight_independent_iff": "QBP_Foundations_InFlightAlgebra_inFlight_independent_iff",
+  "ROOT.Foundations.InFlightAlgebra.left_mul_sq_ell_shift": "QBP_Foundations_InFlightAlgebra_left_mul_sq_ell_shift",
+  "ROOT.Foundations.InFlightAlgebra.left_mul_sq_on_inFlightSpan": "QBP_Foundations_InFlightAlgebra_left_mul_sq_on_inFlightSpan",
+  "ROOT.Foundations.InFlightAlgebra.one_mem_ker_delta": "QBP_Foundations_InFlightAlgebra_one_mem_ker_delta",
+  "ROOT.Foundations.InFlightAlgebra.quatSpan_assoc": "QBP_Foundations_InFlightAlgebra_quatSpan_assoc",
+  "ROOT.Foundations.InFlightAlgebra.quatSpan_mul_expand": "QBP_Foundations_InFlightAlgebra_quatSpan_mul_expand",
+  "ROOT.Foundations.InFlightAlgebra.s_mem_ker_delta": "QBP_Foundations_InFlightAlgebra_s_mem_ker_delta",
+  "ROOT.Foundations.InFlightAlgebra.s_mul_ell_mem_ker_delta": "QBP_Foundations_InFlightAlgebra_s_mul_ell_mem_ker_delta",
+  "ROOT.Foundations.LeftMulDet.octonionLeftMul_det": "QBP_Foundations_LeftMulDet_octonionLeftMul_det",
+  "ROOT.Foundations.LeftMulDet.octonionLeftMul_det_comm": "QBP_Foundations_LeftMulDet_octonionLeftMul_det_comm",
+  "ROOT.Foundations.LocaleDynamics.nonVac": "QBP_Foundations_LocaleDynamics_crack_vacNucleus_not_defOpens",
+  "ROOT.Foundations.LocaleDynamics.iInf_sublevel_eq_bot_of_interior_eq_empty": "QBP_Foundations_LocaleDynamics_iInf_sublevel_eq_bot_of_interior_eq_empty",
+  "ROOT.Foundations.LocaleDynamics.iInf_sublevel_eq_interior": "QBP_Foundations_LocaleDynamics_iInf_sublevel_eq_interior",
+  "ROOT.Foundations.LocaleDynamics.act": "QBP_Foundations_LocaleDynamics_natural_valuation_vanishes_of_const",
+  "ROOT.Foundations.LocaleDynamics.vacNucleus_trace_injective": "QBP_Foundations_LocaleDynamics_vacNucleus_trace_injective",
+  "ROOT.Foundations.LocaleDynamics.vacNucleus_trace_surjective": "QBP_Foundations_LocaleDynamics_vacNucleus_trace_surjective",
+  "ROOT.Foundations.NoAutonomousDynamics.cdHi_ell_commutator": "QBP_Foundations_NoAutonomousDynamics_cdHi_ell_commutator",
+  "ROOT.Foundations.NoAutonomousDynamics.cdHi_ell_commutator_imaginary": "QBP_Foundations_NoAutonomousDynamics_cdHi_ell_commutator_imaginary",
+  "ROOT.Foundations.NoAutonomousDynamics.cdLo_ell_commutator": "QBP_Foundations_NoAutonomousDynamics_cdLo_ell_commutator",
+  "ROOT.Foundations.NoAutonomousDynamics.ell_p_mul_p": "QBP_Foundations_NoAutonomousDynamics_ell_p_mul_p",
+  "ROOT.Foundations.NoAutonomousDynamics.ell_p_sq": "QBP_Foundations_NoAutonomousDynamics_ell_p_sq",
+  "ROOT.Foundations.NoAutonomousDynamics.genByPair_ell_mem_quatSpan": "QBP_Foundations_NoAutonomousDynamics_genByPair_ell_mem_quatSpan",
+  "ROOT.Foundations.NoAutonomousDynamics.genBy_mem_span": "QBP_Foundations_NoAutonomousDynamics_genBy_mem_span",
+  "ROOT.Foundations.NoAutonomousDynamics.genBy_unit_imag_eq": "QBP_Foundations_NoAutonomousDynamics_genBy_unit_imag_eq",
+  "ROOT.Foundations.NoAutonomousDynamics.p_ell_anticomm": "QBP_Foundations_NoAutonomousDynamics_p_ell_anticomm",
+  "ROOT.Foundations.NoAutonomousDynamics.p_mul_ell_p": "QBP_Foundations_NoAutonomousDynamics_p_mul_ell_p",
+  "ROOT.Foundations.NoAutonomousDynamics.p_sq": "QBP_Foundations_NoAutonomousDynamics_p_sq",
+  "ROOT.Foundations.NoAutonomousDynamics.quatSpan_conj_closed": "QBP_Foundations_NoAutonomousDynamics_quatSpan_conj_closed",
+  "ROOT.Foundations.NoAutonomousDynamics.quatSpan_mul_closed": "QBP_Foundations_NoAutonomousDynamics_quatSpan_mul_closed",
+  "ROOT.Foundations.NoAutonomousDynamics.quatSpan_proper": "QBP_Foundations_NoAutonomousDynamics_quatSpan_proper",
+  "ROOT.Foundations.NoAutonomousDynamics.sum_N_basis_mul": "QBP_Foundations_NoAutonomousDynamics_sum_N_basis_mul",
+  "ROOT.Foundations.NoAutonomousDynamics.sum_N_mul_basis": "QBP_Foundations_NoAutonomousDynamics_sum_N_mul_basis",
+  "ROOT.Foundations.CDAlg.reCoord": "QBP_Foundations_NormForm_bil_eq_reCoord_mul_conj",
+  "ROOT.Foundations.Octonion32Count.instDecidableIsAlternative": "QBP_Foundations_Octonion32Count_alternative_subspace_count_32_eq_fifty",
+  "ROOT.Foundations.OctonionAutBranching.gamma": "QBP_Foundations_OctonionAutBranching_gammaAut",
+  "ROOT.Foundations.OctonionAutBranching.loIdxQ": "QBP_Foundations_OctonionAutBranching_gammaAut",
+  "ROOT.Foundations.OctonionAutBranching.oHi": "QBP_Foundations_OctonionAutBranching_gammaAut",
+  "ROOT.Foundations.OctonionAutBranching.oLo": "QBP_Foundations_OctonionAutBranching_gammaAut",
+  "ROOT.Foundations.OctonionAutBranching.hiIdxQ": "QBP_Foundations_OctonionAutBranching_gammaAut",
+  "ROOT.Foundations.QBPHorizonFoundations.horizonNormSq": "QBP_Foundations_QBPHorizonFoundations_accreting_horizon_spacelike",
+  "ROOT.Foundations.QBPHorizonFoundations.hubble_half_entropy": "QBP_Foundations_QBPHorizonFoundations_hubble_half_entropy",
+  "ROOT.Foundations.SeamKernel.k1_mul_k3_coord2": "QBP_Foundations_SeamKernel_k1_mul_k3_coord2",
+  "ROOT.Foundations.SeamKernel.sum_N_mul_basis_eq": "QBP_Foundations_SeamKernel_sum_N_mul_basis_eq",
+  "ROOT.Foundations.SeamKernel.zd_witness_frobenius_preserved": "QBP_Foundations_SeamKernel_zd_witness_frobenius_preserved",
+  "ROOT.Foundations.SeamSpectrum.N_basisPair_le_neg": "QBP_Foundations_SeamSpectrum_N_basisPair_le_neg",
+  "ROOT.Foundations.SeamSpectrum.N_basisPair_split": "QBP_Foundations_SeamSpectrum_N_basisPair_split",
+  "ROOT.Foundations.SeamSpectrum.basisPair_sq_split": "QBP_Foundations_SeamSpectrum_basisPair_sq_split",
+  "ROOT.Foundations.SeamSpectrum.midIdx": "QBP_Foundations_SeamSpectrum_midSpan_sup_topSpan_sup_seamKerSpan",
+  "ROOT.Foundations.SeamSpectrum.projTop": "QBP_Foundations_SeamSpectrum_proj_decomp",
+  "ROOT.Foundations.SeamSpectrum.projMid": "QBP_Foundations_SeamSpectrum_proj_decomp",
+  "ROOT.Foundations.SeamSpectrum.projKer": "QBP_Foundations_SeamSpectrum_proj_decomp",
+  "ROOT.Foundations.SeamSpectrum.sbpEig": "QBP_Foundations_SeamSpectrum_sbpEig_four_eq",
+  "ROOT.Foundations.SeamSpectrum.sbpL": "QBP_Foundations_SeamSpectrum_sbpEig_four_eq",
+  "ROOT.Foundations.SeamSpectrum.sbpEig_four_eq": "QBP_Foundations_SeamSpectrum_sbpEig_four_eq",
+  "ROOT.Foundations.SeamSpectrum.sbpG": "QBP_Foundations_SeamSpectrum_sbpEig_four_eq",
+  "ROOT.Foundations.SeamSpectrum.sbpEig_seam": "QBP_Foundations_SeamSpectrum_sbpEig_seam",
+  "ROOT.Foundations.SeamSpectrum.sbpEig_zero_eq": "QBP_Foundations_SeamSpectrum_sbpEig_zero_eq",
+  "ROOT.Foundations.SeamSpectrum.sbpG_eigenvalue_mem_Icc": "QBP_Foundations_SeamSpectrum_sbpG_eigenvalue_mem_Icc",
+  "ROOT.Foundations.SeamSpectrum.sbpG_rayleigh": "QBP_Foundations_SeamSpectrum_sbpG_rayleigh",
+  "ROOT.Foundations.SeamSpectrum.sbpG_seam": "QBP_Foundations_SeamSpectrum_sbpG_seam",
+  "ROOT.Foundations.SeamSpectrum.sbpGram_eq": "QBP_Foundations_SeamSpectrum_sbpGram_eq",
+  "ROOT.Foundations.SeamSpectrum.sbpL_seam": "QBP_Foundations_SeamSpectrum_sbpL_seam",
+  "ROOT.Foundations.SeamSpectrum.sbp_sq_eq_zero_iff": "QBP_Foundations_SeamSpectrum_sbp_sq_eq_zero_iff",
+  "ROOT.Foundations.SeamSpectrum.top_plane_on_ridge_mem": "QBP_Foundations_SeamSpectrum_top_plane_on_ridge_mem",
+  "ROOT.Foundations.SedenionOctonionCount.instDecidableIsAlternative": "QBP_Foundations_SedenionOctonionCount_alternative_hyperplane_count_eq_eight",
+  "ROOT.Foundations.SpectralMoments.profileMoment": "QBP_Foundations_SpectralMoments_f2_scaling",
+  "ROOT.Foundations.SpectralMoments.f2_scaling": "QBP_Foundations_SpectralMoments_f2_scaling",
+  "ROOT.Foundations.SpectralMoments.f4_scaling": "QBP_Foundations_SpectralMoments_f4_scaling",
+  "ROOT.Foundations.SpectralMoments.profileMoment_dilate": "QBP_Foundations_SpectralMoments_profileMoment_dilate",
+  "ROOT.Foundations.TowerLaws.quaternion_alternative": "QBP_Foundations_TowerLaws_quaternion_alternative",
+  "ROOT.Foundations.TowerLaws.quaternion_associative": "QBP_Foundations_TowerLaws_quaternion_associative",
+  "ROOT.Foundations.TowerLaws.quaternion_division": "QBP_Foundations_TowerLaws_quaternion_division",
+  "ROOT.Foundations.TowerLaws.quaternion_flexible": "QBP_Foundations_TowerLaws_quaternion_flexible",
+  "ROOT.Foundations.TowerLaws.quaternion_norm_composition": "QBP_Foundations_TowerLaws_quaternion_norm_composition",
+  "ROOT.Foundations.TowerLaws.real_norm_composition": "QBP_Foundations_TowerLaws_real_norm_composition",
+  "ROOT.Foundations.TransitionState.exists_vNeutral_ne_zero": "QBP_Foundations_TransitionState_exists_vNeutral_ne_zero",
+  "ROOT.Foundations.TransitionState.finrank_tangent": "QBP_Foundations_TransitionState_finrank_tangent",
+  "ROOT.Foundations.TransitionState.finrank_vNeutral": "QBP_Foundations_TransitionState_finrank_vNeutral",
+  "ROOT.Foundations.TransitionState.hypotheses_satisfiable": "QBP_Foundations_TransitionState_hypotheses_satisfiable",
+  "ROOT.Foundations.UnitQuaternion.mem_Sp1_iff_norm": "QBP_Foundations_UnitQuaternion_mem_Sp1_iff_norm",
+  "ROOT.Foundations.UnitQuaternion.norm_mul_of_unit": "QBP_Foundations_UnitQuaternion_norm_mul_of_unit",
+  "ROOT.Foundations.UnitQuaternion.norm_preserving_iff_unit": "QBP_Foundations_UnitQuaternion_norm_preserving_iff_unit",
+  "ROOT.Foundations.imH_casimir": "QBP_Foundations_imH_casimir",
+  "ROOT.Foundations.bracket": "QBP_Foundations_imH_structure_constants",
+  "ROOT.Foundations.imH_structure_constants": "QBP_Foundations_imH_structure_constants",
+  "ROOT.Optics.Fraunhofer.fraunhoferIntensity": "QBP_Optics_Fraunhofer_fraunhoferIntensityFull_factor",
+  "ROOT.Optics.Fraunhofer.fraunhoferIntensityFull_factor": "QBP_Optics_Fraunhofer_fraunhoferIntensityFull_factor",
+  "ROOT.Optics.Fraunhofer.fraunhoferIntensityFull": "QBP_Optics_Fraunhofer_fraunhoferIntensityFull_factor",
+  "ROOT.Substrate.Hosting.UniverseSpace": "QBP_Substrate_Hosting_Universe_hosted_eq_quatSpan",
+  "ROOT.Substrate.Hosting.Universe.NonPole": "QBP_Substrate_Hosting_Universe_hosted_eq_quatSpan",
+  "ROOT.Substrate.Hosting.Universe.hosted": "QBP_Substrate_Hosting_Universe_hosted_eq_quatSpan",
+  "ROOT.Substrate.Hosting.Universe.hosted_eq_quatSpan": "QBP_Substrate_Hosting_Universe_hosted_eq_quatSpan",
+  "ROOT.Substrate.Hosting.StateSphere": "QBP_Substrate_Hosting_Universe_hosted_eq_quatSpan",
+  "ROOT.Substrate.Hosting.deriv2_potential_at_universe": "QBP_Substrate_Hosting_deriv2_potential_at_universe",
+  "ROOT.Substrate.Hosting.InFlight": "QBP_Substrate_Hosting_inFlight_no_complex_structure",
+  "ROOT.Substrate.Hosting.normalise_mem_stateSphere": "QBP_Substrate_Hosting_normalise_mem_stateSphere",
+  "ROOT.Substrate.Hosting.polePlus_hosted_eq_complex": "QBP_Substrate_Hosting_polePlus_hosted_eq_complex",
+  "ROOT.Substrate.Hosting.pole_hosts_complex": "QBP_Substrate_Hosting_pole_hosts_complex",
+  "ROOT.Substrate.Hosting.potential_descends": "QBP_Substrate_Hosting_potential_descends",
+  "ROOT.Substrate.Hosting.potential_eq_zero_iff_isVacuum": "QBP_Substrate_Hosting_potential_eq_zero_iff_isVacuum",
+  "ROOT.Substrate.Hosting.potential_taylor_at_universe": "QBP_Substrate_Hosting_potential_taylor_at_universe",
+  "ROOT.Substrate.Hosting.smul_ell_hosted_eq_complex": "QBP_Substrate_Hosting_smul_ell_hosted_eq_complex",
+  "ROOT.Substrate.Hosting.universeSpace_union_inFlight": "QBP_Substrate_Hosting_universeSpace_union_inFlight",
+  "ROOT.Substrate.Hosting.universe_hessian_eigenvalue": "QBP_Substrate_Hosting_universe_hessian_eigenvalue",
+  "ROOT.Substrate.Hosting.universe_hessian_eigenvalue_depends_only_on_b0_sq": "QBP_Substrate_Hosting_universe_hessian_eigenvalue_depends_only_on_b0_sq",
+  "ROOT.Substrate.Hosting.universe_hosts_quaternion": "QBP_Substrate_Hosting_universe_hosts_quaternion",
+  "ROOT.Substrate.Hosting.universe_intersection_eq_complex": "QBP_Substrate_Hosting_universe_intersection_eq_complex",
+  "ROOT.Substrate.Hosting.Universe.dir": "QBP_Substrate_Hosting_universe_quaternion_table",
+  "ROOT.Substrate.RuleFlowInvariants.ellSq_limit_eq_closed_form": "QBP_Substrate_RuleFlowInvariants_ellSq_limit_eq_closed_form",
+  "ROOT.Substrate.RuleFlow.ruleField": "QBP_Substrate_RuleFlowInvariants_ellSq_limit_eq_closed_form",
+  "ROOT.Substrate.RuleFlowInvariants.ellCoeff": "QBP_Substrate_RuleFlowInvariants_ellSq_limit_eq_closed_form",
+  "ROOT.Substrate.RuleFlowInvariants.ellSq_limit_ge_initial": "QBP_Substrate_RuleFlowInvariants_ellSq_limit_ge_initial",
+  "ROOT.Substrate.RuleFlowInvariants.ellSq_monotone_along_flow": "QBP_Substrate_RuleFlowInvariants_ellSq_monotone_along_flow",
+  "ROOT.Substrate.RuleFlowInvariants.ellSq_tendsto_closed_form": "QBP_Substrate_RuleFlowInvariants_ellSq_tendsto_closed_form",
+  "ROOT.Substrate.RuleFlow.imPart": "QBP_Substrate_RuleFlowInvariants_gram_ray",
+  "ROOT.Substrate.RuleFlowInvariants.gram_ray": "QBP_Substrate_RuleFlowInvariants_gram_ray",
+  "ROOT.Substrate.RuleFlowInvariants.gram_sum_hasDerivAt_zero": "QBP_Substrate_RuleFlowInvariants_gram_sum_hasDerivAt_zero",
+  "ROOT.Substrate.RuleFlowInvariants.hasDerivAt_ellCoeff_along_flow": "QBP_Substrate_RuleFlowInvariants_hasDerivAt_ellCoeff_along_flow",
+  "ROOT.Substrate.RuleFlowInvariants.hasDerivAt_ellSq_along_flow": "QBP_Substrate_RuleFlowInvariants_hasDerivAt_ellSq_along_flow",
+  "ROOT.Substrate.RuleFlowInvariants.hasDerivAt_gramA_along_flow": "QBP_Substrate_RuleFlowInvariants_hasDerivAt_gramA_along_flow",
+  "ROOT.Substrate.RuleFlowInvariants.hasDerivAt_gramC_along_flow": "QBP_Substrate_RuleFlowInvariants_hasDerivAt_gramC_along_flow",
+  "ROOT.Substrate.RuleFlowInvariants.hasDerivAt_gramP_along_flow": "QBP_Substrate_RuleFlowInvariants_hasDerivAt_gramP_along_flow",
+  "ROOT.Substrate.RuleFlowInvariants.isRayCoord_ellSq": "QBP_Substrate_RuleFlowInvariants_isRayCoord_ellSq",
+  "ROOT.Substrate.RuleFlowInvariants.IsRayCoord": "QBP_Substrate_RuleFlowInvariants_isRayCoord_ellSq",
+  "ROOT.Substrate.RuleFlowInvariants.rayVec": "QBP_Substrate_RuleFlowInvariants_isRayCoord_rayVec",
+  "ROOT.Substrate.RuleFlowInvariants.quench_relation": "QBP_Substrate_RuleFlowInvariants_quench_relation",
+  "ROOT.Substrate.RuleFlowInvariants.quench_relation_univ": "QBP_Substrate_RuleFlowInvariants_quench_relation_univ",
+  "ROOT.Substrate.RuleFlowInvariants.quench_root_ge_initial": "QBP_Substrate_RuleFlowInvariants_quench_root_ge_initial",
+  "ROOT.Substrate.RuleFlowInvariants.quench_root_pick": "QBP_Substrate_RuleFlowInvariants_quench_root_pick",
+  "ROOT.Substrate.RuleFlowInvariants.quench_root_pick_aux": "QBP_Substrate_RuleFlowInvariants_quench_root_pick_aux",
+  "ROOT.Substrate.RuleFlowLeafFoliation.liftLeaf_gradV_eq": "QBP_Substrate_RuleFlowLeafFoliation_liftLeaf_gradV_eq",
+  "ROOT.Substrate.RuleFlowLeafFoliation.octonion_double_comm_pure": "QBP_Substrate_RuleFlowLeafFoliation_octonion_double_comm_pure",
+  "ROOT.Substrate.RuleFlow.hasDerivAt_potential_along_flow": "QBP_Substrate_RuleFlow_hasDerivAt_potential_along_flow",
+  "ROOT.Substrate.RuleFlow.normForm_eulerStep": "QBP_Substrate_RuleFlow_normForm_eulerStep",
+  "ROOT.Substrate.RuleFlow.potential_eq_cross": "QBP_Substrate_RuleFlow_potential_eq_cross",
+  "ROOT.Substrate.RuleFlow.potential_eq_normForm_sq_of_mul_eq_zero": "QBP_Substrate_RuleFlow_potential_eq_normForm_sq_of_mul_eq_zero",
+  "ROOT.Substrate.RuleFlow.potential_le_normForm_sq": "QBP_Substrate_RuleFlow_potential_le_normForm_sq",
+  "ROOT.Substrate.RuleFlow.potential_nonincreasing_along_flow": "QBP_Substrate_RuleFlow_potential_nonincreasing_along_flow",
+  "ROOT.Substrate.RuleFlow.renormStep_injOn_of_normForm_const": "QBP_Substrate_RuleFlow_renormStep_injOn_of_normForm_const",
+  "ROOT.Substrate.RuleFlow.ruleField_coord_zero": "QBP_Substrate_RuleFlow_ruleField_coord_zero",
+  "ROOT.Units.eV_in_J": "QBP_Units_eV_in_J_pos",
+  "ROOT.Units.e_SI": "QBP_Units_e_SI_pos",
+  "ROOT.Units.E0": "QBP_Units_energy_round_trip",
+  "ROOT.Units.h_SI": "QBP_Units_energy_round_trip"
+ }
+}
