@@ -1480,6 +1480,75 @@ results.append(
     )
 )
 
+# Finding E (qbp-architecture, PR #824 review): the two known-limit kinds added for KL02/KL03's
+# re-read (`lean-ok`, `checker-rejects`) had no plant sensitive to their own hold formula —
+# inverting either comparison SURVIVED. KL02's real data is lean_exit==0 (lean-ok holds) and
+# KL03's is chk_exit!=0 (checker-rejects holds); asserting each reports "confirmed", not
+# "CHANGED", on the UNMUTATED grader kills a mutant that flips either comparison (confirmed and
+# CHANGED swap with it, since a known-limit row never fails the suite either way).
+for stem, want_prefix in (
+    ("KL02_FinFoldlDecide.lean", "KNOWN-LIMIT confirmed: Lean exits 0"),
+    (
+        "KL03_CheckerStringComment.lean",
+        "KNOWN-LIMIT confirmed: foundations checker rejects the file",
+    ),
+):
+    kls = base["rows"][stem].get("known_limits", [])
+    good = any(x.startswith(want_prefix) for x in kls)
+    ok = ok and good
+    results.append(
+        (
+            f"real-run[{stem}] known-limit holds (not CHANGED) on the unmutated grader",
+            (
+                "confirmed, as required: "
+                if good
+                else "NOT CONFIRMED (would SURVIVE a hold-formula inversion): "
+            )
+            + "; ".join(kls)[:200],
+            "",
+        )
+    )
+
+# Same finding, qbp-architecture's own suggested check: relabel each probe to its pre-re-read
+# (mirror) kind on a suite copy, keeping the real raw data unchanged. The relabelled kind's hold
+# formula must now read False (KL02's lean_exit==0 doesn't satisfy `lean-error`'s lean_exit!=0;
+# KL03's chk_exit!=0 doesn't satisfy `checker-accepts`'s chk_exit==0) -> CHANGED, never silently
+# "confirmed", and the suite must not FAIL over it (known-limit stays report-only).
+for kl_rel, kl_stem, old_line, new_line in (
+    (
+        "KL02_FinFoldlDecide/KL02_FinFoldlDecide.lean",
+        "KL02_FinFoldlDecide.lean",
+        "TOOLCHECK-EXPECT: known-limit lean-ok",
+        r"TOOLCHECK-EXPECT: known-limit lean-error (?s)^19:\d+: error: Tactic `decide` failed.*did not reduce to `isTrue` or `isFalse`",
+    ),
+    (
+        "KL03_CheckerStringComment/KL03_CheckerStringComment.lean",
+        "KL03_CheckerStringComment.lean",
+        "TOOLCHECK-EXPECT: known-limit checker-rejects",
+        "TOOLCHECK-EXPECT: known-limit checker-accepts",
+    ),
+):
+    sE = work / f"suite-kl-relabel-{kl_stem}"
+    shutil.copytree(suite, sE, ignore=shutil.ignore_patterns("results"))
+    fE = sE / "known-limits" / kl_rel
+    textE = fE.read_text()
+    assert textE.count(old_line) == 1
+    fE.write_text(textE.replace(old_line, new_line))
+    res = evaluate(sE / "toolcheck.py", raw, sE, f"kl-relabel-{kl_stem}")
+    row_f = res["rows"][kl_stem]
+    kls = row_f.get("known_limits", [])
+    changed = any(x.startswith("KNOWN-LIMIT CHANGED") for x in kls)
+    good = changed and row_f["result"] != "FAIL"
+    ok = ok and good
+    results.append(
+        (
+            f"known-limit-relabel[{kl_stem}] back to its pre-re-read kind (must report CHANGED)",
+            ("CHANGED, as required: " if good else "NOT CHANGED (SURVIVED): ")
+            + "; ".join(kls)[:200],
+            f"result {row_f['result']}",
+        )
+    )
+
 # 7e. Rule isolation (Red Team r3 X1/X4): each source must give EXACTLY the expected rule tags,
 #     so a mutant that weakens ONE rule is killed even where another rule also fires.
 sys.path.insert(0, str(suite))
