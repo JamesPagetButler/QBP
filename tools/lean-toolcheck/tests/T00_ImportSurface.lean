@@ -1,6 +1,6 @@
 /-
 TOOLCHECK T00 — the Mathlib IMPORT SURFACE: every Mathlib module any QBP .lean file imports
-(comment-stripped grep over proofs/, excluding .lake; 65 modules on the
+(comment-stripped grep over proofs/, excluding .lake; 66 modules on the
 current pins).
 
 Feature: module paths. Mathlib moves and splits files between releases (with
@@ -33,6 +33,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.Normed.Algebra.QuaternionExponential
 import Mathlib.Analysis.Normed.Field.UnitBall
+import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Analysis.Quaternion
 import Mathlib.Analysis.SpecialFunctions.Complex.Log

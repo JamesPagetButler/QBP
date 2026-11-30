@@ -1,7 +1,7 @@
 {
  "pr": 829,
- "commit": "a44ff37 (PR #829 merged into master)",
- "note": "The PR #829 auditor files on master (scripts/), which run.sh uses by default. Re-pin whenever scripts/LeanAxiomAudit.lean or scripts/check_lean_axiom_audit.py changes.",
+ "commit": "3b78fef (inter#325 slot 8: re-pin check_lean_axiom_audit.py's Quot.sound module for v4.36.0, on master after PR #829's a44ff37)",
+ "note": "The PR #829 auditor files on master (scripts/), which run.sh uses by default. Re-pin whenever scripts/LeanAxiomAudit.lean or scripts/check_lean_axiom_audit.py changes. check_lean_axiom_audit.py re-pinned here for the QBP#854 (inter#325 slot 8) v4.36.0 bump: same Quot.sound fingerprint, pure Mathlib module relocation (Init.Core -> Init.Prelude), no behavior change.",
  "LeanAxiomAudit.lean": "dd951cbb6ea99c00d302ca04ad9caf1e8c8873550806032a25fe039cee33f411",
- "check_lean_axiom_audit.py": "8fdb8cd2734776e71f7c8a882a6d9e1f034b0a7dad886833ed0d6aa3aa862ae0"
+ "check_lean_axiom_audit.py": "b0c960daaa46b7450fe294f274046e8a125ea7817e3a86cabd4c9ff5efb73543"
 }
