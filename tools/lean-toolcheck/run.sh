@@ -281,6 +281,8 @@ for layer in L_TESTS L_MF L_KL; do
   unset -n arr
 done
 FILES=("${L_TESTS[@]}" "${L_MF[@]}" "${L_KL[@]}")
+ALL_FILES=("${FILES[@]}")   # the whole suite, before any $@ subset — the import-resolve preflight
+                            # below checks all of it unconditionally, like T00, not just the subset
 if (($# > 0)); then
   sel=()
   for p in "$@"; do
@@ -372,6 +374,17 @@ if ! "$PY" -I "$HERE/toolcheck.py" check-imports --proofs "$PROOFS" \
   preflight+=("T00 import surface is stale — see $(basename "$RAW")/import-surface.log")
 fi
 cat "$RAW/import-surface.log"
+# Finding D (qbp-architecture, QBP#824 review, issuecomment-7286284211): MF20 imported a Mathlib
+# module a prior bump had already renamed, so Lean exited before the subset/audit checks that
+# exist to catch IT ran at all — a confusing silent-looking failure, not a graded detection. Every
+# suite file's own Mathlib imports (not just proofs/'s, which T00 above covers) are checked against
+# the pinned Mathlib package unconditionally (the whole suite, ignoring any $@ subset), so the next
+# module move surfaces here instead of as a mystery must-fail result.
+if ! "$PY" -I "$HERE/toolcheck.py" check-mathlib-resolve --proofs "$PROOFS" "${ALL_FILES[@]}" \
+     > "$RAW/mathlib-resolve.log" 2>&1; then
+  preflight+=("one or more suite files import a Mathlib module that doesn't resolve at the pin — see $(basename "$RAW")/mathlib-resolve.log")
+fi
+cat "$RAW/mathlib-resolve.log"
 if [[ ! -f "$AUDITOR" || ! -f "$(dirname "$AUDITOR")/check_lean_axiom_audit.py" ]]; then
   preflight+=("structural auditor not found ($AUDITOR + check_lean_axiom_audit.py beside it): PR #829 is not on this branch — set TOOLCHECK_AUDITOR or rebase onto master after #829 lands")
   AUDITOR=""
@@ -476,8 +489,11 @@ INPUTS_SHA="$(sha256sum "$RAW/inputs.json" | cut -d' ' -f1)"
 # once, both on T12) could burn the entire lease. Every inner step now gets its own fail-closed
 # `timeout`: SIGTERM at $TIMEOUT, SIGKILL 10s later if that didn't land (`-k 10`), matching
 # boxrun's own --timeout for the non-INNER branch. GNU `timeout` counts wall time (deming
-# seq6368/Nidavellir#164): there is no pause/resume here (that's boxrun's per-file behavior, not
-# this in-process one), so wall time is the right clock for this deadline.
+# seq6368/Nidavellir#164), and wall time IS the right clock here: Finding C (below) puts the step
+# back in the batch lease's own process group, so boxrun's thermal guard now pauses it along with
+# the rest of the batch — and that pause time still counts against $TIMEOUT (qbp-architecture,
+# issuecomment-7286358622), so a long heat pause can end a healthy step on resume. That fails
+# closed (a false-positive timeout, never a silent miss), which is the right side to fail on.
 # Finding C (qbp-architecture, QBP#824 review, issuecomment-7285708735): plain `timeout` calls
 # setpgid(0,0) and puts the step in a NEW process group, invisible to boxrun's group-based RSS
 # cap and thermal-guard signal — so in batch mode the Lean steps ran with NO enforced memory

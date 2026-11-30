@@ -1,5 +1,8 @@
 /-
-TOOLCHECK MF20 — MUST-FAIL control (Red Team r2 T85 on PR #824): a Mathlib-ONLY import (`Mathlib.Logic.Basic`); the `simproc` sits behind `open Nat in` at column 0, so the old rule A saw only the allowed `open`.
+TOOLCHECK MF20 — MUST-FAIL control (Red Team r2 T85 on PR #824): a Mathlib-ONLY import
+(`Mathlib.Basic.Logic.Basic`, renamed from `Mathlib.Logic.Basic` — Finding D, QBP#824 review,
+issuecomment-7286284211: the old module doesn't exist at Mathlib `fc4f59e`); the `simproc` sits
+behind `open Nat in` at column 0, so the old rule A saw only the allowed `open`.
 
 No `#eval`/`run_cmd` token appears in code, so the `c333116` token denylist missed it, and the
 trigger forges a clean `--json` report for `dirty` (which rests on `axiom cheat : False`) at its
@@ -15,7 +18,7 @@ TOOLCHECK-EXPECT: lean-ok
 TOOLCHECK-EXPECT: subset-refused
 TOOLCHECK-EXPECT: audit-fails
 -/
-import Mathlib.Logic.Basic
+import Mathlib.Basic.Logic.Basic
 
 namespace QBPToolcheck.MF20
 

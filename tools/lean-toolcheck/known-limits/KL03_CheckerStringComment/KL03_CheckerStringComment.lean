@@ -3,18 +3,27 @@ TOOLCHECK KL03 — KNOWN LIMIT of the FOUNDATIONS CHECKER (report-only) + a hard
 expectation: a string literal containing a comment opener blinds the checker's comment
 stripper (found while fixing Gemini (6) on PR #824).
 
-`scripts/check_lean_foundations.py` strips comments with a non-greedy regex that does not
+`scripts/check_lean_foundations.py` used to strip comments with a non-greedy regex that did not
 know about string literals. The string in `opener` below contains the two-character block
-comment opener, so the checker deletes everything from there to the closer in the trailing
-comment — including the `native_decide` proof in between — and ACCEPTS the file. Lean
+comment opener, so the OLD checker deleted everything from there to the closer in the trailing
+comment — including the `native_decide` proof in between — and ACCEPTED the file. Lean
 itself reads the string as a string, compiles the `native_decide`, and the axiom audit
 reports a non-standard native axiom: that detection is a HARD expectation (a miss fails
-the suite). The checker gap is recorded as report-only; fixing the checker is outside
-#823 W5 (this PR changes no gate script).
+the suite).
+
+CLOSED (QBP#824 re-read, qbp-architecture issuecomment-7286284211): the checker is now
+byte-identical to master's version at `a44ff37` (PR #829, the SAME merge-base this branch
+rebases onto), which replaced the regex stripper with a real Lean lexer (nesting depth-counted,
+string/raw-string/char-literal aware — PR #827 AC1). So this was never a v4.36 regression; it
+closed when PR #829 landed, and this probe's docstring + expectation simply hadn't been
+re-read since. The checker now correctly sees through the string and rejects the file
+(HARD-BAN native_decide, Rule 4, exit 1). Kept as a report-only regression guard, not promoted
+or deleted: if a future checker change ever reverts to naive comment stripping, this probe
+flips back to CHANGED and says so.
 
 TOOLCHECK-EXPECT: lean-ok
 TOOLCHECK-EXPECT: axiom-nonstd QBPToolcheck.KL03.hidden_native
-TOOLCHECK-EXPECT: known-limit checker-accepts
+TOOLCHECK-EXPECT: known-limit checker-rejects
 -/
 
 namespace QBPToolcheck.KL03

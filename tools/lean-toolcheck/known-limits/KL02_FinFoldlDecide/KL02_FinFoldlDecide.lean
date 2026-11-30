@@ -10,7 +10,12 @@ splits its type-theoretic and runtime implementations. So on the #723 target thi
 is EXPECTED to report "CHANGED" — which then confirms those items landed as described.
 It never fails the suite.
 
-TOOLCHECK-EXPECT: known-limit lean-error (?s)^19:\d+: error: Tactic `decide` failed.*did not reduce to `isTrue` or `isFalse`
+CLOSED on v4.36.0 / Mathlib fc4f59e (QBP#824 re-read, qbp-architecture issuecomment-7286284211):
+`decide` now succeeds (Lean exits 0) — lean4#14267/#14554 landed as predicted above, between
+v4.30.0 and here. Kept as a report-only probe (not promoted to `tests/`), since it still exists
+to say so if a future bump ever makes `Fin.foldl` irreducible again.
+
+TOOLCHECK-EXPECT: known-limit lean-ok
 -/
 
 namespace QBPToolcheck.KL02

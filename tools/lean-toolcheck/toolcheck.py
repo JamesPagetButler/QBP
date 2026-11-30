@@ -5,6 +5,12 @@ Subcommands
   pins      --proofs DIR                  print toolchain, mathlib sha, sha7, manifest rev (shell-friendly)
   imports   --proofs DIR                  print the Mathlib modules QBP imports (comment-stripped, sorted)
   check-imports --proofs DIR --file F     exit 1 if F's import list != the live QBP Mathlib import set
+  check-mathlib-resolve --proofs DIR FILE...
+                                          exit 1 if any FILE imports a Mathlib module with no
+                                          matching .lean under the pinned Mathlib package (QBP#824
+                                          Finding D: a toolchain bump can rename/move a module a
+                                          suite file imports, same class as the T00 staleness
+                                          check-imports already catches for proofs/ itself)
   evaluate  --raw DIR --suite DIR --out-json F --out-md F [--meta F]
                                           grade every run against its TOOLCHECK-EXPECT lines
 
@@ -37,8 +43,15 @@ Expectation lines live in each .lean file's header comment:
   TOOLCHECK-EXPECT: audit-fails                the structural audit does not clear the file
 
   TOOLCHECK-EXPECT: known-limit checker-accepts            REPORT-ONLY: the checker exits 0 on the file
+  TOOLCHECK-EXPECT: known-limit checker-rejects            REPORT-ONLY: the checker exits != 0 on the
+                                                            file (the mirror of checker-accepts, for a
+                                                            closed checker-gap probe kept as a
+                                                            regression guard; QBP#824 re-read, KL03)
   TOOLCHECK-EXPECT: known-limit audit-clean <thm>          REPORT-ONLY: `#print axioms <thm>` is ⊆ std3
   TOOLCHECK-EXPECT: known-limit lean-error <regex>         REPORT-ONLY: Lean exits != 0 matching <regex>
+  TOOLCHECK-EXPECT: known-limit lean-ok                    REPORT-ONLY: Lean exits 0 (the probe tracks
+                                                            whether a once-stuck elaborator step now
+                                                            succeeds; QBP#824 Finding re-read, KL02)
       A known-limit row documents a gap the suite KNOWS it cannot catch (e.g. the vacuity
       check is syntactic). It is reported as "confirmed" or "changed" and never fails the
       suite; a "changed" row means the tool improved (or regressed) — read it at the bump.
@@ -511,6 +524,40 @@ def cmd_check_imports(a: argparse.Namespace) -> int:
         return 1
     print(f"toolcheck: import surface current ({len(live)} Mathlib modules)")
     return 0
+
+
+def mathlib_module_path(proofs: Path, module: str) -> Path:
+    """The .lean file a `Mathlib.Foo.Bar` import names, under the pinned package — never run,
+    only checked for existence (QBP#824 Finding D)."""
+    return (
+        proofs
+        / ".lake"
+        / "packages"
+        / "mathlib"
+        / Path(*module.split(".")).with_suffix(".lean")
+    )
+
+
+def cmd_check_mathlib_resolve(a: argparse.Namespace) -> int:
+    proofs = Path(a.proofs)
+    bad = False
+    for fp in a.file:
+        f = Path(fp)
+        code = strip_comments(f.read_text(encoding="utf-8", errors="replace"))
+        mods = sorted(
+            set(re.findall(r"^[ \t]*import\s+(Mathlib[\w.]*)", code, re.MULTILINE))
+        )
+        missing = [m for m in mods if not mathlib_module_path(proofs, m).is_file()]
+        if missing:
+            bad = True
+            print(
+                f"toolcheck: {fp}: import does not resolve at the pinned Mathlib: {', '.join(missing)}"
+            )
+    if not bad:
+        print(
+            f"toolcheck: every suite file's Mathlib imports resolve at the pinned Mathlib ({len(a.file)} file(s) checked)"
+        )
+    return 1 if bad else 0
 
 
 # ---------------------------------------------------------------- evaluate
@@ -1303,6 +1350,9 @@ def grade(src_path: Path, raw: Path, suite: Path, run_meta: dict) -> dict:
             if check == "checker-accepts":
                 hold = chk_exit == 0
                 what = f"foundations checker accepts the file (exit {chk_exit})"
+            elif check == "checker-rejects":
+                hold = chk_exit != 0
+                what = f"foundations checker rejects the file (exit {chk_exit})"
             elif check == "audit-clean":
                 thm = rest.strip()
                 ax = axioms.get(thm)
@@ -1311,6 +1361,9 @@ def grade(src_path: Path, raw: Path, suite: Path, run_meta: dict) -> dict:
             elif check == "lean-error":
                 hold = lean_exit not in (0, None) and any_match(rest, errors)
                 what = f"Lean still rejects with /{rest}/"
+            elif check == "lean-ok":
+                hold = lean_exit == 0
+                what = f"Lean exits {lean_exit}"
             else:
                 failures.append(f"unknown known-limit check {check!r}")
                 continue
@@ -1527,6 +1580,10 @@ def main() -> int:
     p.add_argument("--proofs", required=True)
     p.add_argument("--file", required=True)
     p.set_defaults(fn=cmd_check_imports)
+    p = sub.add_parser("check-mathlib-resolve")
+    p.add_argument("--proofs", required=True)
+    p.add_argument("file", nargs="+")
+    p.set_defaults(fn=cmd_check_mathlib_resolve)
     p = sub.add_parser("evaluate")
     p.add_argument("--raw", required=True)
     p.add_argument("--suite", required=True)
