@@ -179,9 +179,9 @@ jobs:
     name: lake build (zero errors)
     runs-on: ubuntu-latest
     env:
-      LEAN_RELEASE: v4.30.0
-      LEAN_TARBALL_SHA256: 4dad74141c2c119ca1aa626656be83b8e14238afba97271fd7bf1eb3f081b319
-      MATHLIB_REV: c5ea00351c28e24afc9f0f84379aa41082b1188f
+      LEAN_RELEASE: v4.36.0
+      LEAN_TARBALL_SHA256: 2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
+      MATHLIB_REV: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
     steps:
       - name: The compile job must have succeeded
         run: |
