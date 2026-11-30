@@ -1,0 +1,34 @@
+490d489
+< QBP.Foundations.CDAlg	QBP.Foundations.CDAlg.mulCoeff.eq_def
+531,533d529
+< QBP.Foundations.CDAlg	_private.QBP.Foundations.CDAlg.0.QBP.Foundations.CDAlg.mulCoeff.match_3.eq_1
+< QBP.Foundations.CDAlg	_private.QBP.Foundations.CDAlg.0.QBP.Foundations.CDAlg.mulCoeff.match_3.eq_2
+< QBP.Foundations.CDAlg	_private.QBP.Foundations.CDAlg.0.QBP.Foundations.CDAlg.mulCoeff.match_3.splitter
+585a582,586
+> QBP.Foundations.CDBridge	_private.QBP.Foundations.CDBridge.0.QBP.Foundations.CDAlg.mulCoeff.match_1.eq_1
+> QBP.Foundations.CDBridge	_private.QBP.Foundations.CDBridge.0.QBP.Foundations.CDAlg.mulCoeff.match_1.eq_2
+> QBP.Foundations.CDBridge	_private.QBP.Foundations.CDBridge.0.QBP.Foundations.CDAlg.mulCoeff.match_1.eq_3
+> QBP.Foundations.CDBridge	_private.QBP.Foundations.CDBridge.0.QBP.Foundations.CDAlg.mulCoeff.match_1.eq_4
+> QBP.Foundations.CDBridge	_private.QBP.Foundations.CDBridge.0.QBP.Foundations.CDAlg.mulCoeff.match_1.splitter
+1169d1169
+< QBP.Foundations.FanoGenesis	QBP.Foundations.FanoGenesis.insertAll.eq_def
+1176a1177
+> QBP.Foundations.FanoGenesis	QBP.Foundations.FanoGenesis.mem_insertAll._simp_1_3
+1179d1179
+< QBP.Foundations.FanoGenesis	QBP.Foundations.FanoGenesis.mem_insertAll._simp_1_6
+1180a1181
+> QBP.Foundations.FanoGenesis	QBP.Foundations.FanoGenesis.mem_permsOf._simp_1_3
+1182d1182
+< QBP.Foundations.FanoGenesis	QBP.Foundations.FanoGenesis.mem_permsOf._simp_1_5
+1202d1201
+< QBP.Foundations.FanoGenesis	QBP.Foundations.FanoGenesis.permsOf.eq_def
+1214,1216d1212
+< QBP.Foundations.FanoGenesis	_private.QBP.Foundations.FanoGenesis.0.QBP.Foundations.FanoGenesis.insertAll.match_1.eq_1
+< QBP.Foundations.FanoGenesis	_private.QBP.Foundations.FanoGenesis.0.QBP.Foundations.FanoGenesis.insertAll.match_1.eq_2
+< QBP.Foundations.FanoGenesis	_private.QBP.Foundations.FanoGenesis.0.QBP.Foundations.FanoGenesis.insertAll.match_1.splitter
+1954a1951
+> QBP.Foundations.Octonion32Count	QBP.Foundations.Octonion32Count.twistedReps._proof_1
+2176a2174
+> QBP.Foundations.QBPHorizonFoundations	QBP.Foundations.QBPHorizonFoundations.Causal.ctorIdx._impl
+2192d2189
+< QBP.Foundations.QBPHorizonFoundations	QBP.Foundations.QBPHorizonFoundations.Causal.toCtorIdx

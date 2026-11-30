@@ -99,10 +99,20 @@ STD_PINS = {
         "0434f51415cd2f674f197d2d4c1d510df4c46ed731ba370dd5d0f4c9564838da",
     ),
     "Quot.sound": (
-        "Init.Core",
+        # inter#325 slot 8 (v4.30.0 -> v4.36.0): Lean core moved Quot.sound's declaring
+        # module Init.Core -> Init.Prelude. The fingerprint below is unchanged (asserted
+        # just below) -- same axiom, same declaration, only its reported home moved.
+        "Init.Prelude",
         "068b62003f54b39bef7cdd818f6184f9192eabce7cd046661cf4049c7c85d3c7",
     ),
 }
+assert STD_PINS["Quot.sound"][1] == (
+    "068b62003f54b39bef7cdd818f6184f9192eabce7cd046661cf4049c7c85d3c7"
+), (
+    "Quot.sound's pinned fingerprint changed across the v4.30.0 -> v4.36.0 module "
+    "relocation (Init.Core -> Init.Prelude) -- that was expected to be a pure "
+    "relocation. Investigate before re-pinning; do not silently accept a new fingerprint."
+)
 REJECTED: list[dict] = []  # malformed allowlist entries (reported in --json as a count)
 
 

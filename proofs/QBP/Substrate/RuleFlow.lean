@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Dynamics.OmegaLimit
 
@@ -646,8 +647,11 @@ theorem contDiff_ruleField : ContDiff ℝ k ruleField := by
       ContDiff.mul (contDiff_cd_iff.mp contDiff_gradV i) (contDiff_coord i))
   have h0 : ContDiff ℝ k (fun s : CDAlg ℝ 4 => (gradV s).coord 0) :=
     contDiff_cd_iff.mp contDiff_gradV 0
-  exact ContDiff.neg (ContDiff.sub (ContDiff.sub contDiff_gradV (ContDiff.smul hb contDiff_id))
-    (ContDiff.smul h0 contDiff_const))
+  have hs : ContDiff ℝ k (fun s : CDAlg ℝ 4 => bil (gradV s) s • s) := by
+    rw [contDiff_cd_iff]; intro i; simp only [smul_coord]; exact hb.mul (contDiff_coord i)
+  have h1 : ContDiff ℝ k (fun s : CDAlg ℝ 4 => (gradV s).coord 0 • (1 : CDAlg ℝ 4)) := by
+    rw [contDiff_cd_iff]; intro i; simp only [smul_coord]; exact h0.mul contDiff_const
+  exact ((contDiff_gradV.sub hs).sub h1).neg
 
 /-- `F` is differentiable everywhere. -/
 theorem differentiable_ruleField : Differentiable ℝ ruleField :=
@@ -930,11 +934,11 @@ theorem stateSphere_invariant {a b t₀ : ℝ} {γ : ℝ → CDAlg ℝ 4}
     (hmem : γ t₀ ∈ Hosting.StateSphere) :
     ∀ t ∈ Set.Icc a b, γ t ∈ Hosting.StateSphere := by
   have hgc : Continuous (fun x : CDAlg ℝ 4 => bil (gradV x) x) := by
-    simp only [bil_def]
-    exact continuous_finsetSum _ (fun i _ =>
-      Continuous.mul
-        (ContDiff.continuous (contDiff_cd_iff.mp (contDiff_gradV (k := ⊤)) i))
-        (ContDiff.continuous (contDiff_coord (k := ⊤) i)))
+    have hb : ContDiff ℝ (⊤ : WithTop ℕ∞) (fun s : CDAlg ℝ 4 => bil (gradV s) s) := by
+      simp only [bil_def]
+      exact ContDiff.sum (fun i _ =>
+        ContDiff.mul (contDiff_cd_iff.mp contDiff_gradV i) (contDiff_coord i))
+    exact hb.continuous
   have hcc : ContinuousOn (fun t => bil (gradV (γ t)) (γ t)) (Set.Icc a b) :=
     hgc.comp_continuousOn hcont
   -- Step A: the scalar coordinate stays zero.
@@ -1377,7 +1381,7 @@ theorem bil_gradV_eq_zero_of_potential_eq_one {s v : CDAlg ℝ 4}
     rw [he]
     have hin : HasDerivAt (fun t : ℝ => 1 + t ^ 2 * N v) 0 0 := by
       simpa using ((hasDerivAt_pow 2 (0 : ℝ)).mul_const (N v)).const_add (1 : ℝ)
-    simpa using hin.pow 2
+    simpa using hin.fun_pow 2
   have hdf : HasDerivAt (fun t : ℝ => Hosting.potential (s + t • v) - (N (s + t • v)) ^ 2)
       (2 * bil (comm s) (secVar s v) - 0) 0 := hd1.sub hd2
   have hf0 : Hosting.potential (s + (0 : ℝ) • v) - (N (s + (0 : ℝ) • v)) ^ 2 = 0 := by
@@ -1802,12 +1806,13 @@ theorem sqrt_N_conj (x : CDAlg ℝ n) : Real.sqrt (N (conj x)) = Real.sqrt (N x)
     `⟪a, [d̄,b,c̄]⟫ = ⟪d̄·b, a·c⟫ − ⟪b·c̄, d·a⟫`, by the two adjoint identities. -/
 theorem bil_assoc_conj_expand (a b c d : CDAlg ℝ 3) :
     bil a (assoc (conj d) b (conj c)) = bil (conj d * b) (a * c) - bil (b * conj c) (d * a) := by
-  rw [assoc_def, bil_sub_right]
-  congr 1
-  · rw [NormForm.bil_symm a ((conj d * b) * conj c),
+  have e1 : bil a ((conj d * b) * conj c) = bil (conj d * b) (a * c) := by
+    rw [NormForm.bil_symm a ((conj d * b) * conj c),
       bil_mul_right_adj (conj c) (conj d * b) a, conj_conj_cd]
-  · rw [NormForm.bil_symm a (conj d * (b * conj c)),
+  have e2 : bil a (conj d * (b * conj c)) = bil (b * conj c) (d * a) := by
+    rw [NormForm.bil_symm a (conj d * (b * conj c)),
       bil_mul_left_adj (conj d) (b * conj c) a, conj_conj_cd]
+  rw [assoc_def, bil_sub_right, e1, e2]
 
 /-- **The raw bound on the defect pairing** (no imaginarity, no orthogonality):
     `|⟪a,[d̄,b,c̄]⟫| ≤ 2·√(N a)·√(N b)·√(N c)·√(N d)`. -/

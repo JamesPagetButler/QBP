@@ -366,11 +366,11 @@ variable {γ : ℝ → CDAlg ℝ 4} {t : ℝ}
 
 theorem hasDerivAt_gramLo (hγ : HasDerivAt γ (ruleField (γ t)) t) :
     HasDerivAt (fun r => gramLo (γ r)) (gramLo (ruleField (γ t))) t := by
-  simpa using gramLoCLM.hasFDerivAt.comp_hasDerivAt t hγ
+  exact gramLoCLM.hasFDerivAt.comp_hasDerivAt t hγ
 
 theorem hasDerivAt_gramHi (hγ : HasDerivAt γ (ruleField (γ t)) t) :
     HasDerivAt (fun r => gramHi (γ r)) (gramHi (ruleField (γ t))) t := by
-  simpa using gramHiCLM.hasFDerivAt.comp_hasDerivAt t hγ
+  exact gramHiCLM.hasFDerivAt.comp_hasDerivAt t hγ
 
 /-- **`Ȧ = 4V·(2A − 1)`.** -/
 theorem hasDerivAt_gramA_along_flow (hγ : HasDerivAt γ (ruleField (γ t)) t) :
@@ -747,8 +747,9 @@ theorem ellSq_tendsto_closed_form {γ : ℝ → CDAlg ℝ 4} {t₀ L : ℝ}
   set B0 := ellCoeff (γ t₀) ^ 2 with hB0def
   set V0 := Hosting.potential (γ t₀) with hV0def
   -- the right-hand side of the quench relation is a polynomial in `B = b₀²`
-  have hpoly : Continuous (fun B : ℝ => B ^ 2 * (V0 + 2 * B0 - 1) - 2 * B0 ^ 2 * B + B0 ^ 2) := by
-    fun_prop
+  have hpoly : Continuous (fun B : ℝ => B ^ 2 * (V0 + 2 * B0 - 1) - 2 * B0 ^ 2 * B + B0 ^ 2) :=
+    (((continuous_pow 2).mul continuous_const).sub (continuous_const.mul continuous_id)).add
+      continuous_const
   have hrhs : Filter.Tendsto
       (fun t => (ellCoeff (γ t) ^ 2) ^ 2 * (V0 + 2 * B0 - 1)
         - 2 * B0 ^ 2 * ellCoeff (γ t) ^ 2 + B0 ^ 2)
