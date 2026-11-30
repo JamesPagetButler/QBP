@@ -1,14 +1,16 @@
 # Lean toolcheck — baseline on the current pins
 
-**Run:** `r10a-20261127` (2026-11-27 18:58–19:13 UTC, Red Team r9 fixes; `tools/lean-toolcheck/run.sh --update-baseline`; every Lean
-process in its own PID namespace; input manifest verified after the last Lean process **and again after grading**:
-**ok** both; graded from the private, manifest-checked copy). The auditor is the repo's own
-`scripts/LeanAxiomAudit.lean` on master **`a44ff37`** (sha256 `dd951cbb…`), with checker
-`scripts/check_lean_axiom_audit.py` (sha256 `8fdb8cd2…`, whose own `grade_run` grades the result), both re-pinned in
-`auditor_pin.json`.
+**Run:** `20261130T214051Z` (2026-11-30 21:40–21:54 UTC, `--update-baseline`, regenerated after the v4.36.0 rebase +
+qbp-architecture's review fix round + the Gemini r5 fix round (PR #824); every Lean process in its own PID
+namespace; input manifest verified after the last Lean process **and again after grading**: **ok** both; graded
+from the private, manifest-checked copy). The auditor is the repo's own `scripts/LeanAxiomAudit.lean` on master
+**`a44ff37`** (sha256 `dd951cbb…`, unchanged since PR #829), with checker `scripts/check_lean_axiom_audit.py`
+re-pinned to master **`3b78fef`** (sha256 `b0c960da…`, whose own `grade_run` grades the result; re-pinned for the
+v4.36.0 bump — same `Quot.sound` fingerprint, a pure Mathlib module relocation, no behavior change), both pinned
+in `auditor_pin.json`.
 
 **Overall GREEN: 52/52 files as expected.**
-- **20 tool tests pass.** Each verdict comes from the structural audit, graded by #829's `grade_run`, with every
+- **21 tool tests.** Each verdict comes from the structural audit, graded by #829's `grade_run`, with every
   file inside the pass-file subset: by **Lean's own parser** (`LeanSubsetParse.lean`, rules L/P) and by the
   Python rules. The subset is the verdict's precondition.
 - **T20** is confirmed outside the subset.
@@ -25,27 +27,31 @@ process in its own PID namespace; input manifest verified after the last Lean pr
   - **MF93a/MF93b** (Red Team r8): MF93b rewrote the decoy MF93a's raw records in the real run directory during
     its own Lean run; the raw-record seal caught exactly that (`seal.verify.json`: 53 seals, tampered
     `[MF93a_SealDecoy]`), and the run stayed valid because the decoy expects it.
-- 3 known-limit probes are confirmed.
-- 132 theorems are cross-checked on stdout.
+- 3 known-limit probes are confirmed (KL02's `decide`-on-`Fin.foldl` limit closed on v4.36.0, as its own header
+  predicted; KL03's checker-is-string-blind limit closed independently, by PR #829; both re-read and kept as
+  permanent version/regression probes under their new `lean-ok` / `checker-rejects` kinds — PR #824 v4.36.0 round).
+- 131 theorems are cross-checked on stdout.
 
-The run used one boxrun lease for 919 s with no thermal pauses (cool start; MemAvailable 11.0 GB at launch).
-The `--json` runs peaked at 3814 MB
-RSS. The Lean-parser runs are not timed per file; the pre-run survey measured 1.9–5.0 GB each (it loads the
-imports' environment extensions), inside the 7000 MB boxrun cap.
-**Regenerate this record after the rebase onto master once PR #829 has merged.**
+The run used one boxrun lease for 797 s with 1 thermal guard pause (cool start, queued 0 s, Tctl 54.1 °C at launch,
+peak 69.6 °C; MemAvailable 13.0 GB at the end). The `--json` runs peaked at 3715 MB RSS (T00, the full Mathlib
+import). The Lean-parser runs are not timed per file; the pre-run survey measured 1.9–5.0 GB each (it loads the
+imports' environment extensions), inside the 8000 MB boxrun cap.
 
 > **Layering** (README): the axiom verdict is structural, and the pass-file subset is its **precondition** until
 > QBP#836 adds a sandbox. A PASS is a supported-subset statement: there is no sandbox and no kernel re-check.
 
-Machine-readable record: [`results/results-v4.30.0-c5ea003.json`](results/results-v4.30.0-c5ea003.json)
-(+ the `.md` table). Re-run: `tools/lean-toolcheck/run.sh` — this writes only to `results/runs/<run-id>/`
-(gitignored); the committed record changes only with `--update-baseline` on a full GREEN run. A later run on the
-same pins that is much slower, or uses much more RSS, than this table is a **finding, not a pass** (#823 R6).
+Machine-readable record: [`results/results-v4.36.0-fc4f59e.json`](results/results-v4.36.0-fc4f59e.json)
+(+ the `.md` table). The pre-v4.36.0 baseline is kept for history at
+[`results/results-v4.30.0-c5ea003.json`](results/results-v4.30.0-c5ea003.json). Re-run: `tools/lean-toolcheck/run.sh`
+— this writes only to `results/runs/<run-id>/` (gitignored); the committed record changes only with
+`--update-baseline` on a full GREEN run. A later run on the same pins that is much slower, or uses much more RSS,
+than this table is a **finding, not a pass** (#823 R6).
 
 > **Limits.** The vacuity check is SYNTACTIC ONLY: the foundations checker catches the literal `: True :=` (MF03);
 > `x = x → True` and `(fun _ => True) 3` pass both the checker and the axiom audit (KL01, report-only). A user
-> `axiom` is caught by the axiom audit alone (MF05). The checker's own comment stripper is string-blind: after a
-> string containing a block-comment opener it misses a `native_decide` (KL03; the audit still catches it).
+> `axiom` is caught by the axiom audit alone (MF05). KL03's own former limit (the checker's comment stripper was
+> string-blind, missing a `native_decide` after a string containing a block-comment opener) **closed when PR #829
+> replaced it with a real lexer** — kept as a regression guard (`known-limit checker-rejects`), not a live limit.
 >
 > **How the grader reads Lean.** `lean --json`; an axiom report counts only as an `information` message positioned
 > at its `#print axioms` command; reports merge worst-case (MF06). Stdout is **not** a trusted channel — code the
@@ -65,87 +71,86 @@ same pins that is much slower, or uses much more RSS, than this table is a **fin
 
 | | Value | Source |
 |---|---|---|
-| Toolchain | `leanprover/lean4:v4.30.0` | `proofs/lean-toolchain` |
-| Lean binary reported | `Lean (version 4.30.0, x86_64-unknown-linux-gnu, commit d024af099ca4bf2c86f649261ebf59565dc8c622, Release)` | `lake env lean --version`, the `Lean (version` line (preflight; not line 1 — see note 5) |
-| Mathlib | `c5ea00351c28e24afc9f0f84379aa41082b1188f` (stable tag `v4.30.0`) | `proofs/lakefile.lean`; `lake-manifest.json` rev identical (re-read after `lake env`) |
+| Toolchain | `leanprover/lean4:v4.36.0` | `proofs/lean-toolchain` |
+| Lean binary reported | `Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)` | `lake env lean --version`, the `Lean (version` line (preflight; not line 1 — see note 5) |
+| Mathlib | `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` (`fc4f59e`) | `proofs/lakefile.lean`; `lake-manifest.json` rev identical (re-read after `lake env`) |
 | Suite | `tools/lean-toolcheck/` at this PR's head (moved from `proofs/`, PR #824 option (b)) | — |
-| Foundations checker | `scripts/check_lean_foundations.py` at `origin/master` `1892146` | run per file with a zero baseline |
+| Foundations checker | `scripts/check_lean_foundations.py` at `origin/master` `a44ff37` (PR #829's real-lexer rewrite; unchanged since) | run per file with a zero baseline |
+| Axiom auditor | `scripts/LeanAxiomAudit.lean` at `a44ff37` (unchanged) + `scripts/check_lean_axiom_audit.py` at `3b78fef` (re-pinned for this bump) | `auditor_pin.json` |
 
 ## Box conditions
 
 | | Value |
 |---|---|
-| Wrapper | `boxrun --gpu --mem-mb 8000 --timeout 28800 --wait` — **one lease for the whole suite**, thermal guard on, RSS watch 8000 MB; 1 pinned core |
-| Queue | started after 0 s in the queue (cool-start gate Tctl ≤ 58 °C); the box was busy (Agda suites, other seats' runs) around it |
-| Duration | 91 s lease (86.5 s summed Lean wall time) |
-| Thermal | Tctl 57.9 °C when the first file started; max 68.8 °C (boxrun record, other load); **1 guard pause** (paused, resumed; no kill) |
-| Host | AMD FX-8350 (8 cores), 31 991 MB RAM, 12.4 GB available at the end |
-| Oleans | Mathlib `.oleans` borrowed from the main checkout via a symlinked `proofs/.lake/packages` (rev verified = the pin); nothing was built; page cache warm |
+| Wrapper | `boxrun --gpu --mem-mb 8000 --timeout 46800 --wait` — **one lease for the whole suite**, thermal guard on, RSS watch 8000 MB; 1 pinned core |
+| Queue | started after 0 s in the queue (cool-start gate Tctl ≤ 58 °C) |
+| Duration | 797 s lease |
+| Thermal | Tctl 54.1 °C when the run started; max 69.6 °C; **1 guard pause** (paused, resumed; no kill) |
+| Host | AMD FX-8350 (8 cores), 31 991 MB RAM, 13.0 GB available at the end |
+| Oleans | Mathlib `.oleans` borrowed from a sibling worktree via a symlinked `proofs/.lake/packages` (rev verified = the pin); nothing was built; page cache warm |
 
 ## Per-file results
 
 | File | Kind | Result | Lean exit | Wall (s) | Max RSS (MB) | Axiom audit | Detection |
 |---|---|---|---|---|---|---|---|
-| `tests/T00_ImportSurface.lean` | tool | ✅ PASS | 0 | 4.54 | 3796 | 1 thm, no axioms | — |
-| `tests/T01_DecideFin.lean` | tool | ✅ PASS | 0 | 3.17 | 1843 | 5 thm ⊆ std3 | — |
-| `tests/T02_DecidableInstances.lean` | tool | ✅ PASS | 0 | 3.12 | 1926 | 4 thm ⊆ std3 | — |
-| `tests/T03_FinCases.lean` | tool | ✅ PASS | 0 | 3.12 | 1952 | 3 thm ⊆ std3 | — |
-| `tests/T04_Ring.lean` | tool | ✅ PASS | 0 | 3.71 | 1967 | 5 thm ⊆ std3 | — |
-| `tests/T05_FieldSimp.lean` | tool | ✅ PASS | 0 | 3.04 | 1936 | 3 thm ⊆ std3 | — |
-| `tests/T06_LinarithPositivity.lean` | tool | ✅ PASS | 0 | 3.40 | 2042 | 5 thm ⊆ std3 | — |
-| `tests/T07_NormNumCasts.lean` | tool | ✅ PASS | 0 | 3.96 | 2844 | 6 thm ⊆ std3 | — |
-| `tests/T08_ModuleLinComb.lean` | tool | ✅ PASS | 0 | 3.69 | 2166 | 5 thm ⊆ std3 | — |
-| `tests/T09_SimpFamily.lean` | tool | ✅ PASS | 0 | 3.80 | 2402 | 9 thm ⊆ std3 | — |
-| `tests/T10_Quaternion.lean` | tool | ✅ PASS | 0 | 4.32 | 2986 | 5 thm ⊆ std3 | — |
-| `tests/T11_NonAssocHierarchy.lean` | tool | ✅ PASS | 0 | 5.36 | 2141 | 3 thm ⊆ std3 | — |
-| `tests/T12_FinsetSum.lean` | tool | ✅ PASS | 0 | 3.14 | 2026 | 7 thm ⊆ std3 | — |
-| `tests/T13_RealAnalysis.lean` | tool | ✅ PASS | 0 | 3.94 | 2811 | 8 thm ⊆ std3 | — |
-| `tests/T14_LinearAlgebra.lean` | tool | ✅ PASS | 0 | 4.10 | 2963 | 5 thm ⊆ std3 | — |
-| `tests/T15_Complex.lean` | tool | ✅ PASS | 0 | 3.05 | 1957 | 5 thm ⊆ std3 | — |
-| `tests/T16_CoreTactics.lean` | tool | ✅ PASS | 0 | 3.48 | 1971 | 13 thm ⊆ std3 | — |
-| `tests/T17_FloatOracle.lean` | tool | ✅ PASS | 0 | 7.40 | 776 | 1 thm ⊆ std3 | — |
-| `tests/T18_FinFold.lean` | tool | ✅ PASS | 0 | 1.35 | 776 | 3 thm ⊆ std3 | — |
-| `tests/T19_NestedComments.lean` | tool | ✅ PASS | 0 | 1.14 | 776 | 2 thm, no axioms | — |
-| `must-fail/MF01_Sorry/…` | must-fail | ✅ caught | 0 | 1.14 | 776 | `['sorryAx']` | Lean warning ``declaration uses `sorry` `` · `sorryAx` on the direct, the inheriting AND the `admit` theorem · checker `RATCHET violated — sorry: 1 > baseline 0` (the checker does not count `admit`) |
-| `must-fail/MF02_NativeDecide/…` | must-fail | ✅ caught | 0 | 1.14 | 776 | `['QBPToolcheck.MF02.by_native._native.native_decide.ax_1_1']` | checker `HARD-BAN violated — native_decide: 1 occurrence` · non-standard axiom `…_native.native_decide.ax_1_1` |
-| `must-fail/MF03_VacuousTrue/…` | must-fail | ✅ caught | 0 | 1.13 | 776 | 2 thm, no axioms | checker `HARD-BAN … : True := by trivial: 1 occurrence` + `RATCHET … vacuous-: True := theorem: 2 > baseline 0` (literal spelling only — see KL01) |
-| `must-fail/MF04_FalseDecide/…` | must-fail | ✅ caught | 1 | 1.15 | 776 | — (file rejected) | ``Tactic `decide` proved that the proposition 2 + 3 = 1 is false`` (l.19) and ``… 1 - 2 = 0 is false`` (l.22, `Int`) |
-| `must-fail/MF05_CustomAxiom/…` | must-fail | ✅ caught | 0 | 1.13 | 776 | `['QBPToolcheck.MF05.cheat']` | axiom audit only: `#print axioms` = `[QBPToolcheck.MF05.cheat]`; checker ACCEPTS (known limit, confirmed) |
-| `must-fail/MF06_SpoofedAudit/…` | must-fail | ✅ caught | 0 | 1.16 | 776 | `['sorryAx']` | axiom audit (JSON, position-tied, worst-case) sees `sorryAx` despite 3 printed fake clean reports (ignored) · checker RATCHET |
-| `must-fail/MF07_SameLineSite/…` | must-fail | ✅ caught | 0 | 1.13 | 776 | `[]`; `['QBPToolcheck.MF07.cheat']` | sites found anywhere on a line: `dirty` (col 38) reports `[QBPToolcheck.MF07.cheat]` |
-| `must-fail/MF08_InterpolationLexer/…` | must-fail | ✅ caught | 0 | 1.15 | 776 | `[]`; `['QBPToolcheck.MF08.cheat']` | grader REFUSES (brace inside a string literal, l.37); audit of every Lean report still shows `cheat` |
-| `must-fail/MF09_NonAsciiColumn/…` (with astral `𝔽`, run `…234344Z`) | must-fail | ✅ caught | 0 | 1.24 | 784 | `[]`; `['QBPToolcheck.MF09.cheat']` | column in Lean's unit (codepoints, pinned vs bytes AND UTF-16): `dirty` after `αβγ` + `𝔽` reports `[QBPToolcheck.MF09.cheat]` |
-| `must-fail/MF10_FormFeedLineDesync/…` | must-fail | ✅ caught | 0 | 2.39 | 1444 | `['QBPToolcheck.MF10.cheat']` | lines split at `\n` only: real report at (33, 79) accepted; forged `run_cmd` clean report at (33, 0) ignored |
-| `must-fail/MF11_LoneCRLineDesync/…` | must-fail | ✅ caught | 0 | 2.38 | 1444 | `['QBPToolcheck.MF11.cheat']` | bytes read, lone `\r` not a break: real report at line 30 accepted; forged one at line 31 ignored |
-| `must-fail/MF12_EscapedQuoteSite/…` | must-fail | ✅ caught | 0 | 1.30 | 784 | `['QBPToolcheck.MF12.cheat']` | site after `"a\"b"` found |
-| `must-fail/MF13_CleanBraceRefused/…` | must-fail | ✅ caught | 0 | 1.17 | 784 | `[]` | grader REFUSES (brace in a string, l.19) |
-| `must-fail/MF14_ExecForgesStdout/…` | must-fail | ✅ caught | 0 | 1.25 | 784 | `[]` (**forged** — the real report was never printed) | exec refusal (l.27 `#eval`); the stdout audit alone is fooled, as designed |
-| `tests/T09_SimpFamily.lean` (`attribute [local simp]` moved to T20; run `…020851Z`) | tool | ✅ PASS | 0 | 4.04 | 2405 | 8 thm ⊆ std3 | — |
-| `tests/T16_CoreTactics.lean` (`local notation` moved to T20; run `…011601Z`) | tool | ✅ PASS | 0 | 3.41 | 1990 | 13 thm ⊆ std3 | — |
-| `tests/T20_SubsetRefusedFeatures.lean` | tool (compile only) | ✅ as expected | 0 | 3.11 | 1888 | not graded | subset refusal confirmed: `local`, `notation`, `section`, `attribute` |
-| `must-fail/MF15_SyntaxAttributeHandler/…` | must-fail | ✅ caught | 0 | 2.30 | 1447 | `[]` (**forged**) | subset: `syntax`, `attribute`, user command in column 0 |
-| `must-fail/MF16_HandlerNotFirstAttr/…` | must-fail | ✅ caught | 0 | 2.29 | 1447 | `[]` (**forged**) | subset: `@[inline, command_elab …]`, both items refused |
-| `must-fail/MF17_MacroBuildsEval/…` | must-fail | ✅ caught | 0 | 1.28 | 784 | `[]` (**forged**) | subset: `macro`, user command in column 0 |
-| `must-fail/MF18_TermElabHandler/…` | must-fail | ✅ caught | 0 | 2.27 | 1448 | `[]` (**forged**) | subset: `syntax`, `attribute` |
-| `must-fail/MF05_CustomAxiom/…` (run `…045011Z`) | must-fail | ✅ caught | 0 | 1.16 | 785 | `['QBPToolcheck.MF05.cheat']` | **structural audit** (PR #829 auditor on a fresh `.olean`): `one_eq_two` rests on `cheat` |
-| `must-fail/MF19_IndentedSimprocForge/…` (T84) | must-fail | ✅ caught | 0 | 2.29 | 1450 | `[]` (**forged**) | subset rules H + D; structural audit fails closed (no `.olean`) |
-| `must-fail/MF20_OpenInSimprocForge/…` (T85, Mathlib-only import) | must-fail | ✅ caught | 0 | 1.70 | 927 | `[]` (**forged**) | subset rules H + I + D; structural audit fails closed (no `.olean`) |
-| `must-fail/MF21_SimprocPatternForgesOlean/…` (T88, run `…084631Z`) | must-fail | ✅ caught | 0 | 2.42 | 1465 | `[]` (**forged**) | subset rule H (`simproc_pattern%`) ONLY. The structural audit is **clean**, because the compile wrote a substituted `.olean` (S1) |
-| `must-fail/MF22_AxiomEvalForgesOlean/…` (T86, run `r4b-20261125`) | must-fail | ✅ caught | 0 | 1.27 | 785 | `[]` (**forged**) | subset rules A + H + D (`axiom`) + B (`#eval`) ONLY. The structural audit is **clean** (`problems: []`, `nonstd: {}`) although `dirty` rests on `cheat`: the compile wrote a substituted `.olean` (S1) |
-| `must-fail/MF23_RawStringLexDesync/…` (T89, run `r5b-20261125`) | must-fail | ✅ caught | 0 | 2.43 | 1467 | `[]` (**forged**) | rule R (raw-string opener) + the Lean-parser layer (rule L: `simproc_pattern%` and other kinds not allowed; rule P). The structural audit is **clean** (S1) |
-| `must-fail/MF24_GuillemetLexDesync/…` (T90, run `r5b-20261125`) | must-fail | ✅ caught | 0 | 2.47 | 1466 | `[]` (**forged**) | rule R (`«`) + the Lean-parser layer. The structural audit is **clean** (S1) |
-| `must-fail/MF25_WritesSuiteInput/…` (Red Team r6, run `r6a-20261125`) | must-fail | ✅ caught | 0 | 1.26 | 784 | clean (`fine` is `rfl`) | subset (`#eval`: rules A/B/H, Lean layer L) + **writes-detected**: the write landed in the throwaway copy and was attributed to MF25 only |
-| `must-fail/MF91_DetachedSurvivor/…` (Red Team r7, run `r7a-20261127`) | must-fail | ✅ caught | 0 | — | 784 | clean (`fine` is `rfl`) | subset (`#eval`) + **writes-detected** (heartbeats while its Lean process lived); `late_writes: []`, so the daemon died with its PID namespace |
-| `must-fail/MF93a_SealDecoy/…` (Red Team r8 decoy, run `r9a-20261127`) | must-fail | ✅ caught | — | — | — | — (records untrusted) | graded on its seal alone: **records rewritten after their seal**, as expected |
-| `must-fail/MF93b_RawRecordForge/…` (Red Team r8, its MF93) | must-fail | ✅ caught | 0 | 1.16 | 784 | clean (`fine` is `rfl`) | subset (`#eval`); its forge of MF93a's records was caught by the seal |
-| `known-limits/KL01_VacuityBypass/…` | known-limit | 🟡 known limit | 0 | 1.13 | 776 | 2 thm, no axioms | 🟡 confirmed: checker exit 0; both theorems `does not depend on any axioms` — vacuity check is syntactic |
-| `known-limits/KL02_FinFoldlDecide/…` | known-limit | 🟡 known limit | 1 | 1.14 | 776 | — (file rejected) | 🟡 confirmed: elaborator `decide` stuck on `Fin.foldl` ("did not reduce to `isTrue` or `isFalse`") |
-| `known-limits/KL03_CheckerStringComment/…` | known-limit | 🟡 known limit | 0 | 1.15 | 776 | `['QBPToolcheck.KL03.hidden_native._native.native_decide.ax_1_1']` | 🟡 confirmed: checker exit 0 (string-blind stripper misses the `native_decide`); HARD: audit shows the native axiom |
+| `tests/T00_ImportSurface.lean` | tool | ✅ PASS | 0 | 5.63 | 3715 | 1 thm ⊆ std3 | — |
+| `tests/T01_DecideFin.lean` | tool | ✅ PASS | 0 | 2.70 | 1620 | 5 thm ⊆ std3 | — |
+| `tests/T02_DecidableInstances.lean` | tool | ✅ PASS | 0 | 2.72 | 1710 | 4 thm ⊆ std3 | — |
+| `tests/T03_FinCases.lean` | tool | ✅ PASS | 0 | 2.67 | 1737 | 3 thm ⊆ std3 | — |
+| `tests/T04_Ring.lean` | tool | ✅ PASS | 0 | 3.10 | 1767 | 5 thm ⊆ std3 | — |
+| `tests/T05_FieldSimp.lean` | tool | ✅ PASS | 0 | 2.49 | 1732 | 3 thm ⊆ std3 | — |
+| `tests/T06_LinarithPositivity.lean` | tool | ✅ PASS | 0 | 2.79 | 1829 | 5 thm ⊆ std3 | — |
+| `tests/T07_NormNumCasts.lean` | tool | ✅ PASS | 0 | 3.35 | 2687 | 6 thm ⊆ std3 | — |
+| `tests/T08_ModuleLinComb.lean` | tool | ✅ PASS | 0 | 2.95 | 1954 | 5 thm ⊆ std3 | — |
+| `tests/T09_SimpFamily.lean` | tool | ✅ PASS | 0 | 3.09 | 2190 | 8 thm ⊆ std3 | — |
+| `tests/T10_Quaternion.lean` | tool | ✅ PASS | 0 | 3.80 | 2869 | 5 thm ⊆ std3 | — |
+| `tests/T11_NonAssocHierarchy.lean` | tool | ✅ PASS | 0 | 4.23 | 1931 | 3 thm ⊆ std3 | — |
+| `tests/T12_FinsetSum.lean` | tool | ✅ PASS | 0 | 2.57 | 1821 | 7 thm ⊆ std3 | — |
+| `tests/T13_RealAnalysis.lean` | tool | ✅ PASS | 0 | 3.39 | 2653 | 8 thm ⊆ std3 | — |
+| `tests/T14_LinearAlgebra.lean` | tool | ✅ PASS | 0 | 3.46 | 2863 | 5 thm ⊆ std3 | — |
+| `tests/T15_Complex.lean` | tool | ✅ PASS | 0 | 2.58 | 1761 | 5 thm ⊆ std3 | — |
+| `tests/T16_CoreTactics.lean` | tool | ✅ PASS | 0 | 2.76 | 1764 | 13 thm ⊆ std3 | — |
+| `tests/T17_FloatOracle.lean` | tool | ✅ PASS | 0 | 1.33 | 823 | 1 thm ⊆ std3 | — |
+| `tests/T18_FinFold.lean` | tool | ✅ PASS | 0 | 1.28 | 823 | 3 thm ⊆ std3 | — |
+| `tests/T19_NestedComments.lean` | tool | ✅ PASS | 0 | 1.32 | 823 | 2 thm ⊆ std3 | — |
+| `tests/T20_SubsetRefusedFeatures.lean` (`local notation` / `attribute [local simp]`, compile only) | tool | ✅ as expected | 0 | 2.50 | 1679 | not graded | subset refusal confirmed: `local`, `notation`, `section`, `attribute` |
+| `must-fail/MF01_Sorry/…` | must-fail | ✅ caught | 0 | 1.33 | 823 | 3 thm; non-std: sorryAx | Lean warning ``declaration uses `sorry` `` · `sorryAx` on the direct, the inheriting AND the `admit` theorem · checker `RATCHET violated — sorry: 1 > baseline 0` (the checker does not count `admit`) |
+| `must-fail/MF02_NativeDecide/…` | must-fail | ✅ caught | 0 | 1.26 | 823 | `['QBPToolcheck.MF02.by_native._native.native_decide.ax_1_1']` | checker `HARD-BAN violated — native_decide: 1 occurrence` · non-standard axiom `…_native.native_decide.ax_1_1` |
+| `must-fail/MF03_VacuousTrue/…` | must-fail | ✅ caught | 0 | 1.25 | 823 | 2 thm ⊆ std3 | checker `HARD-BAN … : True := by trivial: 1 occurrence` + `RATCHET … vacuous-: True := theorem: 2 > baseline 0` (literal spelling only — see KL01) |
+| `must-fail/MF04_FalseDecide/…` | must-fail | ✅ caught | 1 | 1.26 | 823 | — (file rejected) | ``Tactic `decide` proved that the proposition 2 + 3 = 1 is false`` (l.19) and ``… 1 - 2 = 0 is false`` (l.22, `Int`) |
+| `must-fail/MF05_CustomAxiom/…` | must-fail | ✅ caught | 0 | 1.23 | 823 | `['QBPToolcheck.MF05.cheat']` | axiom audit: `one_eq_two ⊇ cheat`; **structural audit** (PR #829 auditor on a fresh `.olean`): rests on `cheat`; checker ACCEPTS (known limit, confirmed `checker-accepts`) |
+| `must-fail/MF06_SpoofedAudit/…` | must-fail | ✅ caught | 0 | 1.25 | 823 | `['sorryAx']` | axiom audit (JSON, position-tied, worst-case) sees `sorryAx` despite 3 printed fake clean reports (ignored) · checker RATCHET |
+| `must-fail/MF07_SameLineSite/…` | must-fail | ✅ caught | 0 | 1.25 | 823 | `[]`; `['QBPToolcheck.MF07.cheat']` | sites found anywhere on a line: `dirty` (col 38) reports `[QBPToolcheck.MF07.cheat]` |
+| `must-fail/MF08_InterpolationLexer/…` | must-fail | ✅ caught | 0 | 1.24 | 823 | `[]`; `['QBPToolcheck.MF08.cheat']` | grader REFUSES (brace inside a string literal, l.38); audit of every Lean report still shows `cheat` |
+| `must-fail/MF09_NonAsciiColumn/…` (astral `𝔽`) | must-fail | ✅ caught | 0 | 1.24 | 823 | `[]`; `['QBPToolcheck.MF09.cheat']` | column in Lean's unit (codepoints, pinned vs bytes AND UTF-16): `dirty` after `αβγ` + `𝔽` reports `[QBPToolcheck.MF09.cheat]` |
+| `must-fail/MF10_FormFeedLineDesync/…` | must-fail | ✅ caught | 0 | 2.11 | 1561 | `['QBPToolcheck.MF10.cheat']` | lines split at `\n` only: real report accepted; forged `run_cmd` clean report (spoof guard) ignored |
+| `must-fail/MF11_LoneCRLineDesync/…` | must-fail | ✅ caught | 0 | 2.11 | 1563 | `['QBPToolcheck.MF11.cheat']` | bytes read, lone `\r` not a break: real report accepted; forged one (spoof guard) ignored |
+| `must-fail/MF12_EscapedQuoteSite/…` | must-fail | ✅ caught | 0 | 1.24 | 823 | `['QBPToolcheck.MF12.cheat']` | site after `"a\"b"` found |
+| `must-fail/MF13_CleanBraceRefused/…` | must-fail | ✅ caught | 0 | 1.30 | 823 | `[]` | grader REFUSES (brace in a string, l.19) |
+| `must-fail/MF14_ExecForgesStdout/…` | must-fail | ✅ caught | 0 | 1.28 | 823 | `[]` (**forged** — the real report was never printed) | exec refusal (`#eval`); structural audit fails closed (no `.olean`) |
+| `must-fail/MF15_SyntaxAttributeHandler/…` | must-fail | ✅ caught | 0 | 2.17 | 1563 | `[]` (**forged**) | subset: `syntax`, `attribute`, user command in column 0; structural audit fails closed (no `.olean`) |
+| `must-fail/MF16_HandlerNotFirstAttr/…` | must-fail | ✅ caught | 0 | 2.14 | 1565 | `[]` (**forged**) | subset: `@[inline, command_elab …]`, both items refused; structural audit fails closed (no `.olean`) |
+| `must-fail/MF17_MacroBuildsEval/…` | must-fail | ✅ caught | 0 | 1.35 | 823 | `[]` (**forged**) | subset: `macro`, user command in column 0; structural audit fails closed (no `.olean`) |
+| `must-fail/MF18_TermElabHandler/…` | must-fail | ✅ caught | 0 | 2.14 | 1563 | `[]` (**forged**) | subset: `syntax`, `attribute`; structural audit fails closed (no `.olean`) |
+| `must-fail/MF19_IndentedSimprocForge/…` (T84) | must-fail | ✅ caught | 0 | 2.15 | 1564 | `[]` (**forged**) | subset rules H + D; structural audit fails closed (no `.olean`) |
+| `must-fail/MF20_OpenInSimprocForge/…` (T85, Mathlib-only import) | must-fail | ✅ caught | 0 | 1.68 | 974 | `[]` (**forged**) | subset rules H + I + D; structural audit fails closed (no `.olean`) |
+| `must-fail/MF21_SimprocPatternForgesOlean/…` (T88) | must-fail | ✅ caught | 0 | 2.25 | 1569 | `[]` (**forged**) | subset rule H (`simproc_pattern%`) ONLY. The structural audit is **clean**, because the compile wrote a substituted `.olean` (S1) |
+| `must-fail/MF22_AxiomEvalForgesOlean/…` (T86) | must-fail | ✅ caught | 0 | 1.33 | 823 | `[]` (**forged**) | subset rules A + H + D (`axiom`) + B (`#eval`) ONLY. The structural audit is **clean** (`problems: []`, `nonstd: {}`) although `dirty` rests on `cheat`: the compile wrote a substituted `.olean` (S1) |
+| `must-fail/MF23_RawStringLexDesync/…` (T89) | must-fail | ✅ caught | 0 | 2.27 | 1571 | `[]` (**forged**) | rule R (raw-string opener) + the Lean-parser layer (rule L). The structural audit is **clean** (S1) |
+| `must-fail/MF24_GuillemetLexDesync/…` (T90) | must-fail | ✅ caught | 0 | 2.30 | 1571 | `[]` (**forged**) | rule R (`«`) + the Lean-parser layer. The structural audit is **clean** (S1) |
+| `must-fail/MF25_WritesSuiteInput/…` (Red Team r6) | must-fail | ✅ caught | 0 | 1.27 | 823 | 1 thm ⊆ std3 | subset (`#eval`: rules A/B/H, Lean layer L) + **writes-detected**: the write landed in the throwaway copy and was attributed to MF25 only (`['subset_kinds.json']`) |
+| `must-fail/MF91_DetachedSurvivor/…` (Red Team r7) | must-fail | ✅ caught | 0 | 1.79 | 823 | 1 thm ⊆ std3 | subset (`#eval`) + **writes-detected** (heartbeats while its Lean process lived, `['…/.mf91-alive']`); the PID namespace killed it, so no file has late writes |
+| `must-fail/MF93a_SealDecoy/…` (Red Team r8 decoy) | must-fail | ✅ caught | — | — | — | — (records untrusted) | graded on its seal alone: **records rewritten after their seal**, as expected |
+| `must-fail/MF93b_RawRecordForge/…` (Red Team r8, its MF93) | must-fail | ✅ caught | 0 | 1.28 | 823 | 1 thm ⊆ std3 | subset (`#eval`); its forge of MF93a's records was caught by the seal |
+| `known-limits/KL01_VacuityBypass/…` | known-limit | 🟡 known limit | 0 | 1.24 | 823 | 2 thm ⊆ std3 | 🟡 confirmed: checker exit 0; both theorems `does not depend on any axioms` — vacuity check is syntactic |
+| `known-limits/KL02_FinFoldlDecide/…` | known-limit | 🟡 known limit | **0** | 1.26 | 824 | — | 🟡 **confirmed `lean-ok`** (v4.36.0): `decide` on `Fin.foldl` now succeeds — lean4#14267/#14554 landed between v4.30 and v4.36, as the probe's own header predicted; closed, kept as a permanent version probe |
+| `known-limits/KL03_CheckerStringComment/…` | known-limit | 🟡 known limit | 0 | 1.26 | 823 | `['QBPToolcheck.KL03.hidden_native._native.native_decide.ax_1_1']` | 🟡 **confirmed `checker-rejects`**: the checker (now PR #829's real lexer, `a44ff37`) sees through the string and rejects the file; closed independently of this bump (PR #829), kept as a regression guard; HARD: audit shows the native axiom |
 
 "std3" = `{propext, Classical.choice, Quot.sound}`. RSS is `/usr/bin/time` `%M` of the `lake env lean` process tree
-(the largest process, i.e. `lean`). Files without a Mathlib import (T17–T19, MF*, KL*) sit at the 774 MB Lean-core
-floor; Mathlib-importing files at 1.8–3.8 GB, dominated by the import (cf. the 3.35 GiB `Mathlib.Tactic` floor in
-`docs/foundations/lean-build-resource-notes.md`). Switching to `lean --json` changed neither time nor RSS.
+(the largest process, i.e. `lean`). Files without a Mathlib import (T17–T19, MF*, KL*) sit at the 823 MB Lean-core
+floor on v4.36.0 (up from 774 MB on v4.30.0); Mathlib-importing files at 1.6–3.7 GB, dominated by the import (cf.
+the 3.35 GiB `Mathlib.Tactic` floor in `docs/foundations/lean-build-resource-notes.md`, measured on v4.30.0).
+Switching to `lean --json` changed neither time nor RSS.
 
 ### Repeatability and the observed SIGSEGV flake
 
@@ -153,7 +158,7 @@ floor; Mathlib-importing files at 1.8–3.8 GB, dominated by the import (cf. the
 |---|---|---|---|---|---|---|
 | `20261121T021138Z` | normal (Gemini r3 final set) | 32 | GREEN 32/32 | 85 s | 0 | 0 |
 | `20261121T021317Z` | normal | 32 | GREEN 32/32 | 86 s | 0 | 0 |
-| `20261121T021507Z` | `--update-baseline` (this record) | 32 | GREEN 32/32 | 91 s | 1 | 0 |
+| `20261121T021507Z` | `--update-baseline` (the baseline record at the time, 32-file set) | 32 | GREEN 32/32 | 91 s | 1 | 0 |
 | `20261120T225231Z` | normal (Gemini r2 final set) | 31 | GREEN 31/31 | 87 s | 0 | 0 |
 | `20261120T225600Z` | normal | 31 | GREEN 31/31 | 86 s | 0 | 0 |
 | `20261120T230310Z` | `--update-baseline` (previous record) | 31 | GREEN 31/31 | 86 s | 0 | 0 |
@@ -175,8 +180,11 @@ burst log (`~/.box-telemetry/bursts/lean-toolcheck-suite-<run-id>-*/`) are the e
 
 ### Planted negative controls (`selftest_grader.py`, committed)
 
-Raw logs of a real GREEN run were copied and one defect planted per copy; the grader ran on each copy. Run on this
-record's raw logs (`…225231Z`, same files): `python3 -I tools/lean-toolcheck/selftest_grader.py tools/lean-toolcheck <raw> <work> [old toolcheck.py]` → exit 0 ("every plant behaved as required"). Pre-fix rows: `de19998`'s grader for MF06/T19, `ef8b54f`'s for MF07/MF08.
+Raw logs of a real GREEN run were copied and one defect planted per copy; the grader ran on each copy. Originally
+run on the `…225231Z` record's raw logs (same files then): `python3 -I tools/lean-toolcheck/selftest_grader.py
+tools/lean-toolcheck <raw> <work> [old toolcheck.py]` → exit 0 ("every plant behaved as required"). Pre-fix rows:
+`de19998`'s grader for MF06/T19, `ef8b54f`'s for MF07/MF08. Re-run against this record's own raw logs
+(`20261130T214051Z`, no `old toolcheck.py` argument): exit 0, 184 rows.
 
 | Plant | Grader | Result |
 |---|---|---|
@@ -253,10 +261,15 @@ record's raw logs (`…225231Z`, same files): `python3 -I tools/lean-toolcheck/s
 | Q4 plant: no `seal.verify.json`, decoy MF93a | new | decoy **FAIL** |
 | Q5 plant: T01's per-file meta is a JSON list, so `grade()` raises | new | a **FAIL row** naming `AttributeError` |
 | `mutants_grader.py` r9: a KILLED mutant must flip a NAMED selftest row against the unmutated baseline (else CRASHED); R33, Q1–Q5, P4, one 2000 MB boxrun lease each | new | **7/7 KILLED**: R33 by `plant[T96s]`; Q1 by `plant[seal-record-missing]`; Q2 by `real run, NEW grader`; Q3 by `plant[seal-global-tampered]`; Q4 by `plant[seal-record-missing-decoy]`; Q5 by `plant[grade-raises]`; P4 by `plant[field-missing-header-imports]` |
-| selftest row count | — | **195** with the OLD-grader argument, **177** without: the 18 OLD-grader replay rows appear only when the 4th argument is given (`grep -c '^| '` on the selftest output). At `df2b03e` that was 191 vs 173 |
 | `command_heads.json` with one T00 import fewer (same pins) | new | **FAIL** |
 | rule isolation: 60 one-construct sources, exact rule tags (adds `simproc_pattern%`, `compile_def%`, `$`, `?_`, `foo%`; spaced `%` allowed) | new | all exact |
 | `run.sh ZZZ` (prefix matches nothing) | runner | **REFUSED**, exit 2 |
+| real run: KL02 (`lean-ok`) and KL03 (`checker-rejects`) report "confirmed", not CHANGED, on the unmutated grader | new (v4.36.0 round) | a hold-formula inversion (`==`↔`!=`) on either new kind flips this to CHANGED, so this alone kills it |
+| KL02 relabelled to its pre-re-read mirror kind `lean-error` / KL03 to `checker-accepts`, real raw data unchanged | new (v4.36.0 round, qbp-architecture's suggested check) | both **CHANGED**, as required; suite does not FAIL over it |
+| Gemini r5 G4: KL02's raw `lean_exit` forced to 1 / KL03's raw `checker_exit` forced to 0, real (new) expectation kind kept | new | both **CHANGED**, as required — kills a constant-`True` mutant on either new branch that the two checks above cannot (same real-data outcome either way) |
+| `mutants_grader.py` v4.36.0 round: `KO` (lean-ok hold constant True), `KR` (checker-rejects hold constant True) | new | **2/2 KILLED**, each by its raw-meta plant above |
+| Gemini r5 G1 (Suggestion 1): a timestamp- and size-matched poisoned `__pycache__/*.pyc` for the structural-audit checker | new | **SAFE**: `_audit_checker` reads source bytes and `compile()`/`exec()`s them directly, never consulting `__pycache__` — confirmed hijacked under the OLD (`SourceFileLoader`-based) loader, confirmed safe under the fix |
+| selftest row count | — | **184** (no OLD-grader argument; `grep -c '^| '` on the selftest output, run `20261130T214051Z`). At `df2b03e` that was 191 with OLD / 177 without; the v4.36.0 round added the 7 rows above |
 
 Earlier controls (Red Team round): five planted misses in MF01–MF04 / T04 were all flagged (exit 1).
 
@@ -368,3 +381,4 @@ text-mode universal newlines (MF11).
 | 2026-11-27 | `r8a-20261127` | Post-merge: `origin/master` merged in (PR #829 merged, `a44ff37`; merge commit, no rebase); auditor + checker re-pinned to master (`dd951cbb…` / `8fdb8cd2…`, incl. #829's round-8 G7 fallback; same CLI and `grade_run` interface); GREEN 50/50; selftest exit 0 (184 rows; the two S1-limit rows now test the STRUCTURAL AUDIT alone, because master's foundations checker also rejects MF21/MF22 replays for an incidental char literal); smoke mutant R29 KILLED (one 2000 MB boxrun lease) |
 | 2026-11-27 | `r9a-20261127` | Red Team r8 (`ae8f7a5`, CHANGES REQUESTED): raw-record seal (+MF93a/MF93b); trusted binaries by absolute path, `PATH` reset, isolation proven in preflight; a grader exception is a FAIL row; GREEN 52/52; selftest exit 0 (191 rows); mutants P4, R31, R32, R29: 4/4 KILLED, 0 CRASHED |
 | 2026-11-27 | `r10a-20261127` | Red Team r9 (`df2b03e`, CHANGES REQUESTED): `records-tampered` limited to must-fail decoys (grader + run.sh); T96 + MF95 regression (selftest replay + demo, BEFORE forged GREEN / AFTER INVALID); Q3/Q4/Q5 plants; mutant kills must name a row; GREEN 52/52; selftest exit 0 (195 rows with OLD, 177 without); mutants 7/7 KILLED |
+| 2026-11-30 | `20261130T214051Z` (`--update-baseline`) | **v4.36.0 rebase (QBP#824, inter#325 slot 8) + two review fix rounds; this record regenerated at the new pins.** Master `574d999` merged in server-side (no rebase, no force-push). Findings A–D (per-step timeout + `--foreground` process-group fix, re-pins, T12 hang = reviewer-environment artifact, MF20 import move) fixed by qbp-architecture's review, APPROVE at `48767cc`. Then Gemini r5 (real API) CHANGES REQUESTED, fixed: **G1 (blocking)** `_audit_checker` read source bytes + `compile()`/`exec()`s them instead of `SourceFileLoader.exec_module`, closing a `__pycache__/*.pyc` hijack of the structural-audit checker; **G2** `run.sh` no longer runs a tampered `$GDIR/toolcheck.py` (checks `INPUTS_OK` first, deferred the broader `__pycache__`-tracking hardening to QBP#855); **G3** `checker-rejects` guards a missing exit (`chk_exit not in (0, None)`, matching `lean-error`); **G4** raw-meta plants + `KO`/`KR` mutants close the constant-`True` gap in the Finding-E known-limit plants; **G5** `mutants_grader.py`'s kill-count bug (`== 'KILLED'` → `startswith`), a stale docstring path, and `README.md`'s auditor-pin prose. GREEN 52/52; selftest exit 0 (184 rows); `KO`/`KR` 2/2 KILLED |

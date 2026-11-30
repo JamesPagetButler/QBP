@@ -82,11 +82,11 @@ from __future__ import annotations
 import argparse
 import contextlib
 import io
-import importlib.util
 import hashlib
 import json
 import re
 import sys
+import types
 from pathlib import Path
 
 STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
@@ -348,7 +348,7 @@ def read_lean_source(p: Path) -> str:
     Lean's `FileMap.ofString` starts a new line ONLY at `\\n`; the frontend first rewrites
     `\\r\\n` to `\\n` (`String.crlfToLf`, `mkInputContext` default) and nothing else. A lone
     `\\r`, `\\f`, `\\v`, `\\x1c`-`\\x1e`, `\\x85`, U+2028 or U+2029 is NOT a line break to Lean
-    (probe on v4.30.0 recorded in `must-fail/MF10_LineBreakDesync`). So: read bytes (Python's
+    (probe on v4.30.0 recorded in `must-fail/MF10_FormFeedLineDesync`). So: read bytes (Python's
     text mode would apply universal newlines and turn a lone `\\r` into a line break), decode,
     apply exactly Lean's `\\r\\n` -> `\\n`, and split only with `lean_lines` — never
     `str.splitlines()`, which also breaks at every character listed above."""
@@ -915,15 +915,26 @@ def auditor_pin_problems(run_meta: dict) -> list[str]:
 
 def _audit_checker(run_meta: dict):
     """PR #829's checker module (for `std_mismatch`), loaded from beside the auditor. Nothing is
-    vendored: the pins live in `scripts/check_lean_axiom_audit.py` (STD_PINS)."""
+    vendored: the pins live in `scripts/check_lean_axiom_audit.py` (STD_PINS).
+
+    Gemini r5 G1: `importlib.util.spec_from_file_location` + `exec_module` goes through
+    `SourceFileLoader`, which prefers a matching `__pycache__/*.pyc` over the `.py` text (import's
+    own mtime/size or hash-based cache validation) -- the auditor pin hashes only the `.py`, so a
+    must-fail file that plants a timestamp/size-matched `.pyc` would run unpinned bytecode while
+    `auditor_pin_problems`'s sha256 check, reading the SAME `.py` bytes, still passes. Read the
+    source bytes once and `compile()`/`exec()` that string directly: compile() of a string never
+    consults `__pycache__`, so the bytes graded are always the bytes the pin checked."""
     chk = (run_meta.get("auditor") or {}).get("checker")
     if not chk or not Path(chk).is_file():
         return None
-    spec = importlib.util.spec_from_file_location("qbp_check_lean_axiom_audit", chk)
-    if spec is None or spec.loader is None:
+    chk_path = Path(chk)
+    try:
+        src = chk_path.read_bytes()
+    except OSError:
         return None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    mod = types.ModuleType("qbp_check_lean_axiom_audit")
+    mod.__file__ = str(chk_path)
+    exec(compile(src, str(chk_path), "exec"), mod.__dict__)
     return mod if hasattr(mod, "std_mismatch") else None
 
 
@@ -1356,7 +1367,10 @@ def grade(src_path: Path, raw: Path, suite: Path, run_meta: dict) -> dict:
                 hold = chk_exit == 0
                 what = f"foundations checker accepts the file (exit {chk_exit})"
             elif check == "checker-rejects":
-                hold = chk_exit != 0
+                # Gemini r5 G3: `!= 0` reads a MISSING exit (chk_exit is None, the checker never
+                # ran) as a reject too; `not in (0, None)` matches `lean-error`'s own rule so a
+                # missing run is never silently "confirmed".
+                hold = chk_exit not in (0, None)
                 what = f"foundations checker rejects the file (exit {chk_exit})"
             elif check == "audit-clean":
                 thm = rest.strip()

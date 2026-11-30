@@ -9,9 +9,12 @@ usage: selftest_grader.py SUITE RAW_DIR WORK_DIR [OLD_TOOLCHECK]
 Exit 0 iff the unplanted run is GREEN and every plant behaved as required.
 """
 
+import importlib.util
 import json
+import marshal
 import re
 import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -1549,10 +1552,105 @@ for kl_rel, kl_stem, old_line, new_line in (
         )
     )
 
+# Same finding, Gemini r5 G4: a constant-True mutant of EITHER new kind's hold formula agrees
+# with the real raw data (both real probes hold today), so it survives both checks above -- the
+# real-run check because the mutant and the real formula agree on this data point, and the
+# relabel check because it exercises the MIRROR kind's formula, never this one. Only a plant
+# that flips the formula's OWN raw input, with the expectation kind left as the real (new) one,
+# can kill it: KL02's raw lean_exit forced to 1 under `lean-ok` (hold must read False), and
+# KL03's raw checker_exit forced to 0 under `checker-rejects` (hold must read False).
+for kl_stem, meta_name, meta_field, meta_val in (
+    ("KL02_FinFoldlDecide.lean", "KL02_FinFoldlDecide.meta.json", "lean_exit", 1),
+    (
+        "KL03_CheckerStringComment.lean",
+        "KL03_CheckerStringComment.meta.json",
+        "checker_exit",
+        0,
+    ),
+):
+    dM = work / f"raw-kl-meta-{kl_stem}"
+    shutil.copytree(raw, dM)
+    mp = dM / meta_name
+    mj = json.loads(mp.read_text())
+    mj[meta_field] = meta_val
+    mp.write_text(json.dumps(mj))
+    res = evaluate(new_tc, dM, suite, f"kl-meta-{kl_stem}")
+    row_f = res["rows"][kl_stem]
+    kls = row_f.get("known_limits", [])
+    changed = any(x.startswith("KNOWN-LIMIT CHANGED") for x in kls)
+    good = changed and row_f["result"] != "FAIL"
+    ok = ok and good
+    results.append(
+        (
+            f"known-limit-raw-meta[{kl_stem}] real kind kept, raw {meta_field}={meta_val} "
+            "(must report CHANGED)",
+            ("CHANGED, as required: " if good else "NOT CHANGED (SURVIVED): ")
+            + "; ".join(kls)[:200],
+            f"result {row_f['result']}",
+        )
+    )
+
 # 7e. Rule isolation (Red Team r3 X1/X4): each source must give EXACTLY the expected rule tags,
 #     so a mutant that weakens ONE rule is killed even where another rule also fires.
 sys.path.insert(0, str(suite))
 import toolcheck as _tc  # noqa: E402
+
+# Gemini r5 Suggestion 1 (G1): a __pycache__/*.pyc timestamp- and size-matched to the real
+# checker, holding DIFFERENT bytecode, must never run. Copies the real checker into a throwaway
+# dir (never the real scripts/ tree), plants a matching .pyc with an obviously different payload
+# at exactly the path `importlib.util.cache_from_source` would look for, and calls the SUITE's
+# own `_audit_checker` on the copy. If the fix (reading source bytes and compile()/exec()ing them
+# directly) ever regresses to `SourceFileLoader.exec_module`, the poison runs and this fails.
+_pyc_dir = work / "pyc-hijack"
+if _pyc_dir.exists():
+    shutil.rmtree(_pyc_dir)
+_pyc_dir.mkdir(parents=True)
+_real_meta = json.loads((raw / "meta.json").read_text())
+_chk_src = Path(_real_meta["auditor"]["checker"])
+_chk_copy = _pyc_dir / _chk_src.name
+_chk_copy.write_bytes(_chk_src.read_bytes())
+_cache_path = Path(importlib.util.cache_from_source(str(_chk_copy)))
+_cache_path.parent.mkdir(parents=True, exist_ok=True)
+_poison_code = compile(
+    "std_mismatch = None\n"
+    "_POISONED = True\n"
+    "def grade_run(*a, **k):\n"
+    "    raise AssertionError('poisoned .pyc executed')\n",
+    str(_chk_copy),
+    "exec",
+)
+_st = _chk_copy.stat()
+_pyc_header = (
+    importlib.util.MAGIC_NUMBER
+    + struct.pack("<I", 0)  # bit field 0: timestamp-based invalidation
+    + struct.pack("<I", int(_st.st_mtime) & 0xFFFFFFFF)
+    + struct.pack("<I", _st.st_size & 0xFFFFFFFF)
+)
+_cache_path.write_bytes(_pyc_header + marshal.dumps(_poison_code))
+_hijack_mod = _tc._audit_checker({"auditor": {"checker": str(_chk_copy)}})
+_poisoned = _hijack_mod is not None and getattr(_hijack_mod, "_POISONED", False)
+_real_loaded = (
+    _hijack_mod is not None
+    and getattr(_hijack_mod, "std_mismatch", None) is not None
+    and not _poisoned
+)
+ok = ok and _real_loaded
+results.append(
+    (
+        "pyc-hijack[_audit_checker] matched-timestamp poisoned __pycache__ (must NEVER run)",
+        (
+            "SAFE: real checker loaded, poison never ran"
+            if _real_loaded
+            else (
+                "HIJACKED: poisoned bytecode executed"
+                if _poisoned
+                else "UNEXPECTED: real checker not loaded either"
+            )
+        ),
+        "",
+    )
+)
+shutil.rmtree(_pyc_dir, ignore_errors=True)
 
 RULE_CASES = [
     ("axiom foo : True", {"A", "D", "H"}),  # X1: column-0 `axiom`

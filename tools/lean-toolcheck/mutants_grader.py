@@ -433,6 +433,15 @@ M.update(
                 '        return []\n        return [\n            "no input manifest / verification record',
             )
         ],
+        # Gemini r5 G4 (PR #824 review): a constant-True mutant on either new known-limit kind's
+        # hold formula agrees with the real raw data (both real probes hold=True today), so it
+        # survives both the real-run check and the relabel check (which exercises the MIRROR
+        # kind's formula, not this one). Only a raw-meta plant that forces the hold formula's
+        # own input to the opposite value, with the expectation kind left alone, can kill it.
+        "KO lean-ok hold constant True": [("hold = lean_exit == 0", "hold = True")],
+        "KR checker-rejects hold constant True": [
+            ("hold = chk_exit not in (0, None)", "hold = True")
+        ],
     }
 )
 _flt = os.environ.get("MUTANTS_FILTER")
@@ -537,7 +546,9 @@ k = sum(v.startswith("KILLED") for _, v in rows)
 print(f"KILLED {k} / {len(rows)}; SURVIVED {sum(v == 'SURVIVED' for _, v in rows)}")
 ent = [(n, v) for n, v in rows if n.startswith("E ")]
 print(
-    f"  rule mutants: {sum(v == 'KILLED' for n, v in rows if not n.startswith('E '))}"
+    # Gemini r5 G5: a kill's verdict is always "KILLED by: ...", never the bare string
+    # "KILLED" -- `== "KILLED"` never matched, so these two sub-counts always read 0.
+    f"  rule mutants: {sum(v.startswith('KILLED') for n, v in rows if not n.startswith('E '))}"
     f" / {len(rows) - len(ent)} killed; list-entry mutants: "
-    f"{sum(v == 'KILLED' for _, v in ent)} / {len(ent)} killed"
+    f"{sum(v.startswith('KILLED') for _, v in ent)} / {len(ent)} killed"
 )

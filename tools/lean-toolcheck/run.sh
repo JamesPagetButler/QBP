@@ -695,15 +695,23 @@ PY
 
 set +e
 subset=(); (($# > 0)) && subset=(--only-present)
-# The private grader copy must still match the manifest (Red Team r7 ask 2).
+# The private grader copy must still match the manifest (Red Team r7 ask 2). Gemini r5 G2: a
+# mismatch must stop BEFORE the (possibly tampered) grader copy is ever executed -- running it
+# first and only failing the run's overall INPUTS_OK gate afterwards means a tampered
+# $GDIR/toolcheck.py still runs once.
+GRADED=0
 if ! gchk="$("$PY" -I -c "$MANIFEST_PY" suite-check "$RAW/inputs.json" "$INPUTS_SHA" "$GDIR")"; then
   INPUTS_OK=0
-  echo "toolcheck: PRIVATE GRADER COPY MISMATCH: $gchk"
+  grc=1
+  OUT_SHA=""
+  echo "toolcheck: PRIVATE GRADER COPY MISMATCH (refusing to run it): $gchk"
+else
+  "$PY" -I "$GDIR/toolcheck.py" evaluate --raw "$RAW" --suite "$GDIR" --meta "$RAW/meta.json" \
+    --out-json "$RUN_DIR/${OUT_BASE}.json" --out-md "$RUN_DIR/${OUT_BASE}.md" "${subset[@]+"${subset[@]}"}"
+  grc=$?
+  GRADED=1
+  OUT_SHA="$(cat "$RUN_DIR/${OUT_BASE}.json" "$RUN_DIR/${OUT_BASE}.md" | sha256sum | cut -d' ' -f1)"
 fi
-"$PY" -I "$GDIR/toolcheck.py" evaluate --raw "$RAW" --suite "$GDIR" --meta "$RAW/meta.json" \
-  --out-json "$RUN_DIR/${OUT_BASE}.json" --out-md "$RUN_DIR/${OUT_BASE}.md" "${subset[@]+"${subset[@]}"}"
-grc=$?
-OUT_SHA="$(cat "$RUN_DIR/${OUT_BASE}.json" "$RUN_DIR/${OUT_BASE}.md" | sha256sum | cut -d' ' -f1)"
 # Re-verify every input AFTER grading (Red Team r7 ask 3): nothing may have changed since the start.
 "$PY" -I -c "$MANIFEST_PY" verify "$RAW/inputs.json" "$INPUTS_SHA" "$RAW/inputs.verify2.json" \
   "$HERE" "$MAN_TREES" "${MAN_FILES[@]}"
@@ -722,9 +730,11 @@ if ((${#preflight[@]} > 0)); then
   printf 'toolcheck: PREFLIGHT FAILURE: %s\n' "${preflight[@]}"
   exit 2
 fi
-echo "toolcheck: results → tools/lean-toolcheck/results/runs/${RUN_ID}/${OUT_BASE}.{json,md} (gitignored)"
+if ((GRADED == 1)); then
+  echo "toolcheck: results → tools/lean-toolcheck/results/runs/${RUN_ID}/${OUT_BASE}.{json,md} (gitignored)"
+fi
 if [[ "$UPDATE_BASELINE" == 1 ]]; then
-  if ((grc == 0)) && [[ "$INPUTS_OK" == 1 ]] \
+  if ((GRADED == 1)) && ((grc == 0)) && [[ "$INPUTS_OK" == 1 ]] \
      && [[ "$(cat "$RUN_DIR/${OUT_BASE}.json" "$RUN_DIR/${OUT_BASE}.md" | sha256sum | cut -d' ' -f1)" == "$OUT_SHA" ]]; then
     cp "$RUN_DIR/${OUT_BASE}.json" "$RUN_DIR/${OUT_BASE}.md" "$HERE/results/"
     [[ "$(cat "$HERE/results/${OUT_BASE}.json" "$HERE/results/${OUT_BASE}.md" | sha256sum | cut -d' ' -f1)" == "$OUT_SHA" ]] \

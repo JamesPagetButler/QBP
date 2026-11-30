@@ -91,9 +91,10 @@ fails the run and is never retried.
 >   manifest proves only that they did not change *during* the run. Another seat rebuilding the shared packages
 >   mid-run also makes the run INVALID (fail-closed). The sound fix is still the sandbox (QBP#836).
 >
-> **Auditor pin.** `auditor_pin.json` holds the sha256 of PR #829's `LeanAxiomAudit.lean` and
-> `check_lean_axiom_audit.py` (pinned to master `a44ff37`, where PR #829 merged). A different file is a preflight failure in
-> `run.sh`, and a pass file FAILS if the run meta records other shas.
+> **Auditor pin.** `auditor_pin.json` holds the sha256 of PR #829's `LeanAxiomAudit.lean` (pinned to master
+> `a44ff37`, where PR #829 merged; unchanged since) and `check_lean_axiom_audit.py` (re-pinned to master `3b78fef`
+> for the v4.36.0 bump: same `Quot.sound` fingerprint, a pure Mathlib module relocation, no behavior change). A
+> different file is a preflight failure in `run.sh`, and a pass file FAILS if the run meta records other shas.
 >
 > **Status: PR #829 is merged (master `a44ff37`).** `run.sh` uses `scripts/LeanAxiomAudit.lean` and
 > `scripts/check_lean_axiom_audit.py` from the repo by default. A missing auditor, or one whose sha256 differs from
