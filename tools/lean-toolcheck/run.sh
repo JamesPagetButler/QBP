@@ -15,7 +15,10 @@
 #   default  ONE boxrun lease for the whole suite (one queue slot, one cool-start gate);
 #            each file is still a separate `lake env lean` process, timed and RSS-measured
 #            with /usr/bin/time; boxrun's RSS watch caps the process group at
-#            TOOLCHECK_MEM_MB and its deadline is TOOLCHECK_TIMEOUT × number of files.
+#            TOOLCHECK_MEM_MB and its deadline is TOOLCHECK_TIMEOUT × number of files. Each
+#            inner step ALSO gets its own `timeout -k 10 TOOLCHECK_TIMEOUT` (Finding A,
+#            QBP#824 review, qbp-architecture seq6352/6356): one hung step fails closed within
+#            its own deadline instead of silently consuming the whole lease.
 #   TOOLCHECK_PER_FILE=1  one boxrun lease PER FILE (per-file boxrun records: pauses, max Tctl).
 #
 # Reads the pins from proofs/lean-toolchain and proofs/lakefile.lean — no version is
@@ -207,12 +210,14 @@ INNER="${TOOLCHECK_INNER:-0}"
 UPDATE_BASELINE="${TOOLCHECK_UPDATE_BASELINE:-0}"
 # ---- trusted binaries by ABSOLUTE path (Red Team r8 finding 2) -------------------------
 # Nothing that matters is found through PATH (a shim in ~/.local/bin could stand in for it).
-# python3, unshare, time and sh are the system's; lean and lake are derived from the toolchain
-# PIN below (never the elan shims on PATH); boxrun is resolved once to its real path. Every one
-# is recorded by content in the input manifest, so a change during the run makes it INVALID.
+# python3, unshare, time, sh and timeout are the system's; lean and lake are derived from the
+# toolchain PIN below (never the elan shims on PATH); boxrun is resolved once to its real path.
+# Every one is recorded by content in the input manifest, so a change during the run makes it
+# INVALID. (`timeout`: Finding A, the batch-mode per-step deadline below.)
 PY=/usr/bin/python3
 UNSHARE=/usr/bin/unshare
-for b in "$PY" "$UNSHARE" /usr/bin/time /bin/sh /bin/bash; do
+TIMEOUT_BIN=/usr/bin/timeout
+for b in "$PY" "$UNSHARE" /usr/bin/time /bin/sh /bin/bash "$TIMEOUT_BIN"; do
   [[ -x "$b" ]] || { echo "toolcheck: REFUSED — required system binary $b is missing" >&2; exit 2; }
 done
 if [[ "$BOXRUN" != none ]]; then
@@ -455,16 +460,24 @@ mkdir -p "$GDIR"
 (cd "$HERE" && tar --exclude=./results --exclude='./__pycache__' -cf - .) | tar -xf - -C "$GDIR"
 MAN_TREES="${PKG_LP}:${TC_DIR}"
 MAN_FILES=("$PROOFS/lean-toolchain" "$PROOFS/lakefile.lean" "$CHECKER"
-           "$PY" "$UNSHARE" /usr/bin/time /bin/sh /bin/bash "$LEAN_BIN" "$LAKE_BIN")
+           "$PY" "$UNSHARE" /usr/bin/time /bin/sh /bin/bash "$TIMEOUT_BIN" "$LEAN_BIN" "$LAKE_BIN")
 [[ "$BOXRUN" != none ]] && MAN_FILES+=("$BOXRUN")
 [[ -n "$AUDITOR" ]] && MAN_FILES+=("$AUDITOR" "$(dirname "$AUDITOR")/check_lean_axiom_audit.py")
 "$PY" -I -c "$MANIFEST_PY" snapshot "$RAW/inputs.json" "$HERE" "$MAN_TREES" "${MAN_FILES[@]}"
 INPUTS_SHA="$(sha256sum "$RAW/inputs.json" | cut -d' ' -f1)"
 
 # Run a Lean process inside the batch lease (INNER) or its own boxrun lease (per-file mode).
+# Finding A (qbp-architecture, QBP#824 review, seq6352/6356): in batch mode (INNER=1) this ran
+# "$@" bare, with NO deadline — the single outer boxrun lease only bounds the whole suite, not
+# any one step, so a hung step (observed: the subset-parse step once, the structural-audit step
+# once, both on T12) could burn the entire lease. Every inner step now gets its own fail-closed
+# `timeout`: SIGTERM at $TIMEOUT, SIGKILL 10s later if that didn't land (`-k 10`), matching
+# boxrun's own --timeout for the non-INNER branch. GNU `timeout` counts wall time (deming
+# seq6368/Nidavellir#164): there is no pause/resume here (that's boxrun's per-file behavior, not
+# this in-process one), so wall time is the right clock for this deadline.
 bx() {
   local tag="$1"; shift
-  if [[ "$INNER" == 1 ]]; then "$@"
+  if [[ "$INNER" == 1 ]]; then "$TIMEOUT_BIN" -k 10 "$TIMEOUT" "$@"
   else "$BOXRUN" --gpu --mem-mb "$MEM_MB" --timeout "$TIMEOUT" --wait --label "lean-toolcheck-${tag}-${RUN_ID}" -- "$@"
   fi
 }
@@ -486,7 +499,9 @@ for f in "${FILES[@]}"; do
   tf="$TSUITE/${f#"$HERE"/}"   # this file's copy in the throwaway suite
   "$PY" -I -c "$MANIFEST_PY" suite "$TSUITE" "$WORK_TMP/copy.before.json"
   if [[ "$INNER" == 1 ]]; then
-    (cd "$(dirname "$tf")" && "${ISO[@]+"${ISO[@]}"}" /usr/bin/time -f 'TOOLCHECK-TIME wall=%e maxrss_kb=%M' -o "$RAW/$stem.time" \
+    # Finding A: this step bypassed bx() entirely (no deadline at all, not even boxrun's). Now
+    # routed through bx() like every other step, so the batch-mode timeout above covers it too.
+    (cd "$(dirname "$tf")" && bx "compile-$stem" "${ISO[@]+"${ISO[@]}"}" /usr/bin/time -f 'TOOLCHECK-TIME wall=%e maxrss_kb=%M' -o "$RAW/$stem.time" \
       "$LAKE_BIN" -d "$PROOFS" env "$LEAN_BIN" --json "$tf") > "$RAW/$stem.log" 2> "$RAW/$stem.stderr"
     rc=$?
     label="${TOOLCHECK_BATCH_LABEL:-}"
