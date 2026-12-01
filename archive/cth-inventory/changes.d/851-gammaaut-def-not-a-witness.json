@@ -1,0 +1,12 @@
+{
+  "issue": 851,
+  "slug": "gammaaut-def-not-a-witness",
+  "pr": 859,
+  "encoder": "scripts/encode_851_852_lean_link.py",
+  "note": "QBP#851: INSIGHT-octonion-quaternion-branching no longer cites `gammaAut` (a def, the CDAut 3 packaging of γ) as a verified theorem — dropped from lean_companion_theorems, theorems[] and verification.witnesses; provenance_kind stays `proof` (the claim is carried by gamma_mul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective); one notes clause added; name/description and axiom_closure unchanged (the closure of the four remaining witnesses matches analysis/755-gamma-axioms.json). Theory ruling: qbp-oppenheimer (issuecomment-7317348758, live-test seq 6489). Found by the inter#325 slot-8 `cth lean-link` before-state baseline. Encoding: qbp-implementor writer lane.",
+  "touched_ids": [
+    "INSIGHT-octonion-quaternion-branching"
+  ],
+  "version": null,
+  "date": null
+}
