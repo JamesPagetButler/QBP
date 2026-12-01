@@ -5451,7 +5451,7 @@
         "PROOF-cd-associator-formula"
       ],
       "last_tested_at": "2026-06-14T00:00:00Z",
-      "notes": "analysis/559-generator-dof-map/verify_g2_so4_branching.py. The (2,2) is the SO(4)-VECTOR rep.",
+      "notes": "analysis/559-generator-dof-map/verify_g2_so4_branching.py. The (2,2) is the SO(4)-VECTOR rep. `gammaAut` (def) packages γ as `CDAut 3`; its bijectivity field is `gamma_bijective`.",
       "proof_file": "proofs/QBP/Foundations/OctonionAutBranching.lean",
       "proof_language": "lean4",
       "proof_state": "verified",
@@ -5460,8 +5460,7 @@
       "lean_companion_theorems": [
         "QBP.Foundations.OctonionAutBranching.gamma_fixes_hosted",
         "QBP.Foundations.OctonionAutBranching.gamma_id_iff",
-        "QBP.Foundations.OctonionAutBranching.gamma_bijective",
-        "QBP.Foundations.OctonionAutBranching.gammaAut"
+        "QBP.Foundations.OctonionAutBranching.gamma_bijective"
       ],
       "theorems": [
         {
@@ -5478,10 +5477,6 @@
         },
         {
           "name": "gamma_bijective",
-          "status": "verified"
-        },
-        {
-          "name": "gammaAut",
           "status": "verified"
         }
       ],
@@ -5509,8 +5504,7 @@
           "QBP.Foundations.OctonionAutBranching.gamma_mul",
           "QBP.Foundations.OctonionAutBranching.gamma_fixes_hosted",
           "QBP.Foundations.OctonionAutBranching.gamma_id_iff",
-          "QBP.Foundations.OctonionAutBranching.gamma_bijective",
-          "QBP.Foundations.OctonionAutBranching.gammaAut"
+          "QBP.Foundations.OctonionAutBranching.gamma_bijective"
         ]
       },
       "pa_local": 0,
