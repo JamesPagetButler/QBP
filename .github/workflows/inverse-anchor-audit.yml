@@ -34,6 +34,16 @@ jobs:
             --out-md /tmp/audit.md \
             --out-json /tmp/audit.json \
             --stamp "CI"
+      - name: Committed audit report matches a fresh run (#818) — stats drift fails, fail-closed
+        run: |
+          # #818 — analysis/foundations-inverse-anchor-audit.{json,md} is a committed snapshot
+          # that drifted from the ledger on master unnoticed (347/70 vs a fresh 348/73). The step
+          # above just regenerated it from this PR head into /tmp with a fixed --stamp; compare
+          # the committed report's `stats` (JSON + the markdown summary table) with it. Missing
+          # file / parse error / missing stats = FAIL. Fix: re-run the tool and commit its output.
+          pip install pytest
+          python3 -m pytest scripts/test_check_audit_report_fresh.py -v
+          python3 scripts/check_audit_report_fresh.py --fresh-json /tmp/audit.json
       - name: C1/C2/C3/C3-FULL — declared anchor-worthiness + full-ledger proof enforcement (FAULT-S4-005, supersedes the grep ratchet)
         run: |
           # FAULT-S4-005 fix — one manifest (docs/cth/anchor-worthy-manifest.json), clauses:
