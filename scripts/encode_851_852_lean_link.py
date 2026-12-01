@@ -83,7 +83,6 @@ def main() -> None:
     axioms = json.loads(AXIOMS.read_text())
 
     with ledger_edit(LEDGER, dry_run=args.dry_run) as ed:
-        L = ed.ledger
         a = ed.record("anchors", ANCHOR)
         if a.get("provenance_kind") != "proof":
             raise SystemExit(
@@ -124,12 +123,16 @@ def main() -> None:
                 "gamma_bijective",
             )
         }
-        if set(ver["witnesses"]) != want:
+        if len(ver["witnesses"]) != len(want) or set(ver["witnesses"]) != want:
             raise SystemExit(f"unexpected remaining witnesses: {ver['witnesses']}")
         for w in ver["witnesses"]:
             row = next((v for v in axioms.values() if v["fq"] == w), None)
             if row is None or sorted(row["axioms"]) != sorted(ver["axiom_closure"]):
                 raise SystemExit(f"axiom_closure does not match the capture for {w}")
+        if sorted(t["name"] for t in a["theorems"]) != sorted(
+            w.removeprefix(NS) for w in want
+        ) or any(t["status"] != "verified" for t in a["theorems"]):
+            raise SystemExit(f"unexpected theorems[] after the edit: {a['theorems']}")
         # companion list and witnesses agree on the theorems (lean_theorem + 3 companions)
         if {a["lean_theorem"], *a["lean_companion_theorems"]} != want:
             raise SystemExit(

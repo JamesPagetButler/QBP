@@ -63,8 +63,19 @@ def test_edit_drops_def_everywhere_and_keeps_the_rest(pristine):
     assert len(a["theorems"]) == 4
     assert len(a["verification"]["witnesses"]) == 4
     assert a["verification"]["axiom_closure"] == b["verification"]["axiom_closure"]
-    for k in ("name", "description", "lean_theorem", "status", "tier", "proof_file"):
-        assert a.get(k) == b.get(k)
+    edited = {"notes", "lean_companion_theorems", "theorems", "verification"}
+    assert {k: v for k, v in a.items() if k not in edited} == {
+        k: v for k, v in b.items() if k not in edited
+    }
+    assert {k: v for k, v in a["verification"].items() if k != "witnesses"} == {
+        k: v for k, v in b["verification"].items() if k != "witnesses"
+    }
+    assert [t["name"] for t in a["theorems"]] == [
+        "gamma_mul",
+        "gamma_fixes_hosted",
+        "gamma_id_iff",
+        "gamma_bijective",
+    ]
 
     # confinement: every other anchor and every frozen bookkeeping key is untouched
     for key in ("version", "changelog", "last_updated"):
@@ -72,6 +83,10 @@ def test_edit_drops_def_everywhere_and_keeps_the_rest(pristine):
     others_b = {x["id"]: x for x in before["anchors"] if x["id"] != enc.ANCHOR}
     others_a = {x["id"]: x for x in after["anchors"] if x["id"] != enc.ANCHOR}
     assert others_a == others_b
+    # ...and everything outside `anchors` is untouched too (Gemini r1 item 5)
+    assert {k: v for k, v in after.items() if k != "anchors"} == {
+        k: v for k, v in before.items() if k != "anchors"
+    }
 
 
 def test_rerun_is_refused_not_duplicated(pristine):
@@ -121,4 +136,44 @@ def test_fragment_only_needs_pr_and_writes_one_fragment(tmp_path, monkeypatch):
     _run("--fragment-only", "--pr", "999")
     assert captured["issue"] == 851 and captured["pr"] == 999
     assert captured["touched_ids"] == [enc.ANCHOR]
-    assert "QBP#851" in captured["note"]
+    assert captured["slug"] == enc.FRAGMENT_SLUG
+    assert captured["encoder"] == "scripts/encode_851_852_lean_link.py"
+    assert captured["note"] == enc.NOTE and captured["dry_run"] is False
+    _run("--fragment-only", "--pr", "999", "--dry-run")
+    assert captured["dry_run"] is True
+
+
+def test_dry_run_writes_nothing(pristine):
+    before = pristine.read_bytes()
+    _run("--dry-run")
+    assert pristine.read_bytes() == before
+
+
+@pytest.mark.parametrize("which", ["theorems", "witnesses", "notes"])
+def test_each_mid_script_guard_fails_closed(pristine, which):
+    """Partial drift: any ONE of the three lists already lacking the def (or the notes
+    clause already present) must refuse the whole run, writing nothing."""
+    data = json.loads(pristine.read_text())
+    a = next(x for x in data["anchors"] if x["id"] == enc.ANCHOR)
+    if which == "theorems":
+        a["theorems"] = [t for t in a["theorems"] if t["name"] != enc.DEF]
+    elif which == "witnesses":
+        a["verification"]["witnesses"].remove(NS + enc.DEF)
+    else:
+        a["notes"] += " " + enc.NOTES_CLAUSE
+    pristine.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    before = pristine.read_bytes()
+    with pytest.raises(SystemExit):
+        _run()
+    assert pristine.read_bytes() == before
+
+
+def test_duplicate_witness_fails_closed(pristine):
+    data = json.loads(pristine.read_text())
+    a = next(x for x in data["anchors"] if x["id"] == enc.ANCHOR)
+    a["verification"]["witnesses"].append(NS + "gamma_mul")
+    pristine.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    before = pristine.read_bytes()
+    with pytest.raises(SystemExit):
+        _run()
+    assert pristine.read_bytes() == before
