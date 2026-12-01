@@ -1567,14 +1567,28 @@ for kl_stem, meta_name, meta_field, meta_val in (
         "checker_exit",
         0,
     ),
+    # Gemini r6 R6-1: a missing run (None) and a checker TIMEOUT (124) are neither a confirmed
+    # reject nor an accept; under `checker-rejects` both must read CHANGED, never held.
+    (
+        "KL03_CheckerStringComment.lean",
+        "KL03_CheckerStringComment.meta.json",
+        "checker_exit",
+        None,
+    ),
+    (
+        "KL03_CheckerStringComment.lean",
+        "KL03_CheckerStringComment.meta.json",
+        "checker_exit",
+        124,
+    ),
 ):
-    dM = work / f"raw-kl-meta-{kl_stem}"
+    dM = work / f"raw-kl-meta-{kl_stem}-{meta_val}"
     shutil.copytree(raw, dM)
     mp = dM / meta_name
     mj = json.loads(mp.read_text())
     mj[meta_field] = meta_val
     mp.write_text(json.dumps(mj))
-    res = evaluate(new_tc, dM, suite, f"kl-meta-{kl_stem}")
+    res = evaluate(new_tc, dM, suite, f"kl-meta-{kl_stem}-{meta_val}")
     row_f = res["rows"][kl_stem]
     kls = row_f.get("known_limits", [])
     changed = any(x.startswith("KNOWN-LIMIT CHANGED") for x in kls)
@@ -1651,6 +1665,30 @@ results.append(
     )
 )
 shutil.rmtree(_pyc_dir, ignore_errors=True)
+
+# Gemini r6 R6-2: a checker whose bytes differ from auditor_pin.json (a swap after the preflight
+# pin check) must be refused by `_audit_checker` itself (returns None), not compiled.
+_swap_dir = work / "checker-swap"
+if _swap_dir.exists():
+    shutil.rmtree(_swap_dir)
+_swap_dir.mkdir(parents=True)
+_swap_copy = _swap_dir / _chk_src.name
+_swap_copy.write_bytes(_chk_src.read_bytes() + b"\n# swapped after the pin check\n")
+_swap_mod = _tc._audit_checker({"auditor": {"checker": str(_swap_copy)}})
+_swap_ok = _swap_mod is None
+ok = ok and _swap_ok
+results.append(
+    (
+        "checker-swap[_audit_checker] bytes differing from auditor_pin.json (must be refused)",
+        (
+            "REFUSED (None), as required"
+            if _swap_ok
+            else "LOADED unpinned bytes (SURVIVED)"
+        ),
+        "",
+    )
+)
+shutil.rmtree(_swap_dir, ignore_errors=True)
 
 RULE_CASES = [
     ("axiom foo : True", {"A", "D", "H"}),  # X1: column-0 `axiom`

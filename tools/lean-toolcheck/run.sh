@@ -700,7 +700,14 @@ subset=(); (($# > 0)) && subset=(--only-present)
 # first and only failing the run's overall INPUTS_OK gate afterwards means a tampered
 # $GDIR/toolcheck.py still runs once.
 GRADED=0
-if ! gchk="$("$PY" -I -c "$MANIFEST_PY" suite-check "$RAW/inputs.json" "$INPUTS_SHA" "$GDIR")"; then
+# Gemini r6 R6-2: an EARLIER mismatch (e.g. scripts/check_lean_axiom_audit.py, caught at
+# preflight) already set INPUTS_OK=0; do not still hand that tampered input to the grader
+# (which would `_audit_checker` it). The sha check inside `_audit_checker` is kept as well.
+if [[ "$INPUTS_OK" != 1 ]]; then
+  grc=1
+  OUT_SHA=""
+  echo "toolcheck: an input already failed verification (INPUTS_OK=0); NOT running the grader"
+elif ! gchk="$("$PY" -I -c "$MANIFEST_PY" suite-check "$RAW/inputs.json" "$INPUTS_SHA" "$GDIR")"; then
   INPUTS_OK=0
   grc=1
   OUT_SHA=""

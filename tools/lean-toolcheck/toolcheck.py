@@ -923,7 +923,14 @@ def _audit_checker(run_meta: dict):
     must-fail file that plants a timestamp/size-matched `.pyc` would run unpinned bytecode while
     `auditor_pin_problems`'s sha256 check, reading the SAME `.py` bytes, still passes. Read the
     source bytes once and `compile()`/`exec()` that string directly: compile() of a string never
-    consults `__pycache__`, so the bytes graded are always the bytes the pin checked."""
+    consults `__pycache__`.
+
+    Gemini r6 R6-2 (qbp-architecture): `auditor_pin_problems` hashes the checker file in its OWN,
+    earlier read -- a write between that read and this one would pass the pin on bytes that are
+    not the ones compiled here (run.sh's own input-manifest checks bracket the whole run, not
+    every individual read). So hash THESE bytes, right here, against the same pin, before
+    compiling them: the bytes graded are always the bytes this check verified, whatever run.sh
+    does around it."""
     chk = (run_meta.get("auditor") or {}).get("checker")
     if not chk or not Path(chk).is_file():
         return None
@@ -931,6 +938,12 @@ def _audit_checker(run_meta: dict):
     try:
         src = chk_path.read_bytes()
     except OSError:
+        return None
+    try:
+        pin = json.loads(_AUDITOR_PIN_FILE.read_text())
+    except (OSError, ValueError):
+        return None
+    if hashlib.sha256(src).hexdigest() != pin.get("check_lean_axiom_audit.py"):
         return None
     mod = types.ModuleType("qbp_check_lean_axiom_audit")
     mod.__file__ = str(chk_path)
@@ -1367,10 +1380,12 @@ def grade(src_path: Path, raw: Path, suite: Path, run_meta: dict) -> dict:
                 hold = chk_exit == 0
                 what = f"foundations checker accepts the file (exit {chk_exit})"
             elif check == "checker-rejects":
-                # Gemini r5 G3: `!= 0` reads a MISSING exit (chk_exit is None, the checker never
-                # ran) as a reject too; `not in (0, None)` matches `lean-error`'s own rule so a
-                # missing run is never silently "confirmed".
-                hold = chk_exit not in (0, None)
+                # Gemini r6 R6-1: `not in (0, None)` (the r5 G3 fix) is still fail-open — a
+                # checker timeout/crash/signal (124/137/126/127) is neither 0 nor None, so it
+                # read as a confirmed reject. The checker's own defined reject exit is exactly 1
+                # (the must-fail `checker-reject` kind above requires `chk_exit == 1`); anything
+                # else, including a missing run, must read as CHANGED.
+                hold = chk_exit == 1
                 what = f"foundations checker rejects the file (exit {chk_exit})"
             elif check == "audit-clean":
                 thm = rest.strip()
