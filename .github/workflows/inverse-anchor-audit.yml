@@ -42,7 +42,7 @@ jobs:
           # that drifted from the ledger on master unnoticed (347/70 vs a fresh 348/73). The step
           # above just regenerated it from this PR head into /tmp with a fixed --stamp; compare
           # the committed report (full JSON, the markdown summary table, and the whole markdown
-           Missing
+          # with the stamp + out-json path normalised) with it. Missing
           # file / parse error / missing stats = FAIL. Fix: re-run the tool and commit its output.
           # pytest pinned to the version CI resolved on PR #856's first run; repo floor is
           # pytest>=7.0 (requirements.txt / pyproject.toml).
