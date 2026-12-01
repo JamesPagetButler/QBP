@@ -440,12 +440,15 @@ M.update(
         # own input to the opposite value, with the expectation kind left alone, can kill it.
         "KO lean-ok hold constant True": [("hold = lean_exit == 0", "hold = True")],
         "KR checker-rejects hold constant True": [
-            ("hold = chk_exit == 1", "hold = True")
+            ("hold = type(chk_exit) is int and chk_exit == 1", "hold = True")
         ],
         # Gemini r6 R6-1: the r5 `not in (0, None)` form read a checker timeout/crash (124/137)
         # as a confirmed reject; the revert and a constant-False must both be killed.
         "KR checker-rejects hold reverted to != 0 family": [
-            ("hold = chk_exit == 1", "hold = chk_exit not in (0, None)")
+            (
+                "hold = type(chk_exit) is int and chk_exit == 1",
+                "hold = chk_exit not in (0, None)",
+            )
         ],
         "R6 _audit_checker in-function pin check dropped": [
             (
@@ -453,8 +456,14 @@ M.update(
                 '.hexdigest() == "":\n        return None\n    mod = types',
             )
         ],
+        "KR checker-rejects hold bool-blind (True == 1)": [
+            (
+                "hold = type(chk_exit) is int and chk_exit == 1",
+                "hold = chk_exit == 1",
+            )
+        ],
         "KR checker-rejects hold constant False": [
-            ("hold = chk_exit == 1", "hold = False")
+            ("hold = type(chk_exit) is int and chk_exit == 1", "hold = False")
         ],
     }
 )

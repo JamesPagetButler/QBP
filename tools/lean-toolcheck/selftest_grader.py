@@ -1581,6 +1581,13 @@ for kl_stem, meta_name, meta_field, meta_val in (
         "checker_exit",
         124,
     ),
+    # Gemini r7 #5: a bool `true` equals 1 in Python and must NOT read as a confirmed reject.
+    (
+        "KL03_CheckerStringComment.lean",
+        "KL03_CheckerStringComment.meta.json",
+        "checker_exit",
+        True,
+    ),
 ):
     dM = work / f"raw-kl-meta-{kl_stem}-{meta_val}"
     shutil.copytree(raw, dM)

@@ -943,6 +943,8 @@ def _audit_checker(run_meta: dict):
         pin = json.loads(_AUDITOR_PIN_FILE.read_text())
     except (OSError, ValueError):
         return None
+    if not isinstance(pin, dict):
+        return None
     if hashlib.sha256(src).hexdigest() != pin.get("check_lean_axiom_audit.py"):
         return None
     mod = types.ModuleType("qbp_check_lean_axiom_audit")
@@ -1385,7 +1387,9 @@ def grade(src_path: Path, raw: Path, suite: Path, run_meta: dict) -> dict:
                 # read as a confirmed reject. The checker's own defined reject exit is exactly 1
                 # (the must-fail `checker-reject` kind above requires `chk_exit == 1`); anything
                 # else, including a missing run, must read as CHANGED.
-                hold = chk_exit == 1
+                # Gemini r7 #5: `True == 1` in Python, so a bool exit (a JSON `true`) would read as
+                # a confirmed reject; only a real int 1 holds.
+                hold = type(chk_exit) is int and chk_exit == 1
                 what = f"foundations checker rejects the file (exit {chk_exit})"
             elif check == "audit-clean":
                 thm = rest.strip()
