@@ -13,37 +13,53 @@ difference:
   * JSON `stats`: every stat must be a bare int (bool/float/str rejected) and equal.
   * every OTHER top-level JSON key (`orphans`, `phantoms`, `stale`): full equality, so
     a 1-for-1 swap inside a list (same count, different member) is caught.
-  * the markdown `## 1. Summary` table: every value a bare integer, equal to the fresh
-    stats.
+    Compared as canonical JSON, so `120.0` vs `120` is a difference.
+  * the markdown `## 1. Summary` table: every value a bare integer (no leading zeros),
+    equal to the fresh stats.
+  * the WHOLE markdown (every section, incl. the §2 per-directory counts and the §3/§4
+    lists) against the freshly generated markdown, after normalising exactly two
+    run-dependent spots: the stamp in the first `**Generated:**` line, and the out-json
+    path in the §5 "See `<path>` for the machine-readable" line (Red Team F1).
 
 Stamp exclusion: `anchor_inverse_audit.py` writes its `--stamp` ONLY into the markdown
-`**Generated:**` line (never into the JSON), and this gate reads only the summary table
-from the markdown. So no JSON key is excluded (`STAMP_KEYS` is empty); if the tool ever
-puts a stamp/timestamp into the JSON, name that key in `STAMP_KEYS`.
+`**Generated:**` line (never into the JSON), so no JSON key is excluded (`STAMP_KEYS` is
+empty); if the tool ever puts a stamp/timestamp into the JSON, name that key in
+`STAMP_KEYS`. In the markdown the stamp is normalised away (above).
 
-Fail closed: a missing file, a JSON parse error, a missing/empty/non-object `stats`, a
-non-int stat, or a missing markdown summary table is a failure, never a pass.
+Fail closed: a missing file, a JSON parse error, a REPEATED JSON object key (Red Team
+F2: `json.load` would otherwise keep the last copy), a missing/empty/non-object `stats`,
+a non-int stat, an unreadable or non-UTF-8 markdown, or a missing markdown summary
+table is a failure, never a pass.
 
 Usage:
   check_audit_report_fresh.py --committed-json analysis/foundations-inverse-anchor-audit.json
                               --committed-md analysis/foundations-inverse-anchor-audit.md
-                              --fresh-json /tmp/audit.json
+                              --fresh-json /tmp/audit.json --fresh-md /tmp/audit.md
 Exit 0 when the committed report matches, 1 on drift or any read/parse problem.
 
 Fix on failure: re-run the tool and commit its output, e.g.
   python3 scripts/anchor_inverse_audit.py --stamp "<date> <reason>"
+
+Expect this gate on line-number shifts: the JSON orphan list carries each orphan's
+`line`, so a PR that only moves lines in a file holding orphans (on master at `574d999`
+all 35 are in `ArtinSpan.lean` and `ArtinCore.lean`) must also regenerate the report.
+That is by design: the committed report is a snapshot of the head it ships with.
 """
 
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import re
 import sys
 
 MD_ROW_RE = re.compile(r"^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*$")
 MD_SEP_RE = re.compile(r"^[:\- ]+$")
-BARE_INT_RE = re.compile(r"-?\d+", re.ASCII)  # ASCII digits only (Gemini r2 NIT)
+# ASCII digits only (Gemini r2 NIT); no leading zeros, so `0349` is not 349 (Red Team F4).
+BARE_INT_RE = re.compile(r"0|-?[1-9]\d*", re.ASCII)
+GENERATED_RE = re.compile(r"^\*\*Generated:\*\* .*?(?= · \*\*Tool:\*\*|$)")
+SEE_JSON_RE = re.compile(r"^See `[^`]*` for the machine-readable ")
 SUMMARY_HEADING = "## 1. summary"
 
 # Top-level JSON keys that carry the generation stamp and are therefore excluded from
@@ -55,13 +71,25 @@ class ReportError(Exception):
     """A report could not be read or does not have the expected shape."""
 
 
+def _no_duplicate_keys(pairs):
+    """`object_pairs_hook` that fails closed on a repeated key (Red Team F2)."""
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ReportError(f"duplicate JSON key `{k}`")
+        out[k] = v
+    return out
+
+
 def load_report(path):
     """Return the parsed audit JSON report; raise ReportError on any shape problem."""
     try:
         with open(path, encoding="utf-8") as f:
-            doc = json.load(f)
+            doc = json.load(f, object_pairs_hook=_no_duplicate_keys)
     except FileNotFoundError:
         raise ReportError(f"{path}: file not found")
+    except ReportError as e:
+        raise ReportError(f"{path}: {e}")
     except (OSError, ValueError) as e:
         raise ReportError(f"{path}: cannot read/parse JSON ({e})")
     if not isinstance(doc, dict) or not isinstance(doc.get("stats"), dict):
@@ -94,7 +122,16 @@ def md_summary_stats(text):
     """
     out = {}
     in_summary = False
+    in_fence = False
+    seen_header = False
     for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = (
+                not in_fence
+            )  # a fenced `## 1. Summary` decoy is not a heading (F4)
+            continue
+        if in_fence:
+            continue
         if line.startswith("## "):
             if in_summary:
                 break  # first summary section ended; never re-activate
@@ -108,8 +145,11 @@ def md_summary_stats(text):
         key, val = m.group(1), m.group(2)
         if MD_SEP_RE.fullmatch(key) and MD_SEP_RE.fullmatch(val):
             continue
-        if key == "Metric":
-            continue
+        if key == "Metric" and val == "Count" and not seen_header and not out:
+            seen_header = (
+                True  # only the table's own header row; any other `Metric` row
+            )
+            continue  # is kept and fails as "not a bare integer" (Red Team F4)
         norm = key.replace(" ", "_")
         if norm in out:
             # Gemini r2 NIT: a duplicated summary row must not let the last copy win (a stale
@@ -159,7 +199,7 @@ def compare_bodies(committed, fresh, label="committed"):
             diffs.append(f"{label}: top-level `{k}` not produced by the tool")
             continue
         c, f = committed[k], fresh[k]
-        if c == f:
+        if _canon(c) == _canon(f):  # canonical JSON: 120.0 != 120 (Red Team F3)
             continue
         if isinstance(c, list) and isinstance(f, list):
             cs, fs = {_canon(x) for x in c}, {_canon(x) for x in f}
@@ -177,8 +217,47 @@ def compare_bodies(committed, fresh, label="committed"):
     return diffs
 
 
-def check(committed_json, committed_md, fresh_json):
-    """Return (ok, messages)."""
+def normalize_md(text):
+    """Blank the two run-dependent spots of a generated report (see module docstring)."""
+    out, stamped = [], False
+    for line in text.split("\n"):
+        if not stamped and line.startswith("**Generated:** "):
+            line = GENERATED_RE.sub("**Generated:** <STAMP>", line, count=1)
+            stamped = True
+        else:
+            line = SEE_JSON_RE.sub("See `<OUT_JSON>` for the machine-readable ", line)
+        out.append(line)
+    return "\n".join(out)
+
+
+def read_md(path):
+    """Read a markdown report as UTF-8; raise ReportError on any read/decode problem (F5)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        raise ReportError(f"{path}: file not found")
+    except (OSError, ValueError) as e:
+        raise ReportError(f"{path}: cannot read ({e})")
+
+
+def compare_md_full(committed_text, fresh_text, label="committed"):
+    """Whole-document comparison after `normalize_md` (Red Team F1)."""
+    c, f = normalize_md(committed_text), normalize_md(fresh_text)
+    if c == f:
+        return []
+    diff = list(
+        difflib.unified_diff(
+            c.split("\n"), f.split("\n"), "committed", "fresh", lineterm="", n=0
+        )
+    )
+    body = [d for d in diff if d[:1] in "+-" and d[:3] not in ("+++", "---")]
+    shown = "; ".join(body[:6]) + (f"; … ({len(body)} lines)" if len(body) > 6 else "")
+    return [f"{label}: markdown differs from a fresh run: {shown}"]
+
+
+def check(committed_json, committed_md, fresh_json, fresh_md=None):
+    """Return (ok, messages). With `fresh_md`, the whole markdown is also compared."""
     msgs = []
     try:
         fresh = load_report(fresh_json)
@@ -189,10 +268,15 @@ def check(committed_json, committed_md, fresh_json):
     msgs += compare_bodies(committed, fresh, label=committed_json)
     if committed_md is not None:
         try:
-            with open(committed_md, encoding="utf-8") as f:
-                md = md_summary_stats(f.read())
-        except OSError as e:
-            return False, msgs + [f"{committed_md}: cannot read ({e})"]
+            md_text = read_md(committed_md)
+        except ReportError as e:
+            return False, msgs + [str(e)]
+        md = md_summary_stats(md_text)
+        if fresh_md is not None:
+            try:
+                msgs += compare_md_full(md_text, read_md(fresh_md), label=committed_md)
+            except ReportError as e:
+                return False, msgs + [str(e)]
         if not md:
             msgs.append(f"{committed_md}: no `## 1. Summary` table found")
         else:
@@ -213,8 +297,11 @@ def main(argv=None):
         "--committed-md", default="analysis/foundations-inverse-anchor-audit.md"
     )
     ap.add_argument("--fresh-json", required=True)
+    ap.add_argument("--fresh-md", required=True)
     args = ap.parse_args(argv)
-    ok, msgs = check(args.committed_json, args.committed_md, args.fresh_json)
+    ok, msgs = check(
+        args.committed_json, args.committed_md, args.fresh_json, args.fresh_md
+    )
     if ok:
         print(
             f"committed audit report in sync with a fresh run "

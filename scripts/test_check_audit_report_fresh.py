@@ -67,9 +67,9 @@ def run(tmp_path, committed, fresh, md=None):
     return C.check(cj, cm, fj)
 
 
-def run_real_tool(tmp_path):
+def run_real_tool(tmp_path, stem="a", stamp="test"):
     repo = os.path.dirname(HERE)
-    out_md, out_json = str(tmp_path / "a.md"), str(tmp_path / "a.json")
+    out_md, out_json = str(tmp_path / f"{stem}.md"), str(tmp_path / f"{stem}.json")
     subprocess.run(
         [
             sys.executable,
@@ -79,7 +79,7 @@ def run_real_tool(tmp_path):
             "--out-json",
             out_json,
             "--stamp",
-            "test",
+            stamp,
         ],
         cwd=repo,
         check=True,
@@ -196,7 +196,7 @@ def test_missing_md_fails_closed(tmp_path):
     cj = write(tmp_path, "committed.json", report())
     fj = write(tmp_path, "fresh.json", report())
     ok, msgs = C.check(cj, str(tmp_path / "nope.md"), fj)
-    assert not ok and "cannot read" in msgs[-1]
+    assert not ok and "nope.md: file not found" in msgs[-1]
 
 
 def test_bad_json_fails_closed(tmp_path):
@@ -222,7 +222,9 @@ def test_main_exit_codes(tmp_path):
     cj = write(tmp_path, "committed.json", report())
     cm = write(tmp_path, "committed.md", md_for(STATS))
     fj = write(tmp_path, "fresh.json", report())
+    fm = write(tmp_path, "fresh.md", md_for(STATS))
     argv = ["--committed-json", cj, "--committed-md", cm, "--fresh-json", fj]
+    argv += ["--fresh-md", fm]
     assert C.main(argv) == 0
     write(tmp_path, "fresh.json", report(dict(STATS, anchors_total=350)))
     assert C.main(argv) == 1
@@ -264,3 +266,121 @@ def test_non_ascii_digits_rejected(tmp_path):
     md = md_for(STATS).replace("| anchors total | 349 |", "| anchors total | ٣٤٩ |")
     ok, msgs = run(tmp_path, {"stats": STATS}, {"stats": STATS}, md=md)
     assert not ok and any("not a bare integer" in m for m in msgs)
+
+
+# ------------------------------------------------- Red Team (qbp-architecture) F1-F5
+
+
+def _dup_stats_json():
+    """A stat key twice, stale value FIRST: plain json.load would keep the fresh 349."""
+    body = json.dumps(report())
+    return body.replace(
+        '"anchors_total": 349', '"anchors_total": 347, "anchors_total": 349'
+    )
+
+
+def test_duplicate_stat_key_fails_closed(tmp_path):
+    """F2: a repeated JSON stat key must fail, not resolve last-wins."""
+    ok, msgs = run(tmp_path, _dup_stats_json(), report())
+    assert not ok and any("duplicate JSON key `anchors_total`" in m for m in msgs)
+
+
+def test_duplicate_top_level_key_fails_closed(tmp_path):
+    """F2: a duplicated `orphans` key with a swapped list first must fail."""
+    swapped = [dict(ORPHANS[0], name="zzz"), ORPHANS[1]]
+    body = json.dumps(report())
+    body = body.replace(
+        '"orphans": ', '"orphans": ' + json.dumps(swapped) + ', "orphans": ', 1
+    )
+    ok, msgs = run(tmp_path, body, report())
+    assert not ok and any("duplicate JSON key `orphans`" in m for m in msgs)
+
+
+def test_body_float_vs_int_fails(tmp_path):
+    """F3: an orphan `line` of 120.0 is not 120 (canonical-JSON comparison)."""
+    floaty = [dict(ORPHANS[0], line=3.0), ORPHANS[1]]
+    ok, msgs = run(tmp_path, report(orphans=floaty), report())
+    assert not ok and any("`orphans` differs" in m for m in msgs)
+
+
+def test_leading_zero_value_rejected(tmp_path):
+    """F4: `0349` is not a bare integer."""
+    md = md_for(STATS).replace("| anchors total | 349 |", "| anchors total | 0349 |")
+    ok, msgs = run(tmp_path, report(), report(), md=md)
+    assert not ok and any("`0349` is not a bare integer" in m for m in msgs)
+
+
+def test_extra_metric_row_not_skipped(tmp_path):
+    """F4: only the table's own `| Metric | Count |` header is skipped."""
+    md = md_for(STATS).replace(
+        "| anchors total | 349 |", "| anchors total | 349 |\n| Metric | 999 |"
+    )
+    ok, msgs = run(tmp_path, report(), report(), md=md)
+    assert not ok and any("Metric" in m for m in msgs)
+
+
+def test_fenced_decoy_summary_ignored():
+    """F4: a `## 1. Summary` inside a code fence is not the summary section."""
+    decoy = "```\n## 1. Summary\n\n| Metric | Count |\n|---|---|\n| anchors total | 1 |\n```\n"
+    parsed = C.md_summary_stats(decoy + md_for(STATS))
+    assert parsed["anchors_total"] == "349"
+
+
+def test_invalid_utf8_md_fails_with_message(tmp_path):
+    """F5: a non-UTF-8 markdown fails closed with a message, not a traceback."""
+    cj = write(tmp_path, "committed.json", report())
+    fj = write(tmp_path, "fresh.json", report())
+    cm = tmp_path / "committed.md"
+    cm.write_bytes(b"## 1. Summary\n\xff\xfe\n")
+    ok, msgs = C.check(cj, str(cm), fj)
+    assert not ok and "cannot read" in msgs[0]
+
+
+def test_full_md_section2_drift_fails(tmp_path):
+    """F1: a wrong per-directory count in md section 2 must fail."""
+    cj = write(tmp_path, "committed.json", report())
+    fj = write(tmp_path, "fresh.json", report())
+    cm = write(tmp_path, "committed.md", md_for(STATS).replace("| 9 |", "| 8 |"))
+    fm = write(tmp_path, "fresh.md", md_for(STATS))
+    ok, msgs = C.check(cj, cm, fj, fm)
+    assert not ok and any("markdown differs" in m and "| 8 |" in m for m in msgs)
+
+
+def test_full_md_ignores_only_stamp_and_json_path():
+    """F1: the two normalised spots differ freely; anything else on those lines does not."""
+    a = "**Generated:** 2026-11-25 x · **Tool:** `t`\nSee `analysis/a.json` for the machine-readable list"
+    b = "**Generated:** CI · **Tool:** `t`\nSee `/tmp/audit.json` for the machine-readable list"
+    assert C.compare_md_full(a, b) == []
+    assert C.compare_md_full(a, b.replace("`t`", "`u`")) != []
+    assert C.compare_md_full(a, b.replace("list", "LIST")) != []
+
+
+def test_real_tool_two_runs_full_md_in_sync(tmp_path):
+    """F1 end to end: two real runs with different stamps and out-json paths agree."""
+    cj, cm = run_real_tool(tmp_path, stem="committed", stamp="2026-12-01 reason")
+    fj, fm = run_real_tool(tmp_path, stem="fresh", stamp="CI")
+    ok, msgs = C.check(cj, cm, fj, fm)
+    assert ok, msgs
+
+
+def test_real_tool_full_md_phantom_line_fails(tmp_path):
+    """F1 end to end: a fake phantom added to md section 3 only must fail."""
+    cj, cm = run_real_tool(tmp_path, stem="committed", stamp="x")
+    fj, fm = run_real_tool(tmp_path, stem="fresh", stamp="CI")
+    text = open(cm, encoding="utf-8").read()
+    text = text.replace(
+        "## 3. Anchor-side phantoms",
+        "## 3. Anchor-side phantoms\n\n- `FAKE` → `x.lean`",
+        1,
+    )
+    open(cm, "w", encoding="utf-8").write(text)
+    ok, msgs = C.check(cj, cm, fj, fm)
+    assert not ok and any("FAKE" in m for m in msgs)
+
+
+def test_main_requires_fresh_md(tmp_path):
+    """F1: the CLI cannot silently skip the whole-markdown comparison."""
+    import pytest
+
+    with pytest.raises(SystemExit):
+        C.main(["--fresh-json", "x.json"])

@@ -14,6 +14,8 @@ name: Inverse Anchor Audit
 on:
   pull_request:  # every PR — no path filter, so this job can be a REQUIRED check (a path-filtered
                  # required check blocks unrelated PRs; the job runs in ~10 s). #654 D1/D2.
+  push:  # #818 Red Team F6: the ruleset is non-strict, so sequential merges on stale bases can
+    branches: [master]  # still leave master's committed report stale; this makes master go red.
 
 permissions:
   contents: read
@@ -39,13 +41,14 @@ jobs:
           # #818 — analysis/foundations-inverse-anchor-audit.{json,md} is a committed snapshot
           # that drifted from the ledger on master unnoticed (347/70 vs a fresh 348/73). The step
           # above just regenerated it from this PR head into /tmp with a fixed --stamp; compare
-          # the committed report's `stats` (JSON + the markdown summary table) with it. Missing
+          # the committed report (full JSON, the markdown summary table, and the whole markdown
+           Missing
           # file / parse error / missing stats = FAIL. Fix: re-run the tool and commit its output.
           # pytest pinned to the version CI resolved on PR #856's first run; repo floor is
           # pytest>=7.0 (requirements.txt / pyproject.toml).
           pip install pytest==9.2.0
           python3 -m pytest scripts/test_check_audit_report_fresh.py -v
-          python3 scripts/check_audit_report_fresh.py --fresh-json /tmp/audit.json
+          python3 scripts/check_audit_report_fresh.py --fresh-json /tmp/audit.json --fresh-md /tmp/audit.md
       - name: C1/C2/C3/C3-FULL — declared anchor-worthiness + full-ledger proof enforcement (FAULT-S4-005, supersedes the grep ratchet)
         run: |
           # FAULT-S4-005 fix — one manifest (docs/cth/anchor-worthy-manifest.json), clauses:
