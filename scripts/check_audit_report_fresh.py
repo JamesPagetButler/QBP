@@ -43,7 +43,7 @@ import sys
 
 MD_ROW_RE = re.compile(r"^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*$")
 MD_SEP_RE = re.compile(r"^[:\- ]+$")
-BARE_INT_RE = re.compile(r"-?\d+")
+BARE_INT_RE = re.compile(r"-?\d+", re.ASCII)  # ASCII digits only (Gemini r2 NIT)
 SUMMARY_HEADING = "## 1. summary"
 
 # Top-level JSON keys that carry the generation stamp and are therefore excluded from
@@ -110,7 +110,12 @@ def md_summary_stats(text):
             continue
         if key == "Metric":
             continue
-        out[key.replace(" ", "_")] = val
+        norm = key.replace(" ", "_")
+        if norm in out:
+            # Gemini r2 NIT: a duplicated summary row must not let the last copy win (a stale
+            # row followed by a correct one would pass); poison the value so it fails closed.
+            val = f"DUPLICATE ROW ({out[norm]} / {val})"
+        out[norm] = val
     return out
 
 

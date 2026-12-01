@@ -247,3 +247,20 @@ def test_real_tool_output_with_mutated_stat_fails(tmp_path):
     ok, msgs = C.check(mutated, out_md, out_json)
     assert not ok
     assert any("`anchors_total` committed=" in m for m in msgs)
+
+
+def test_duplicate_summary_row_fails_closed(tmp_path):
+    """Gemini r2 NIT: a stale row followed by a correct duplicate must not pass."""
+    md = md_for(STATS).replace(
+        "| anchors total | 349 |", "| anchors total | 347 |\n| anchors total | 349 |"
+    )
+    ok, msgs = run(tmp_path, {"stats": STATS}, {"stats": STATS}, md=md)
+    assert not ok
+    assert any("DUPLICATE ROW (347 / 349)" in m for m in msgs)
+
+
+def test_non_ascii_digits_rejected(tmp_path):
+    """Gemini r2 NIT: Unicode digits are not a bare integer in the committed report."""
+    md = md_for(STATS).replace("| anchors total | 349 |", "| anchors total | ٣٤٩ |")
+    ok, msgs = run(tmp_path, {"stats": STATS}, {"stats": STATS}, md=md)
+    assert not ok and any("not a bare integer" in m for m in msgs)
