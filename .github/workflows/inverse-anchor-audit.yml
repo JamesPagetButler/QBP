@@ -41,7 +41,9 @@ jobs:
           # above just regenerated it from this PR head into /tmp with a fixed --stamp; compare
           # the committed report's `stats` (JSON + the markdown summary table) with it. Missing
           # file / parse error / missing stats = FAIL. Fix: re-run the tool and commit its output.
-          pip install pytest
+          # pytest pinned to the version CI resolved on PR #856's first run; repo floor is
+          # pytest>=7.0 (requirements.txt / pyproject.toml).
+          pip install pytest==9.2.0
           python3 -m pytest scripts/test_check_audit_report_fresh.py -v
           python3 scripts/check_audit_report_fresh.py --fresh-json /tmp/audit.json
       - name: C1/C2/C3/C3-FULL — declared anchor-worthiness + full-ledger proof enforcement (FAULT-S4-005, supersedes the grep ratchet)
