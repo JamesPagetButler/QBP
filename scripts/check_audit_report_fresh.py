@@ -125,10 +125,9 @@ def md_summary_stats(text):
     in_fence = False
     seen_header = False
     for line in text.splitlines():
+        # A `## 1. Summary` inside a code fence is a decoy, not a heading (Red Team F4).
         if line.lstrip().startswith("```"):
-            in_fence = (
-                not in_fence
-            )  # a fenced `## 1. Summary` decoy is not a heading (F4)
+            in_fence = not in_fence
             continue
         if in_fence:
             continue
@@ -145,11 +144,11 @@ def md_summary_stats(text):
         key, val = m.group(1), m.group(2)
         if MD_SEP_RE.fullmatch(key) and MD_SEP_RE.fullmatch(val):
             continue
+        # Skip only the table's own first `| Metric | Count |` header row. Any other
+        # `Metric` row is kept: it fails as a stale key or as "not a bare integer" (F4).
         if key == "Metric" and val == "Count" and not seen_header and not out:
-            seen_header = (
-                True  # only the table's own header row; any other `Metric` row
-            )
-            continue  # is kept and fails as "not a bare integer" (Red Team F4)
+            seen_header = True
+            continue
         norm = key.replace(" ", "_")
         if norm in out:
             # Gemini r2 NIT: a duplicated summary row must not let the last copy win (a stale
