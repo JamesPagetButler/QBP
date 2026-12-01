@@ -37,6 +37,7 @@ Usage: python3 scripts/encode_851_852_lean_link.py [--dry-run]            # the 
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -61,6 +62,8 @@ DERIVED = (
 )  # ℝ-linearity of CDAut 3, closure derived from gammaAut's
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}
 BODY_LINES = ("map_add := gamma_add a b", "map_smul := gamma_smul a b")
+CAPTURE_COMMIT = "43ae30a"  # head the 755 axiom closures were captured at
+PROOF_REL = "proofs/QBP/Foundations/OctonionAutBranching.lean"
 
 NOTES_CLAUSE = (
     "`gammaAut` (def) packages γ as `CDAut 3`; its bijectivity field is `gamma_bijective`, "
@@ -79,7 +82,8 @@ VERIFIER_CLAUSE = (
     "gamma_id_iff, gamma_bijective and the def gammaAut; the witnesses are now the 4 theorems "
     "plus gamma_add and gamma_smul (6). gamma_add / gamma_smul were NOT separately captured: "
     "their axiom closures are DERIVED as subsets of gammaAut's captured closure, because "
-    "gammaAut's body (OctonionAutBranching.lean l.683-689) references both. "
+    "gammaAut's body (OctonionAutBranching.lean l.687-693 at 43ae30a, l.683-689 at master "
+    "574d999; the block is byte-identical at both) references both. "
     "Theory ruling: qbp-oppenheimer."
 )
 
@@ -99,7 +103,36 @@ NOTE = (
 )
 
 
-def _check_closures(ver: dict, axioms: dict, proof_src: str) -> None:
+def gamma_aut_block(src: str) -> str:
+    """The text of `def gammaAut ... ` up to its first blank line (the whole declaration)."""
+    start = src.find("\ndef gammaAut ")
+    if start < 0:
+        raise SystemExit("no `def gammaAut` in the proof file")
+    end = src.find("\n\n", start + 1)
+    return src[start + 1 : end if end >= 0 else len(src)]
+
+
+def _git_pinned_block() -> "str | None":
+    """gammaAut's block at the capture commit, or None if that commit is unavailable."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(ROOT), "show", f"{CAPTURE_COMMIT}:{PROOF_REL}"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    except (subprocess.CalledProcessError, OSError):
+        return None
+    return gamma_aut_block(out)
+
+
+def _check_closures(
+    ver: dict,
+    axioms: dict,
+    proof_src: str,
+    pinned: "str | None",
+    skip_pin: bool = False,
+) -> None:
     """Fail-closed: 4 captured closures == axiom_closure; the 2 derived ones are sound."""
     closure = sorted(ver["axiom_closure"])
     if not set(closure) <= STANDARD:
@@ -108,10 +141,22 @@ def _check_closures(ver: dict, axioms: dict, proof_src: str) -> None:
         row = next((v for v in axioms.values() if v["fq"] == NS + n), None)
         if row is None or sorted(row["axioms"]) != closure:
             raise SystemExit(f"axiom_closure does not match the capture for {n}")
-    # derivation precondition: gammaAut's body really references both derived constants
+    # derivation precondition: INSIDE the `def gammaAut` block (not anywhere in the file) the
+    # body really references both derived constants, and that block is the one the closures
+    # were captured against (Gemini r2: scope + pin to the capture commit)
+    block = gamma_aut_block(proof_src)
     for line in BODY_LINES:
-        if line not in proof_src:
+        if not any(ln.strip() == line for ln in block.splitlines()):
             raise SystemExit(f"gammaAut body no longer contains {line!r}")
+    if skip_pin:
+        return
+    if pinned is None:
+        raise SystemExit(
+            f"capture commit {CAPTURE_COMMIT} unavailable: cannot pin gammaAut's block "
+            "(fetch it, or re-run with --skip-pin and say so on the PR)"
+        )
+    if block != pinned:
+        raise SystemExit(f"gammaAut's block differs from its {CAPTURE_COMMIT} version")
 
 
 def main() -> None:
@@ -119,6 +164,7 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--fragment-only", action="store_true")
     ap.add_argument("--pr", type=int)
+    ap.add_argument("--skip-pin", action="store_true")
     args = ap.parse_args()
 
     if args.fragment_only:
@@ -147,7 +193,9 @@ def main() -> None:
                 f"{ANCHOR}: provenance_kind is not proof (ruling keeps it)"
             )
         ver = a["verification"]
-        _check_closures(ver, axioms, proof_src)
+        _check_closures(
+            ver, axioms, proof_src, _git_pinned_block(), skip_pin=args.skip_pin
+        )
 
         # lean_companion_theorems: drop the def, add the two linearity theorems
         comp = a["lean_companion_theorems"]

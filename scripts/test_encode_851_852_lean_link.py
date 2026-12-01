@@ -29,6 +29,15 @@ def _write(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
+@pytest.fixture(autouse=True)
+def pin_to_current_block(monkeypatch):
+    """CI may not have the capture commit fetched; by default pin to the current block (the
+    pin-specific tests below override this)."""
+    monkeypatch.setattr(
+        enc, "_git_pinned_block", lambda: enc.gamma_aut_block(enc.PROOF.read_text())
+    )
+
+
 @pytest.fixture()
 def pristine(tmp_path, monkeypatch):
     path = tmp_path / "ledger.json"
@@ -240,3 +249,112 @@ def test_fragment_only_needs_pr_and_passes_every_argument(monkeypatch, tmp_path)
     _run("--fragment-only", "--pr", "999", "--dry-run")
     assert captured["dry_run"] is True
     assert "gamma_add" in enc.NOTE and "DERIVED" in enc.NOTE
+
+
+# ---- Gemini r2 (scope + pin the derivation precondition) --------------------------------------
+
+
+def test_pinned_block_must_match_the_capture_commit(pristine, monkeypatch):
+    monkeypatch.setattr(
+        enc, "_git_pinned_block", lambda: "def gammaAut -- something else"
+    )
+    before = pristine.read_bytes()
+    with pytest.raises(SystemExit):
+        _run()
+    assert pristine.read_bytes() == before
+
+
+def test_unavailable_capture_commit_refuses_unless_skip_pin(pristine, monkeypatch):
+    monkeypatch.setattr(enc, "_git_pinned_block", lambda: None)
+    before = pristine.read_bytes()
+    with pytest.raises(SystemExit):
+        _run()
+    assert pristine.read_bytes() == before
+    _run("--skip-pin")  # explicit, auditable override
+    assert pristine.read_bytes() != before
+
+
+def test_body_lines_must_be_inside_the_gammaaut_block(pristine, monkeypatch, tmp_path):
+    """The two lines present ELSEWHERE in the file (a comment) must not satisfy the guard."""
+    src = enc.PROOF.read_text(encoding="utf-8")
+    block = enc.gamma_aut_block(src)
+    moved = block
+    for line in enc.BODY_LINES:
+        moved = moved.replace(line, "-- gone")
+    p = tmp_path / "Proof.lean"
+    p.write_text(
+        src.replace(block, moved) + "\n-- " + " ".join(enc.BODY_LINES) + "\n",
+        encoding="utf-8",
+    )
+    assert all(
+        line in p.read_text() for line in enc.BODY_LINES
+    )  # present in the file...
+    monkeypatch.setattr(enc, "PROOF", p)
+    before = pristine.read_bytes()
+    with pytest.raises(SystemExit):
+        _run()  # ...but not inside the block
+    assert pristine.read_bytes() == before
+
+
+def test_the_real_block_matches_the_capture_commit_when_available():
+    """The shipped claim: the gammaAut block is byte-identical at the capture commit."""
+    import subprocess
+
+    real = subprocess.run(
+        ["git", "-C", str(enc.ROOT), "show", f"{enc.CAPTURE_COMMIT}:{enc.PROOF_REL}"],
+        capture_output=True,
+        text=True,
+    )
+    if real.returncode != 0:
+        pytest.skip("capture commit not fetched in this checkout")
+    assert enc.gamma_aut_block(real.stdout) == enc.gamma_aut_block(
+        enc.PROOF.read_text()
+    )
+
+
+# ---- qbp-architecture F4: the three guards that survived mutation -------------------------------
+
+
+@pytest.mark.parametrize("name", enc.CAPTURED + (enc.DEF,))
+def test_closure_is_checked_for_every_captured_witness_not_just_the_first(
+    pristine, monkeypatch, tmp_path, name
+):
+    bad = copy.deepcopy(json.loads(enc.AXIOMS.read_text()))
+    row = next(v for v in bad.values() if v["fq"] == NS + name)
+    row["axioms"] = ["propext"]
+    p = tmp_path / "axioms.json"
+    p.write_text(json.dumps(bad))
+    monkeypatch.setattr(enc, "AXIOMS", p)
+    before = pristine.read_bytes()
+    with pytest.raises(SystemExit):
+        _run()
+    assert pristine.read_bytes() == before
+
+
+def test_every_theorem_must_end_up_verified(pristine):
+    data = json.loads(pristine.read_text())
+    next(t for t in _anchor(data)["theorems"] if t["name"] == "gamma_mul")[
+        "status"
+    ] = "pending"
+    _write(pristine, data)
+    before = pristine.read_bytes()
+    with pytest.raises(SystemExit):
+        _run()
+    assert pristine.read_bytes() == before
+
+
+@pytest.mark.parametrize("bad", ["extra", "duplicate", "missing"])
+def test_companions_must_be_exactly_the_five(pristine, bad):
+    data = json.loads(pristine.read_text())
+    a = _anchor(data)
+    if bad == "extra":
+        a["lean_companion_theorems"].append(NS + "gamma_conj_gamma")
+    elif bad == "duplicate":
+        a["lean_companion_theorems"].append(a["lean_companion_theorems"][0])
+    else:
+        a["lean_companion_theorems"].remove(NS + "gamma_id_iff")
+    _write(pristine, data)
+    before = pristine.read_bytes()
+    with pytest.raises(SystemExit):
+        _run()
+    assert pristine.read_bytes() == before
