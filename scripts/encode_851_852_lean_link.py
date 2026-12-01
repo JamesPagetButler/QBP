@@ -7,16 +7,26 @@ Confined-writer edit of the CTH ledger
  * #851 — `INSIGHT-octonion-quaternion-branching` cited `gammaAut` (a `def`, the `CDAut 3`
    packaging of γ) as a verified theorem under `provenance_kind: proof`; `cth lean-link`
    gives no proof credit to a def (provenance-kind mismatch). Ruling (qbp-oppenheimer,
-   issuecomment-7317348758 + live-test seq 6489): KEEP `provenance_kind: proof`; drop
-   `gammaAut` from `lean_companion_theorems`, from `theorems[]` and from
-   `verification.witnesses`; add one `notes` clause. `name` / `description` unchanged.
-   `verification.axiom_closure` is left as is: it must equal the closure of every remaining
-   witness in `analysis/755-gamma-axioms.json` (checked below, fail-closed).
+   issuecomment-7317348758 + live-test seq 6489 + §I4 issuecomment-7324250772): KEEP
+   `provenance_kind: proof`; drop `gammaAut` from `lean_companion_theorems`, from `theorems[]`
+   and from `verification.witnesses`; BUT `gammaAut`'s body (OctonionAutBranching.lean l.683-689)
+   also carries the ℝ-linearity `CDAut 3` needs (`gamma_add`, `gamma_smul`), which no kept
+   witness covered, so those two ARE added as witnesses (the anchor's claim is "γ(a,b) ∈ Aut(𝕆)",
+   not just "multiplicative and bijective"). `name` is re-worded to match (a `def` is not
+   "kernel-proven"); `description` unchanged; one `notes` clause; one verifier clause.
 
- * #852 — NOT applied here (held): the record `cth lean-link`
-   proposes for `PROOF-hessian` pairs toolchain v4.36.0 (from `proofs/lean-toolchain`) with the
-   v4.30-era library shas of the stale `proofs/lake-manifest.json`; surfaced to the theory owner
-   and cth before any write.
+   Axiom closures: the 4 originals are CAPTURED in `analysis/755-gamma-axioms.json`
+   (toolchain v4.30.0, head 43ae30a). `gamma_add` / `gamma_smul` are NOT separately captured;
+   their closure is DERIVED, stated as derived: each is referenced by `gammaAut`'s body, a
+   constant's axiom closure contains the closure of every constant it references, so each
+   closure is a subset of `gammaAut`'s captured closure, which is language-clean and equals the
+   anchor's `axiom_closure`. The derivation preconditions are checked below, fail-closed
+   (the body lines exist in the proof file; gammaAut's captured closure equals axiom_closure
+   and is within the standard three). A direct capture is a possible follow-up.
+
+ * #852 — NOT applied here (held): `PROOF-hessian` has no verification record to keep and
+   the proposed one would attest a combination that never ran (qbp-oppenheimer seq 6511,
+   cth-implementor seq 6508, confluent-trust#149).
 
 version/changelog/last_updated are frozen (QBP#817): the change is recorded as ONE fragment under
 archive/cth-inventory/changes.d/, written in a second step once the PR number is known.
@@ -37,25 +47,71 @@ from ledger_fragment import write_fragment  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json"
 AXIOMS = ROOT / "analysis/755-gamma-axioms.json"
+PROOF = ROOT / "proofs/QBP/Foundations/OctonionAutBranching.lean"
 FRAGMENT_ISSUE = 851
 FRAGMENT_SLUG = "gammaaut-def-not-a-witness"
 
 ANCHOR = "INSIGHT-octonion-quaternion-branching"
 NS = "QBP.Foundations.OctonionAutBranching."
 DEF = "gammaAut"
-NOTES_CLAUSE = "`gammaAut` (def) packages γ as `CDAut 3`; its bijectivity field is `gamma_bijective`."
+CAPTURED = ("gamma_mul", "gamma_fixes_hosted", "gamma_id_iff", "gamma_bijective")
+DERIVED = (
+    "gamma_add",
+    "gamma_smul",
+)  # ℝ-linearity of CDAut 3, closure derived from gammaAut's
+STANDARD = {"propext", "Classical.choice", "Quot.sound"}
+BODY_LINES = ("map_add := gamma_add a b", "map_smul := gamma_smul a b")
 
+NOTES_CLAUSE = (
+    "`gammaAut` (def) packages γ as `CDAut 3`; its bijectivity field is `gamma_bijective`, "
+    "its ℝ-linearity fields are `gamma_add` / `gamma_smul`."
+)
+NAME_OLD = (
+    "(OctonionAutBranching: gamma_mul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective, "
+    "gammaAut)"
+)
+NAME_NEW = (
+    "(OctonionAutBranching: gamma_mul, gamma_add, gamma_smul, gamma_fixes_hosted, "
+    "gamma_id_iff, gamma_bijective; packaged as the def `gammaAut : CDAut 3`)"
+)
+VERIFIER_CLAUSE = (
+    " QBP#851 update: the 5 constants captured at 43ae30a were gamma_mul, gamma_fixes_hosted, "
+    "gamma_id_iff, gamma_bijective and the def gammaAut; the witnesses are now the 4 theorems "
+    "plus gamma_add and gamma_smul (6). gamma_add / gamma_smul were NOT separately captured: "
+    "their axiom closures are DERIVED as subsets of gammaAut's captured closure, because "
+    "gammaAut's body (OctonionAutBranching.lean l.683-689) references both. "
+    "Theory ruling: qbp-oppenheimer."
+)
 
 NOTE = (
     "QBP#851: INSIGHT-octonion-quaternion-branching no longer cites `gammaAut` (a def, the "
     "CDAut 3 packaging of γ) as a verified theorem — dropped from lean_companion_theorems, "
-    "theorems[] and verification.witnesses; provenance_kind stays `proof` (the claim is carried "
-    "by gamma_mul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective); one notes clause added; "
-    "name/description and axiom_closure unchanged (the closure of the four remaining witnesses "
-    "matches analysis/755-gamma-axioms.json). Theory ruling: qbp-oppenheimer "
-    "(issuecomment-7317348758, live-test seq 6489). Found by the inter#325 slot-8 "
-    "`cth lean-link` before-state baseline. Encoding: qbp-implementor writer lane."
+    "theorems[] and verification.witnesses; provenance_kind stays `proof`. The ℝ-linearity that "
+    "CDAut 3 membership needs, which only gammaAut's body carried, is now carried explicitly: "
+    "gamma_add and gamma_smul are added to lean_companion_theorems, theorems[] and "
+    "verification.witnesses (6 witnesses: gamma_mul, gamma_add, gamma_smul, gamma_fixes_hosted, "
+    "gamma_id_iff, gamma_bijective). Their axiom closure is DERIVED (subset of gammaAut's "
+    "captured closure; not separately captured) and stated as such in the verifier text; "
+    "axiom_closure unchanged. `name` re-worded so the def is no longer listed as kernel-proven; "
+    "one notes clause added; description unchanged. Theory ruling: qbp-oppenheimer "
+    "(issuecomment-7317348758, live-test seq 6489, §I4 issuecomment-7324250772). Found by the "
+    "inter#325 slot-8 `cth lean-link` before-state baseline. Encoding: qbp-implementor writer lane."
 )
+
+
+def _check_closures(ver: dict, axioms: dict, proof_src: str) -> None:
+    """Fail-closed: 4 captured closures == axiom_closure; the 2 derived ones are sound."""
+    closure = sorted(ver["axiom_closure"])
+    if not set(closure) <= STANDARD:
+        raise SystemExit(f"axiom_closure not language-clean: {closure}")
+    for n in CAPTURED + (DEF,):
+        row = next((v for v in axioms.values() if v["fq"] == NS + n), None)
+        if row is None or sorted(row["axioms"]) != closure:
+            raise SystemExit(f"axiom_closure does not match the capture for {n}")
+    # derivation precondition: gammaAut's body really references both derived constants
+    for line in BODY_LINES:
+        if line not in proof_src:
+            raise SystemExit(f"gammaAut body no longer contains {line!r}")
 
 
 def main() -> None:
@@ -81,6 +137,8 @@ def main() -> None:
         return
 
     axioms = json.loads(AXIOMS.read_text())
+    proof_src = PROOF.read_text(encoding="utf-8")
+    want = {NS + n for n in CAPTURED + DERIVED}
 
     with ledger_edit(LEDGER, dry_run=args.dry_run) as ed:
         a = ed.record("anchors", ANCHOR)
@@ -88,56 +146,62 @@ def main() -> None:
             raise SystemExit(
                 f"{ANCHOR}: provenance_kind is not proof (ruling keeps it)"
             )
+        ver = a["verification"]
+        _check_closures(ver, axioms, proof_src)
 
-        # lean_companion_theorems
+        # lean_companion_theorems: drop the def, add the two linearity theorems
         comp = a["lean_companion_theorems"]
         if NS + DEF not in comp:
             raise SystemExit(
                 "gammaAut not in lean_companion_theorems (already applied?)"
             )
-        a["lean_companion_theorems"] = [c for c in comp if c != NS + DEF]
+        if any(NS + n in comp for n in DERIVED):
+            raise SystemExit("gamma_add/gamma_smul already in lean_companion_theorems")
+        a["lean_companion_theorems"] = [c for c in comp if c != NS + DEF] + [
+            NS + n for n in DERIVED
+        ]
 
         # theorems[]
         thms = a["theorems"]
         if DEF not in [t["name"] for t in thms]:
             raise SystemExit("gammaAut not in theorems[] (already applied?)")
-        a["theorems"] = [t for t in thms if t["name"] != DEF]
+        if any(t["name"] in DERIVED for t in thms):
+            raise SystemExit("gamma_add/gamma_smul already in theorems[]")
+        a["theorems"] = [t for t in thms if t["name"] != DEF] + [
+            {"name": n, "status": "verified"} for n in DERIVED
+        ]
 
         # verification.witnesses
-        ver = a["verification"]
         wit = ver["witnesses"]
         if NS + DEF not in wit:
             raise SystemExit(
                 "gammaAut not in verification.witnesses (already applied?)"
             )
-        ver["witnesses"] = [w for w in wit if w != NS + DEF]
+        if any(NS + n in wit for n in DERIVED):
+            raise SystemExit("gamma_add/gamma_smul already in verification.witnesses")
+        ver["witnesses"] = [w for w in wit if w != NS + DEF] + [NS + n for n in DERIVED]
 
-        # the remaining witnesses must still be exactly the four theorems, and their closure
-        # (from the committed #755 capture) must equal the recorded axiom_closure.
-        want = {
-            NS + n
-            for n in (
-                "gamma_mul",
-                "gamma_fixes_hosted",
-                "gamma_id_iff",
-                "gamma_bijective",
-            )
-        }
+        # post-conditions: exactly the six, no duplicates, all three lists agree
         if len(ver["witnesses"]) != len(want) or set(ver["witnesses"]) != want:
-            raise SystemExit(f"unexpected remaining witnesses: {ver['witnesses']}")
-        for w in ver["witnesses"]:
-            row = next((v for v in axioms.values() if v["fq"] == w), None)
-            if row is None or sorted(row["axioms"]) != sorted(ver["axiom_closure"]):
-                raise SystemExit(f"axiom_closure does not match the capture for {w}")
+            raise SystemExit(f"unexpected witnesses: {ver['witnesses']}")
         if sorted(t["name"] for t in a["theorems"]) != sorted(
             w.removeprefix(NS) for w in want
         ) or any(t["status"] != "verified" for t in a["theorems"]):
             raise SystemExit(f"unexpected theorems[] after the edit: {a['theorems']}")
-        # companion list and witnesses agree on the theorems (lean_theorem + 3 companions)
-        if {a["lean_theorem"], *a["lean_companion_theorems"]} != want:
-            raise SystemExit(
-                "lean_theorem + lean_companion_theorems != remaining witnesses"
-            )
+        if {a["lean_theorem"], *a["lean_companion_theorems"]} != want or (
+            len(a["lean_companion_theorems"]) != len(want) - 1
+        ):
+            raise SystemExit("lean_theorem + lean_companion_theorems != witnesses")
+
+        # name: the def is no longer listed as kernel-proven
+        if a["name"].count(NAME_OLD) != 1:
+            raise SystemExit("anchor name does not contain the expected old wording")
+        a["name"] = a["name"].replace(NAME_OLD, NAME_NEW)
+
+        # verifier: one clause, appended once
+        if VERIFIER_CLAUSE in ver["verifier"]:
+            raise SystemExit("verifier clause already present")
+        ver["verifier"] = ver["verifier"].rstrip() + VERIFIER_CLAUSE
 
         # notes: one clause, appended once
         cur = a.get("notes", "")
