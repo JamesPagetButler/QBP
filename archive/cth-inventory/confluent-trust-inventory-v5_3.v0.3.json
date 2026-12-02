@@ -710,7 +710,7 @@
         "free_parameters": [
           "INST-f0"
         ],
-        "convention": null,
+        "convention": "MS-bar scheme at M_Z (quoted from predicted_unit)",
         "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
         "ruled_by": null
       }
@@ -751,7 +751,7 @@
         "free_parameters": [
           "INST-f0"
         ],
-        "convention": null,
+        "convention": "MS-bar scheme at M_Z (quoted from predicted_unit)",
         "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
         "ruled_by": null
       }

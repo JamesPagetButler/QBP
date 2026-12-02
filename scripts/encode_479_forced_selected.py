@@ -102,15 +102,34 @@ BASIS_KIND_MAP = {"algebra-identity (mapping unruled)": "unruled"}
 # issuecomment-7354766738, item 4): `convention` holds only a Q9 model- or
 # scheme-dependence caveat, never a copy of `measured_source` (a stored copy
 # drifts). Filled only where the record's OWN text states the dependence; the
-# value is the verbatim quote, and the encoder refuses if the quote has left that
-# field (the lister's OVERRIDES pattern). {anchor id: (field, verbatim quote)}.
+# encoder refuses if the quote has left that field (the lister's OVERRIDES
+# pattern). {anchor id: (field, verbatim quote, convention)}; convention None =
+# the quote itself.
 CONVENTION_CAVEATS = {
-    "EXT-omega-dm": ("name", "Planck CMB 6-parameter fit assuming ΛCDM"),
-    "OBS-alpha-invsqrt3": ("measured_source", "Bistritzer-MacDonald continuum model"),
+    "EXT-omega-dm": ("name", "Planck CMB 6-parameter fit assuming ΛCDM", None),
+    "OBS-alpha-invsqrt3": (
+        "measured_source",
+        "Bistritzer-MacDonald continuum model",
+        None,
+    ),
     "OBS-cmb-potential-depth": (
         "notes",
         "Modified gravity changes the Boltzmann equation predictions, so the '5×' "
         "number could shift",
+        None,
+    ),
+    # qbp-oppenheimer ruling on PR #863 (doubtful rows): a renormalisation scheme
+    # is a Q9 "scheme" caveat whatever field states it. MEAS-alpha stays null:
+    # its predicted_unit names no scheme.
+    "MEAS-sin2tw": (
+        "predicted_unit",
+        "sin^2(theta_W) MS-bar at M_Z",
+        "MS-bar scheme at M_Z (quoted from predicted_unit)",
+    ),
+    "MEAS-alphas": (
+        "predicted_unit",
+        "alpha_s MS-bar at M_Z",
+        "MS-bar scheme at M_Z (quoted from predicted_unit)",
     ),
 }
 
@@ -179,6 +198,12 @@ def schema_carries_ac3(schema: dict) -> bool:
     return False
 
 
+def convention_of(aid: str):
+    """The `convention` a CONVENTION_CAVEATS entry writes: its caveat, or the quote."""
+    _field, quote, caveat = CONVENTION_CAVEATS[aid]
+    return quote if caveat is None else caveat
+
+
 def alignment_for(row: dict, anchor: dict) -> dict:
     basis_kind = BASIS_KIND_MAP.get(row["basis"], row["basis"])
     if basis_kind not in BASIS_KINDS:
@@ -193,10 +218,10 @@ def alignment_for(row: dict, anchor: dict) -> dict:
         params = list(from_text)
     convention = None
     if row["id"] in CONVENTION_CAVEATS:
-        field, quote = CONVENTION_CAVEATS[row["id"]]
+        field, quote, _caveat = CONVENTION_CAVEATS[row["id"]]
         if quote not in str(anchor.get(field) or ""):
             raise RefuseError(f"{row['id']}: convention caveat quote left `{field}`")
-        convention = quote
+        convention = convention_of(row["id"])
     return {
         "tag": row["tag"],
         "basis_kind": basis_kind,

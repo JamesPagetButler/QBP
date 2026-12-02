@@ -105,7 +105,7 @@ def test_written_objects_are_exactly_the_section_6_shape(env):
         assert al["basis_kind"] in m.BASIS_KINDS
         assert al["ruled_by"] is None
         cav = m.CONVENTION_CAVEATS.get(a["id"])
-        assert al["convention"] == (cav[1] if cav else None)
+        assert al["convention"] == (m.convention_of(a["id"]) if cav else None)
         if al["tag"] == "SELECTED":
             assert al["free_parameters"]
         assert al["basis"].startswith(want[a["id"]][1] + ": ")
@@ -330,7 +330,7 @@ def test_convention_is_only_the_quoted_caveats(env):
         for a in doc["anchors"]
         if a.get("alignment", {}).get("convention") is not None
     }
-    assert got == {i: q for i, (_f, q) in m.CONVENTION_CAVEATS.items()}
+    assert got == {i: m.convention_of(i) for i in m.CONVENTION_CAVEATS}
 
 
 def test_fit_zeta_names_its_two_imposed_targets(env):
@@ -355,7 +355,7 @@ def _edit_ledger(env, aid, field, fn):
 
 @pytest.mark.parametrize("aid", sorted(m.CONVENTION_CAVEATS))
 def test_caveat_drift_refuses_when_the_quote_is_gone(env, aid):
-    field, quote = m.CONVENTION_CAVEATS[aid]
+    field, quote, _c = m.CONVENTION_CAVEATS[aid]
     _edit_ledger(env, aid, field, lambda s: s.replace(quote, "rewritten"))
     before = env["ledger"].read_bytes()
     with pytest.raises(SystemExit, match="convention caveat quote"):
