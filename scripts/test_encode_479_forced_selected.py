@@ -104,7 +104,10 @@ def test_written_objects_are_exactly_the_section_6_shape(env):
         assert al["tag"] == want[a["id"]][0]
         assert al["basis_kind"] in m.BASIS_KINDS
         assert al["ruled_by"] is None
-        assert al["convention"] == a.get("measured_source")
+        cav = m.CONVENTION_CAVEATS.get(a["id"])
+        assert al["convention"] == (cav[1] if cav else None)
+        if al["tag"] == "SELECTED":
+            assert al["free_parameters"]
         assert al["basis"].startswith(want[a["id"]][1] + ": ")
         if al["tag"] == "FORCED":
             assert al["free_parameters"] == []
@@ -252,7 +255,7 @@ def test_ruling_r5_addition_is_tagged_undecided_unruled(env):
         "unruled",
         [],
     )
-    assert al["convention"] == a["measured_source"]
+    assert al["convention"] is None
     assert al["basis"].startswith("default: ")
     assert len([x for x in after["anchors"] if "alignment" in x]) == 98
 
@@ -267,5 +270,105 @@ def test_an_addition_whose_lister_reading_changed_refuses(env):
     )
     before = env["ledger"].read_bytes()
     with pytest.raises(SystemExit, match="the ruling says"):
+        m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == before
+
+
+# --- fix round 2: Gemini t3 r1 + cth-implementor schema-axis ruling -------------
+
+
+def _validator(env):
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads(env["schema"].read_text(encoding="utf-8"))
+    return jsonschema.Draft202012Validator(schema)
+
+
+def _encoded(env):
+    m.main(_argv(env, "--pr", "900"))
+    return json.loads(env["ledger"].read_text(encoding="utf-8"))
+
+
+def _first(doc, tag):
+    return next(a for a in doc["anchors"] if a.get("alignment", {}).get("tag") == tag)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "selected_empty_free_params",
+        "forced_fitted_input",
+        "undecided_fitted_input",
+        "missing_basis",
+        "missing_free_parameters",
+        "duplicate_free_param",
+    ],
+)
+def test_schema_rejects_each_invalid_alignment(env, case):
+    doc = _encoded(env)
+    v = _validator(env)
+    assert list(v.iter_errors(doc)) == []
+    if case == "selected_empty_free_params":
+        _first(doc, "SELECTED")["alignment"]["free_parameters"] = []
+    elif case == "forced_fitted_input":
+        _first(doc, "FORCED")["alignment"]["basis_kind"] = "fitted-input"
+    elif case == "undecided_fitted_input":
+        _first(doc, "UNDECIDED")["alignment"]["basis_kind"] = "fitted-input"
+    elif case == "missing_basis":
+        del _first(doc, "UNDECIDED")["alignment"]["basis"]
+    elif case == "missing_free_parameters":
+        del _first(doc, "UNDECIDED")["alignment"]["free_parameters"]
+    elif case == "duplicate_free_param":
+        al = _first(doc, "SELECTED")["alignment"]
+        al["free_parameters"] = al["free_parameters"] + al["free_parameters"][:1]
+    assert list(v.iter_errors(doc))
+
+
+def test_convention_is_only_the_quoted_caveats(env):
+    doc = _encoded(env)
+    got = {
+        a["id"]: a["alignment"]["convention"]
+        for a in doc["anchors"]
+        if a.get("alignment", {}).get("convention") is not None
+    }
+    assert got == {i: q for i, (_f, q) in m.CONVENTION_CAVEATS.items()}
+
+
+def test_fit_zeta_names_its_two_imposed_targets(env):
+    doc = _encoded(env)
+    a = next(x for x in doc["anchors"] if x["id"] == "FIT-zeta-modulated-profile")
+    assert a["alignment"]["tag"] == "SELECTED"
+    assert a["alignment"]["free_parameters"] == [
+        "imposed target f2/f0=3",
+        "imposed target f4=0",
+    ]
+
+
+def _edit_ledger(env, aid, field, fn):
+    doc = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    for a in doc["anchors"]:
+        if a["id"] == aid:
+            a[field] = fn(a[field])
+    env["ledger"].write_text(
+        json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+@pytest.mark.parametrize("aid", sorted(m.CONVENTION_CAVEATS))
+def test_caveat_drift_refuses_when_the_quote_is_gone(env, aid):
+    field, quote = m.CONVENTION_CAVEATS[aid]
+    _edit_ledger(env, aid, field, lambda s: s.replace(quote, "rewritten"))
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="convention caveat quote"):
+        m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == before
+
+
+def test_imposed_target_drift_refuses_when_the_quote_is_gone(env):
+    field, quote, _p = m.OWN_PARAMS_FROM_TEXT["FIT-zeta-modulated-profile"]
+    _edit_ledger(
+        env, "FIT-zeta-modulated-profile", field, lambda s: s.replace(quote, "x")
+    )
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="imposed-target quote"):
         m.main(_argv(env, "--pr", "900"))
     assert env["ledger"].read_bytes() == before

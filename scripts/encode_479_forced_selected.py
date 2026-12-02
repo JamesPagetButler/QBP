@@ -11,8 +11,12 @@ What it writes, on each target anchor, is exactly the §6 object:
     "alignment": {
       "tag":             own tag (Q4: the record's OWN basis; never an inherited tag)
       "basis_kind":      required companion of tag (Q9)
-      "free_parameters": the record's OWN free parameters; [] when FORCED
-      "convention":      the record's `measured_source`, verbatim; null when it has none
+      "free_parameters": the record's OWN free parameters; [] when FORCED. Where
+                         the lister reads none for a SELECTED record, the imposed
+                         targets the record itself names (OWN_PARAMS_FROM_TEXT)
+      "convention":      the Q9 model/scheme caveat only, a verbatim quote of the
+                         record (CONVENTION_CAVEATS); null otherwise. The citation
+                         is NOT copied: it stays single-sourced in measured_source
       "basis":           "<rule>: <reason>", the rule and record field the tag rests on
       "ruled_by":        null (no UNDECIDED row has been ruled off UNDECIDED)
     }
@@ -94,6 +98,35 @@ BASIS_KINDS = (
 # R3 (PR #863 issuecomment-7354433395): see the module docstring.
 BASIS_KIND_MAP = {"algebra-identity (mapping unruled)": "unruled"}
 
+# Gemini t3 r1 F3/F6 + cth-implementor schema-axis ruling (PR #863
+# issuecomment-7354766738, item 4): `convention` holds only a Q9 model- or
+# scheme-dependence caveat, never a copy of `measured_source` (a stored copy
+# drifts). Filled only where the record's OWN text states the dependence; the
+# value is the verbatim quote, and the encoder refuses if the quote has left that
+# field (the lister's OVERRIDES pattern). {anchor id: (field, verbatim quote)}.
+CONVENTION_CAVEATS = {
+    "EXT-omega-dm": ("name", "Planck CMB 6-parameter fit assuming ΛCDM"),
+    "OBS-alpha-invsqrt3": ("measured_source", "Bistritzer-MacDonald continuum model"),
+    "OBS-cmb-potential-depth": (
+        "notes",
+        "Modified gravity changes the Boltzmann equation predictions, so the '5×' "
+        "number could shift",
+    ),
+}
+
+# Gemini t3 r1 F1 + cth-implementor item 1 (same comment): SELECTED needs at
+# least one entry in free_parameters. R-FIT reads no parameter name, so for this
+# record the entries are the imposed targets its own text names; the quote must
+# still be in that field, and the lister must still read no own params.
+# {anchor id: (field, verbatim quote, [free_parameters])}.
+OWN_PARAMS_FROM_TEXT = {
+    "FIT-zeta-modulated-profile": (
+        "description",
+        "Imposing f2/f0=3 and f4=0 uniquely isolates A=-7, B=-5/2",
+        ["imposed target f2/f0=3", "imposed target f4=0"],
+    ),
+}
+
 # Numeric anchors outside Appendix A, tagged on a recorded ruling. Each entry pins
 # the lister's (own tag, basis, rule) at ruling time; any other reading refuses.
 ADDITIONS = {
@@ -151,11 +184,24 @@ def alignment_for(row: dict, anchor: dict) -> dict:
     if basis_kind not in BASIS_KINDS:
         raise RefuseError(f"{row['id']}: basis {row['basis']!r} is not a §6 basis_kind")
     params = [] if row["tag"] == "FORCED" else list(row["free_params_own"])
+    if row["id"] in OWN_PARAMS_FROM_TEXT:
+        field, quote, from_text = OWN_PARAMS_FROM_TEXT[row["id"]]
+        if quote not in str(anchor.get(field) or ""):
+            raise RefuseError(f"{row['id']}: imposed-target quote left `{field}`")
+        if params:
+            raise RefuseError(f"{row['id']}: lister now reads own params {params}")
+        params = list(from_text)
+    convention = None
+    if row["id"] in CONVENTION_CAVEATS:
+        field, quote = CONVENTION_CAVEATS[row["id"]]
+        if quote not in str(anchor.get(field) or ""):
+            raise RefuseError(f"{row['id']}: convention caveat quote left `{field}`")
+        convention = quote
     return {
         "tag": row["tag"],
         "basis_kind": basis_kind,
         "free_parameters": params,
-        "convention": anchor.get("measured_source"),
+        "convention": convention,
         "basis": f"{row['rule']}: {row['reason']}",
         "ruled_by": None,
     }
@@ -206,6 +252,9 @@ def plan(ledger: dict, proposal_text: str, schema: dict) -> dict:
         if got != want:
             raise RefuseError(f"{aid}: lister gives {got}, the ruling says {want}")
         out[aid] = alignment_for(row, by_id[aid])
+    unused = sorted((set(CONVENTION_CAVEATS) | set(OWN_PARAMS_FROM_TEXT)) - set(out))
+    if unused:
+        raise RefuseError(f"table entries for ids that are not targets: {unused}")
     counts = dict(Counter(a["tag"] for a in out.values()))
     if counts != EXPECTED_COUNTS:
         raise RefuseError(f"own-tag counts {counts} != expected {EXPECTED_COUNTS}")
