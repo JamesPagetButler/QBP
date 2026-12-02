@@ -28,14 +28,16 @@ records. This script checks that the sentence is there and refuses otherwise.
 Where the values come from, and the three-way check. Every value is computed by
 `list_numeric_anchors.classify_all` on the CURRENT ledger, and must agree with the
 proposal's Appendix A row (own tag, basis, rule) for that anchor. Any disagreement
-refuses with nothing written. The targets are Appendix A's anchors minus HELD: the
-anchors whose record or tag inputs changed since ledger 6.19.0 (drift check, PR
-body). Those are listed for qbp-oppenheimer's ruling, not tagged here.
+refuses with nothing written. The targets are Appendix A's anchors minus HELD (the
+anchors whose record or tag inputs changed since ledger 6.19.0; none today), plus
+ADDITIONS: numeric anchors that are not in Appendix A, each tagged only on a
+recorded ruling and only if the lister still gives exactly the ruled classification.
 
-One string mapping, flagged in the PR: the lister's R-THM basis is
-"algebra-identity (mapping unruled)". §6's enum has `algebra-identity`, and §2 of the
-proposal lists the basis values with `algebra-identity` as the R-THM one. The
-"(mapping unruled)" part is already said by tag UNDECIDED and by the basis string.
+One string mapping (ruling R3, qbp-oppenheimer, PR #863 issuecomment-7354433395):
+the lister's R-THM basis "algebra-identity (mapping unruled)" is written as
+`basis_kind: unruled`. Nobody has ruled that the identity grounds the physical
+mapping, so `algebra-identity` would record a ruling nobody made. The lister's
+full text stays in the `basis` string.
 
 Ledger bookkeeping (QBP#817): `version`/`changelog`/`last_updated` are frozen, so a
 run that changes the ledger writes exactly one fragment under
@@ -89,7 +91,20 @@ BASIS_KINDS = (
     "candidate-scan",
     "unruled",
 )
-BASIS_KIND_MAP = {"algebra-identity (mapping unruled)": "algebra-identity"}
+# R3 (PR #863 issuecomment-7354433395): see the module docstring.
+BASIS_KIND_MAP = {"algebra-identity (mapping unruled)": "unruled"}
+
+# Numeric anchors outside Appendix A, tagged on a recorded ruling. Each entry pins
+# the lister's (own tag, basis, rule) at ruling time; any other reading refuses.
+ADDITIONS = {
+    # R5 (qbp-oppenheimer, PR #863 issuecomment-7354433395): PR #821 (issue #791
+    # AC3) gave this anchor a numeric `evidence_ref[]`, so it meets the §1
+    # inclusion rule after Appendix A was generated (ledger 6.19.0). In scope.
+    # Its own fields show no fit, scan or calibration: own UNDECIDED / unruled
+    # (the lister's default). Its effective SELECTED (z_t, via
+    # PRED-lambda-as-cross-term) is derived, never stored.
+    "PRED-w-not-minus-1": ("UNDECIDED", "unruled", "default"),
+}
 
 # Drift check (ledger 6.19.0 -> this branch's base): anchors whose record or tag
 # inputs changed since Appendix A was generated. Not tagged; listed for ruling.
@@ -99,7 +114,7 @@ HELD: dict = (
 
 # Expected own-tag counts over the targets, from the drift check. A run that
 # would write any other split refuses.
-EXPECTED_COUNTS = {"FORCED": 22, "SELECTED": 15, "UNDECIDED": 60}
+EXPECTED_COUNTS = {"FORCED": 22, "SELECTED": 15, "UNDECIDED": 61}
 
 
 class RefuseError(SystemExit):
@@ -181,6 +196,16 @@ def plan(ledger: dict, proposal_text: str, schema: dict) -> dict:
         if got != want:
             raise RefuseError(f"{aid}: lister gives {got}, Appendix A says {want}")
         out[aid] = alignment_for(row, by_id[aid])
+    for aid, want in ADDITIONS.items():
+        if aid in app:
+            raise RefuseError(f"{aid}: an ADDITION must not be an Appendix A row")
+        row = rows.get(aid)
+        if row is None:
+            raise RefuseError(f"{aid}: ADDITION is not a numeric anchor now")
+        got = (row["tag"], row["basis"], row["rule"])
+        if got != want:
+            raise RefuseError(f"{aid}: lister gives {got}, the ruling says {want}")
+        out[aid] = alignment_for(row, by_id[aid])
     counts = dict(Counter(a["tag"] for a in out.values()))
     if counts != EXPECTED_COUNTS:
         raise RefuseError(f"own-tag counts {counts} != expected {EXPECTED_COUNTS}")
@@ -226,13 +251,15 @@ def main(argv=None) -> int:
     note = (
         f"QBP#479 AC1: `alignment` (schema 0.3.9, $defs/Alignment; shape ruled by "
         f"cth-implementor on PR #769, issuecomment-6390858103 Q1-Q9) written on "
-        f"{len(targets)} numeric anchors from the merged proposal's Appendix A "
-        f"(PR #769, c06d7c5): own tags FORCED {counts['FORCED']} / SELECTED "
-        f"{counts['SELECTED']} / UNDECIDED {counts['UNDECIDED']}. Own basis only (Q4); "
-        f"the effective tag and the free-choice count are derived by "
-        f"scripts/list_numeric_anchors.py, never stored (Q6). AC3: the G₂-trivial "
-        f"sentence is in the SELECTED enum description (Q5), not in the records. "
-        f"Held for ruling (changed since ledger 6.19.0): "
+        f"{len(targets)} numeric anchors: the merged proposal's Appendix A "
+        f"(PR #769, c06d7c5) plus {', '.join(sorted(ADDITIONS)) or 'none'} "
+        f"(ruling R5, PR #863 issuecomment-7354433395): own tags FORCED "
+        f"{counts['FORCED']} / SELECTED {counts['SELECTED']} / UNDECIDED "
+        f"{counts['UNDECIDED']}. Own basis only (Q4); the R-THM row is "
+        f"basis_kind unruled (ruling R3). The effective tag and the free-choice "
+        f"count are derived by scripts/list_numeric_anchors.py, never stored (Q6). "
+        f"AC3: the G₂-trivial sentence is in the SELECTED enum description (Q5), "
+        f"not in the records. Held for ruling (changed since ledger 6.19.0): "
         f"{', '.join(sorted(HELD)) or 'none'}."
     )
     if not args.dry_run:

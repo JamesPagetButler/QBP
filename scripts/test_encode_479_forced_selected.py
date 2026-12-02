@@ -57,7 +57,7 @@ def _argv(env, *extra):
 
 def _targets():
     app = m.parse_appendix_a(m.PROPOSAL.read_text(encoding="utf-8"))
-    return sorted(set(app) - set(m.HELD))
+    return sorted((set(app) - set(m.HELD)) | set(m.ADDITIONS))
 
 
 def test_tags_every_target_touches_nothing_else_and_writes_one_fragment(env):
@@ -94,16 +94,18 @@ def test_written_objects_are_exactly_the_section_6_shape(env):
     m.main(_argv(env, "--pr", "900"))
     after = json.loads(env["ledger"].read_text(encoding="utf-8"))
     app = m.parse_appendix_a(m.PROPOSAL.read_text(encoding="utf-8"))
+    want = {i: (r["own"], r["rule"]) for i, r in app.items()}
+    want.update({i: (t, rule) for i, (t, _b, rule) in m.ADDITIONS.items()})
     keys = ["tag", "basis_kind", "free_parameters", "convention", "basis", "ruled_by"]
     tagged = [a for a in after["anchors"] if "alignment" in a]
     for a in tagged:
         al = a["alignment"]
         assert list(al) == keys
-        assert al["tag"] == app[a["id"]]["own"]
+        assert al["tag"] == want[a["id"]][0]
         assert al["basis_kind"] in m.BASIS_KINDS
         assert al["ruled_by"] is None
         assert al["convention"] == a.get("measured_source")
-        assert al["basis"].startswith(app[a["id"]]["rule"] + ": ")
+        assert al["basis"].startswith(want[a["id"]][1] + ": ")
         if al["tag"] == "FORCED":
             assert al["free_parameters"] == []
         # AC3 lives in the schema (Q5): never repeated in a record
@@ -188,7 +190,7 @@ def test_refuses_when_the_proposal_text_changed(env):
 def test_refuses_when_the_lister_disagrees_with_appendix_a(env):
     doc = json.loads(env["ledger"].read_text(encoding="utf-8"))
     app = m.parse_appendix_a(m.PROPOSAL.read_text(encoding="utf-8"))
-    target = next(i for i in _targets() if app[i]["own"] == "FORCED")
+    target = next(i for i in _targets() if app.get(i, {}).get("own") == "FORCED")
     for a in doc["anchors"]:
         if a["id"] == target:
             a["independent"] = False  # R-FIT would now fire: SELECTED
@@ -224,3 +226,46 @@ def test_committed_ledger_is_exactly_the_encoder_output(env):
         pytest.skip("encoding not yet committed")
     m.main(_argv(env, "--pr", "900"))
     assert env["ledger"].read_text(encoding="utf-8") == committed
+
+
+def test_ruling_r3_r_thm_row_is_unruled_with_the_lister_text_kept(env):
+    m.main(_argv(env, "--pr", "900"))
+    after = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    al = next(
+        a["alignment"]
+        for a in after["anchors"]
+        if a["id"] == "PRED-ckm-cp-phase-arctan-sqrt7"
+    )
+    assert al["tag"] == "UNDECIDED"
+    assert al["basis_kind"] == "unruled"
+    assert al["basis"].startswith("R-THM: ")
+    assert "physical identification" in al["basis"]
+
+
+def test_ruling_r5_addition_is_tagged_undecided_unruled(env):
+    m.main(_argv(env, "--pr", "900"))
+    after = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    a = next(x for x in after["anchors"] if x["id"] == "PRED-w-not-minus-1")
+    al = a["alignment"]
+    assert (al["tag"], al["basis_kind"], al["free_parameters"]) == (
+        "UNDECIDED",
+        "unruled",
+        [],
+    )
+    assert al["convention"] == a["measured_source"]
+    assert al["basis"].startswith("default: ")
+    assert len([x for x in after["anchors"] if "alignment" in x]) == 98
+
+
+def test_an_addition_whose_lister_reading_changed_refuses(env):
+    doc = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    for a in doc["anchors"]:
+        if a["id"] == "PRED-w-not-minus-1":
+            a["independent"] = False  # R-FIT would now fire: SELECTED
+    env["ledger"].write_text(
+        json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="the ruling says"):
+        m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == before

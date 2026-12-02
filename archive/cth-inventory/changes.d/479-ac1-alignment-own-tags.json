@@ -3,7 +3,7 @@
   "slug": "ac1-alignment-own-tags",
   "pr": 863,
   "encoder": "scripts/encode_479_forced_selected.py",
-  "note": "QBP#479 AC1: `alignment` (schema 0.3.9, $defs/Alignment; shape ruled by cth-implementor on PR #769, issuecomment-6390858103 Q1-Q9) written on 97 numeric anchors from the merged proposal's Appendix A (PR #769, c06d7c5): own tags FORCED 22 / SELECTED 15 / UNDECIDED 60. Own basis only (Q4); the effective tag and the free-choice count are derived by scripts/list_numeric_anchors.py, never stored (Q6). AC3: the G₂-trivial sentence is in the SELECTED enum description (Q5), not in the records. Held for ruling (changed since ledger 6.19.0): none.",
+  "note": "QBP#479 AC1: `alignment` (schema 0.3.9, $defs/Alignment; shape ruled by cth-implementor on PR #769, issuecomment-6390858103 Q1-Q9) written on 98 numeric anchors: the merged proposal's Appendix A (PR #769, c06d7c5) plus PRED-w-not-minus-1 (ruling R5, PR #863 issuecomment-7354433395): own tags FORCED 22 / SELECTED 15 / UNDECIDED 61. Own basis only (Q4); the R-THM row is basis_kind unruled (ruling R3). The effective tag and the free-choice count are derived by scripts/list_numeric_anchors.py, never stored (Q6). AC3: the G₂-trivial sentence is in the SELECTED enum description (Q5), not in the records. Held for ruling (changed since ledger 6.19.0): none.",
   "touched_ids": [
     "CONSTRAINT-gdot",
     "CONSTRAINT-ynu",
@@ -90,6 +90,7 @@
     "PRED-proton-fraction-1-over-8",
     "PRED-tov-mass-at-bump-peak",
     "PRED-urca-onset-3rho0",
+    "PRED-w-not-minus-1",
     "PRED-wolfenstein-A-sqrt-Q",
     "PROOF-beta-function-3-times-7",
     "PROOF-stelle-no-linear",

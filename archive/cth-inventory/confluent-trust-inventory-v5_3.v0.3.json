@@ -3208,7 +3208,7 @@
       ],
       "alignment": {
         "tag": "UNDECIDED",
-        "basis_kind": "algebra-identity",
+        "basis_kind": "unruled",
         "free_parameters": [],
         "convention": "PDG 2024 global CKM fit; direct γ measurement 65.7±3.4° (Belle+LHCb)",
         "basis": "R-THM: `lean_theorem: QBP.Foundations.CPPhase.cos_sq_delta_CP` (sorry 0, verified) forces the algebraic identity; whether its physical identification was derived or chosen is not on record — ruling: derived ⇒ FORCED, chosen among candidates ⇒ SELECTED",
@@ -3749,7 +3749,15 @@
           "pre_reg_timestamp": "2026-10-27T19:52:36-04:00",
           "dataset_ref": "spikes/qbp-desi-fit/raw/qbp-desi-fit-r1-raw-2026-10-27.json sha256 e143b83503a17f487f1ecebf23ad25388d62e3be6d907d94e2f0290f9834700a @ 421aa94"
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "DESI Y1 hints at w ≠ -1 (2-3σ). Euclid data expected 2025-2030.",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-29T00:00:00Z",
