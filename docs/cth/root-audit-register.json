@@ -5,139 +5,6 @@
   "open_roots": [],
   "chain_debt": [
     {
-      "id": "DERIV-rge",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-sin2tw -> DERIV-rge",
-        "MEAS-alphas -> DERIV-rge"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
-      "id": "DERIV-slater",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-udd -> DERIV-slater",
-        "MEAS-delta -> DERIV-slater",
-        "MEAS-tolfac -> DERIV-slater",
-        "FLAG-postd-IE -> DERIV-slater"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
-      "id": "DERIV-ie",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-udd -> DERIV-ie",
-        "MEAS-delta -> DERIV-ie"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
-      "id": "DERIV-screening",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-udd -> DERIV-screening"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
-      "id": "DERIV-electronegativity",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-delta -> DERIV-electronegativity"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
-      "id": "DERIV-tpd",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-jd -> DERIV-tpd",
-        "FLAG-J -> DERIV-tpd",
-        "FLAG-Tc -> FLAG-J -> DERIV-tpd",
-        "PRED-willow-j -> DERIV-tpd"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
-      "id": "DERIV-teff",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-jd -> DERIV-teff",
-        "FLAG-J -> DERIV-teff",
-        "FLAG-Tc -> FLAG-J -> DERIV-teff",
-        "FLAG-xi -> DERIV-teff",
-        "FLAG-Hc2 -> FLAG-xi -> DERIV-teff"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
-      "id": "DERIV-lambda",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-jd -> DERIV-lambda"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
-      "id": "DERIV-xi",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-jd -> DERIV-xi"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
-      "id": "DERIV-ionic-radii",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-tolfac -> DERIV-ionic-radii"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
-      "id": "DERIV-tolerance",
-      "kind": "unresolved-id",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "cited_via": [
-        "MEAS-tolfac -> DERIV-tolerance"
-      ],
-      "resolution": "ENCODE the object with its evidence, RE-POINT the citing chains, or KILL the citing claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
       "id": "PROOF-koide",
       "kind": "unresolved-id",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
@@ -534,6 +401,17 @@
       "resolution": "re-ground the chain in a LIVE {root | PROOF | MEAS | experimental anchor} — a dead anchor ends a path — or KILL the claim",
       "added": "2026-09-14",
       "added_by": "#658 round-2 fix (Red Team NF-1: the walker no longer recurses through dead anchors)"
+    },
+    {
+      "id": "PRED-willow-j",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "PRED-willow-j -> EXT-method-tpd (empty prediction_chain)"
+      ],
+      "resolution": "terminates when issue #857 makes EXT-* terminal (by provenance_kind theory-external); the entry is then STALE and is removed",
+      "added": "2026-12-02",
+      "added_by": "qbp-implementor"
     }
   ]
 }
