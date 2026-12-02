@@ -201,6 +201,31 @@ def test_last_label_actor_takes_most_recent_for_that_label():
     assert ptl.last_label_actor(events[:1], "tier-2-review") == BOT
 
 
+# ── workflow wiring (AC1 mutation: drop the `synchronize` trigger) ───────────
+
+WORKFLOW = os.path.join(HERE, "..", ".github", "workflows", "pr-check-status.yml")
+
+
+def test_workflow_runs_script_on_synchronize():
+    import yaml
+
+    with open(WORKFLOW, encoding="utf-8") as fh:
+        doc = yaml.safe_load(fh)
+    on = doc.get("on", doc.get(True))
+    assert "synchronize" in on["pull_request"]["types"], on["pull_request"]
+    job = doc["jobs"]["tier-label"]
+    assert "pull_request" in job["if"], job["if"]
+    steps = [st for st in job["steps"] if "pr_tier_label.py" in st.get("run", "")]
+    assert len(steps) == 1, "tier-label job must run scripts/pr_tier_label.py once"
+    st = steps[0]
+    assert "/usr/bin/python3 -I scripts/pr_tier_label.py" in st["run"], st["run"]
+    assert '--event "$EVENT"' in st["run"], st["run"]
+    assert st["env"]["EVENT"] == "${{ github.event.action }}", st["env"]
+    perms = doc.get("permissions") or {}
+    assert perms.get("pull-requests") == "write", perms
+    assert perms.get("issues") in ("read", "write"), perms
+
+
 # ── CLI with a stubbed gh ────────────────────────────────────────────────────
 
 GH_STUB = r"""#!/bin/sh
