@@ -4,8 +4,14 @@
 # FAULT-S4-001 + the archive octonionMul `True := by trivial` stub are what this prevents).
 # Policy: inter/lean-proof-best-practices.md Rule 4 + docs/foundations/scope-deliberation-2026-05-31.md.
 #
-# Four jobs:
-#   changes (always runs) — dorny/paths-filter decides whether any Lean-relevant path changed.
+# Triggers (#849): every pull_request (path-filtered, below); every push to master, a nightly
+# schedule and workflow_dispatch — those three are UNFILTERED: `changes` outputs lean=true without
+# consulting paths-filter, so master gets its own full compile + axiom audit (a squash-merge of two
+# individually green PRs, a non-Lean change Lean reads, or upstream bit rot cannot go red unseen).
+#
+# Five jobs:
+#   changes (always runs) — on pull_request, dorny/paths-filter decides whether any Lean-relevant
+#     path changed; on push/schedule/workflow_dispatch the filter is skipped and lean is forced 'true'.
 #   foundations-standard (fast, no toolchain; runs when changes.lean == true) — hard-ban native_decide +
 #     `: True := by trivial`; ratchet sorry + vacuous-`: True :=` theorems against
 #     proofs/QBP/Foundations/.lean-gate-baseline.json.
@@ -14,6 +20,11 @@
 #   axiom-audit "lake build (zero errors)" — on a FRESH runner, fails unless the compile job succeeded,
 #     then audits every built module (PR #829). This is the required status check on master (the
 #     name required since 2026-09-21); when skipped (no Lean path changed) GitHub reports it satisfied.
+#   report-master-red "Report red master Lean run" — non-PR events only: if any job above failed or
+#     was skipped, open (or comment on) the one tracking issue "CI: Lean build/axiom audit red on
+#     master", labelled ci-master-red (#849 AC3). Only this job holds `issues: write`.
+#
+# Self-test of the triggers and of this wiring: scripts/test_lean_foundations_workflow.py.
 #
 # Same shape as cth-schema-lint.yml (PR #459): workflow + script + fail-on-violation.
 
@@ -21,11 +32,17 @@ name: Lean Foundations Gate
 
 on:
   pull_request:
-
+  push:
+    branches: [master]
+  schedule:
+    # Nightly, off the hour (GitHub drops/delays top-of-hour cron under load). Catches bit rot:
+    # a withdrawn toolchain or cache (cf. v4.30.0-rc1 removed 2026-11-01) with no commit at all.
+    - cron: '17 4 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
-  pull-requests: read  # dorny/paths-filter lists the PR's files on pull_request events
+  pull-requests: read  # dorny/paths-filter lists the PR's files on pull_request events (unused, harmless, on the others)
 
 jobs:
   changes:
@@ -36,11 +53,15 @@ jobs:
     name: Detect Lean changes
     runs-on: ubuntu-latest
     outputs:
-      lean: ${{ steps.filter.outputs.lean }}
+      # #849: a non-PR event (push to master, nightly schedule, workflow_dispatch) is UNFILTERED —
+      # the expression is boolean true there, rendered as the string 'true'. On pull_request it
+      # equals the filter's answer ('true' / 'false'), exactly as before.
+      lean: ${{ github.event_name != 'pull_request' || steps.filter.outputs.lean == 'true' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
         id: filter
+        if: ${{ github.event_name == 'pull_request' }}
         with:
           filters: |
             lean:
@@ -63,6 +84,7 @@ jobs:
               - 'scripts/lean_lexer_fixtures/**'
               - 'scripts/check_layer_imports.py'
               - 'scripts/test_check_layer_imports.py'
+              - 'scripts/test_lean_foundations_workflow.py'
               - '.github/workflows/lean-foundations.yml'
 
   # Fail-closed gating (#674, beekeeper ruling 2026-10-27). Every job that `needs: changes`
@@ -98,6 +120,10 @@ jobs:
         run: python3 scripts/check_layer_imports.py
       - name: Self-test the layer-import gate (adversarial build-invisibility plant)
         run: python3 scripts/test_check_layer_imports.py
+      - name: Self-test this workflow's triggers, forced non-PR build and red-master report (#849)
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 scripts/test_lean_foundations_workflow.py
 
 
   lake-build:
@@ -263,3 +289,45 @@ jobs:
           done
           /usr/bin/python3 -I scripts/check_lean_axiom_audit.py --manifest "$out/manifest.json" \
             --allowlist scripts/lean_axiom_allowlist.json --build-dir "$proj"
+
+  # RED-MASTER REPORT (#849 AC3). On a non-PR run (push to master, nightly, dispatch) where any
+  # gate job failed — or was skipped, which on those events means the build never ran — open ONE
+  # tracking issue (deduplicated by exact title) or comment on the open one with the run URL + sha.
+  # PR runs never reach this job: a red PR is already visible on the PR itself.
+  report-master-red:
+    needs: [changes, foundations-standard, lake-build, axiom-audit]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped')) }}
+    name: Report red master Lean run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: 'CI: Lean build/axiom audit red on master'
+      LABEL: ci-master-red
+      RESULTS: >-
+        changes=${{ needs.changes.result }},
+        foundations-standard=${{ needs.foundations-standard.result }},
+        lake-build=${{ needs.lake-build.result }},
+        axiom-audit=${{ needs.axiom-audit.result }}
+    steps:
+      - name: Open or comment on the red-master tracking issue
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          body="$(printf 'Lean Foundations Gate is red on a non-PR run (issue #849).\n\n- event: `%s`\n- ref: `%s`\n- sha: `%s`\n- run: %s\n- job results: %s\n' \
+            "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$run_url" "$RESULTS")"
+          gh label create "$LABEL" --repo "$repo" --color B60205 \
+            --description "Lean build / axiom audit red on master (#849)" 2>/dev/null || true
+          n="$(gh issue list --repo "$repo" --state open --search "in:title \"$TITLE\"" \
+                 --json number,title --limit 100 \
+               | jq -r --arg t "$TITLE" 'map(select(.title == $t)) | (.[0].number // empty)')"
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --repo "$repo" --body "$body"
+            echo "commented on issue #$n"
+          else
+            gh issue create --repo "$repo" --title "$TITLE" --label "$LABEL" --body "$body" \
+              || gh issue create --repo "$repo" --title "$TITLE" --body "$body"
+          fi
