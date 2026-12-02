@@ -298,6 +298,7 @@ def _first(doc, tag):
         "selected_empty_free_params",
         "forced_fitted_input",
         "undecided_fitted_input",
+        "undecided_nonempty_free_params",
         "missing_basis",
         "missing_free_parameters",
         "duplicate_free_param",
@@ -313,6 +314,8 @@ def test_schema_rejects_each_invalid_alignment(env, case):
         _first(doc, "FORCED")["alignment"]["basis_kind"] = "fitted-input"
     elif case == "undecided_fitted_input":
         _first(doc, "UNDECIDED")["alignment"]["basis_kind"] = "fitted-input"
+    elif case == "undecided_nonempty_free_params":
+        _first(doc, "UNDECIDED")["alignment"]["free_parameters"] = ["x"]
     elif case == "missing_basis":
         del _first(doc, "UNDECIDED")["alignment"]["basis"]
     elif case == "missing_free_parameters":
