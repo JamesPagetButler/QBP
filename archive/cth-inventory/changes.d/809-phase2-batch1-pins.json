@@ -1,0 +1,23 @@
+{
+  "issue": 809,
+  "slug": "phase2-batch1-pins",
+  "pr": 862,
+  "encoder": "scripts/encode_809_phase2_batch1.py",
+  "note": "QBP#809 phase 2 (AC2), batch 1: measured_value / measured_error / measured_source pinned against primary text for 12 anchors, by the confined writer. 6 value changes (MEAS-alpha 127.95±0.02 -> 127.930±0.008; MEAS-sin2tw 0.23122±0.0002 -> 0.23129±0.00004; MEAS-alphas 0.1179 -> 0.1180 ±0.0009; OBS-desi-4thirds -> asymmetric +0.39/-0.21; PRED-wolfenstein-A-sqrt-Q 0.814±0.008 -> 0.826 +0.016/-0.015; PRED-ckm-cp-phase-arctan-sqrt7 68±2 -> 65.72±1.49 deg) and 6 source-string-only changes (value and error already matched the source). Not edited: MEAS-koide, OBS-cbt-koide, MEAS-G-bbn, MEAS-G-cmb, EXT-omega-dm, INSIGHT-branch-A-hypergraph-boundary, OBS-cmb-314 and every cannot_pin / no_measurement row (reasons in docs/cth/809-phase2-batch1-diff.md). fit_sigma/fit_history are recomputed by scripts/compute_fit_sigma.py in a separate step. Encoding: qbp-implementor writer lane; theory review of AC2/AC5 by qbp-oppenheimer.",
+  "touched_ids": [
+    "MEAS-alpha",
+    "MEAS-alpha-bbn",
+    "MEAS-alphas",
+    "MEAS-jwst-alpha-constraint",
+    "MEAS-sin2tw",
+    "OBS-desi-4thirds",
+    "PRED-ckm-cp-phase-arctan-sqrt7",
+    "PRED-cosmic-birefringence",
+    "PRED-lambda-as-cross-term",
+    "PRED-wolfenstein-A-sqrt-Q",
+    "REF-efimov-huang-2014",
+    "REF-efimov-ulmanis-2016"
+  ],
+  "version": null,
+  "date": null
+}

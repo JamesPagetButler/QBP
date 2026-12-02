@@ -636,10 +636,9 @@
       "predicted_value": 128.05,
       "last_tested_at": "2026-03-28T00:00:00Z",
       "discrepancy_pct": 0.08,
-      "measured_error": 0.02,
-      "measured_value": 127.95,
+      "measured_value": 127.93,
       "predicted_unit": "1/alpha_em at M_Z",
-      "measured_source": "PDG 2024",
+      "measured_source": "PDG 2024 (Phys. Rev. D 110, 030001), Electroweak model review, alpha-hat^(5)(M_Z)^-1 (MS-bar) = 127.930 ± 0.008",
       "description": "From crystallisation profile f(0) = a2/sqrt(2) - 7.",
       "name": "Electromagnetic coupling at M_Z",
       "id": "MEAS-alpha",
@@ -662,16 +661,16 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 5.0
         }
-      ]
+      ],
+      "measured_error": 0.008
     },
     {
       "predicted_value": 0.2347,
       "last_tested_at": "2026-03-28T00:00:00Z",
       "discrepancy_pct": 1.5,
-      "measured_error": 0.0002,
-      "measured_value": 0.23122,
+      "measured_value": 0.23129,
       "predicted_unit": "sin^2(theta_W) MS-bar at M_Z",
-      "measured_source": "PDG 2024",
+      "measured_source": "PDG 2024 (Phys. Rev. D 110, 030001), Electroweak model review, MS-bar sin^2 theta_W(M_Z), global fit = 0.23129 ± 0.00004",
       "description": "sin^2(theta_W) from eigenvalue ratio and RGE running.",
       "name": "Weak mixing angle at M_Z",
       "id": "MEAS-sin2tw",
@@ -693,16 +692,16 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 17.4
         }
-      ]
+      ],
+      "measured_error": 4e-05
     },
     {
       "predicted_value": 0.114,
       "last_tested_at": "2026-03-28T00:00:00Z",
       "discrepancy_pct": -3.3,
-      "measured_error": 0.0009,
-      "measured_value": 0.1179,
+      "measured_value": 0.118,
       "predicted_unit": "alpha_s MS-bar at M_Z",
-      "measured_source": "PDG 2024",
+      "measured_source": "PDG 2024 (Phys. Rev. D 110, 030001), QCD review, alpha_s(m_Z^2) = 0.1180 ± 0.0009",
       "description": "alpha_s from eigenvalue ratio and RGE running.",
       "name": "Strong coupling at M_Z",
       "id": "MEAS-alphas",
@@ -724,7 +723,8 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 4.333333333
         }
-      ]
+      ],
+      "measured_error": 0.0009
     },
     {
       "predicted_value": 0.666667,
@@ -1917,11 +1917,10 @@
       "predicted_value": -0.556,
       "last_tested_at": "2026-04-08T00:00:00Z",
       "discrepancy_pct": 1,
-      "measured_error": 0.21,
       "measured_value": -0.55,
       "predicted_unit": "dark energy equation of state w₀",
       "notes": "If DESI precision improves and w₀ converges on -5/9 = -0.5556, this upgrades from marginal to coherent. If w₀ moves away from -5/9, it was noise. The 4/3 ratio is aesthetically appealing (quaternion dimension ratio) but has no derivation.",
-      "measured_source": "DESI BAO 2024 (w₀w_a CDM fit)",
+      "measured_source": "DESI 2024 VI, arXiv:2404.03002, Eq. 5.4, w0 = -0.55 +0.39/-0.21 (DESI BAO alone, w0waCDM)",
       "description": "If ZD seam fluctuation rate redshifts as a^(-n), the dark energy equation of state is w = -1 + n/3. With n=4/3 (= dim(ℍ)/dim(Im ℍ) = ratio of full quaternion dimension to imaginary/physical part): w₀ = -1 + 4/9 = -5/9 ≈ -0.556. DESI measures w₀ = -0.55 ± 0.21, matching to 0.03σ. POST-HOC OBSERVATION: 4/3 was selected because it matches DESI, not predicted in advance. DESI uncertainties are large. Same epistemic status as OBS-f0-2alpha and OBS-cbt-koide.",
       "name": "DESI w₀ = -5/9 if seam fluctuation redshifts as a^(-4/3) where 4/3=dim(ℍ)/dim(Im ℍ)",
       "id": "OBS-desi-4thirds",
@@ -1942,7 +1941,9 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.028571429
         }
-      ]
+      ],
+      "measured_error_plus": 0.39,
+      "measured_error_minus": 0.21
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -2004,7 +2005,7 @@
       "measured_value": 2e-05,
       "predicted_unit": "Δα/α (dimensionless, ×10⁻⁴)",
       "notes": "This measurement is COHERENT with both zero variation and 10⁻⁶ variation. It does not distinguish between the models. Its value is in extending the redshift baseline to z~9.5 using an independent technique.",
-      "measured_source": "Jiang et al. 2025, ApJ 980, 93",
+      "measured_source": "Jiang et al., arXiv:2405.08977, Delta alpha/alpha = (0.2 ± 0.7)e-4 (abstract)",
       "description": "Jiang et al. (2025, ApJ 980) used 621 JWST emission-line galaxy spectra with [OIII] doublets at z=2.5-9.5 to constrain Δα/α = (0.2±0.7)×10⁻⁴. Consistent with zero. Also consistent with the Webb dipole (~10⁻⁶) because JWST precision (10⁻⁴) is 100× coarser than quasar absorption line precision (10⁻⁶). This is the first α constraint at z>5 using an independent tracer (emission lines vs absorption lines). Does NOT contradict the crystallisation model — the predicted variation is well below JWST's detection threshold.",
       "name": "JWST [OIII] constrains Δα/α < 10⁻⁴ at z=2.5-9.5 (consistent with zero and dipole)",
       "id": "MEAS-jwst-alpha-constraint",
@@ -2205,7 +2206,7 @@
       "measured_value": 2,
       "predicted_unit": "Δα/α (parts per million)",
       "notes": "Epoch: z ~ 10⁹. Probes f₀ at the earliest accessible epoch. Complementary to quasar absorption (z ~ 1-4) and JWST (z ~ 2.5-9.5). Together these give α at FOUR epoch ranges: BBN (z~10⁹), CMB (z~1100, weaker), quasars (z~1-4), and today (z=0). The crystallisation model must fit all four.",
-      "measured_source": "Martins et al. 2025 (arXiv:2604.04870); PRyMordial BBN code",
+      "measured_source": "Martins, arXiv:2604.04870, Delta alpha/alpha = 2 ± 51 ppm (68%, mass-variation scenario) (abstract)",
       "description": "Probing Unification Scenarios with BBN (Martins+ 2025, arXiv:2604.04870): Extended PRyMordial BBN code constrains α variation at the BBN epoch (z ~ 10⁹, T ~ 1 MeV). Result: Δα/α = 2 ± 51 ppm, consistent with zero. The constraint is weaker than quasar absorption (10⁻⁶) but probes a MUCH earlier epoch. In the crystallisation model, this constrains f₀(z~10⁹)/f₀(0). The ~50 ppm precision means the crystallisation amplitude A was within 0.005% of its final value by the time of BBN.",
       "name": "α at BBN epoch: Δα/α = 2 ± 51 ppm from primordial abundances",
       "id": "MEAS-alpha-bbn",
@@ -2568,7 +2569,7 @@
       "measured_value": 0.35,
       "predicted_unit": "degrees (birefringence angle β)",
       "notes": "Shared prefix — the 14→8⊕3⊕3̄ decomposition is proven mathematics, independent of the dark matter fork. The INTERPRETATION as cosmic birefringence requires the crystallisation model (Branch A native, but the decomposition itself is shared). STATUS: MARGINAL — the observation exists at ~3σ (below 5σ discovery threshold) and the QBP prediction gives the right sign and approximate magnitude but does not yet derive the specific angle 0.35° from first principles. The crystallisation paper predicts β ≠ 0 and parity violation, but the numerical value of β requires a calculation of how much of the chiral asymmetry survives into the CMB, which has not been done. LiteBIRD satellite (launch ~2032) will measure β to ±0.01° precision, making this DEFINITIVE. Distinguishing prediction: 120° angular structure in the birefringence field, not expected from axion-like models.",
-      "measured_source": "Minami & Komatsu 2020 PRL 125, 221301 (β=0.35°±0.14°, 99.2% CL); Diego-Palazuelos+ 2022 PRL 128, 091302 (β=0.30°±0.11°, Planck DR4); Eskilt & Komatsu 2022 PRD 106, 063503 (β=0.33°±0.10°, Planck+WMAP+ACT)",
+      "measured_source": "Minami & Komatsu, PRL 125, 221301, arXiv:2011.11254, beta = 0.35 ± 0.14 deg (68% CL)",
       "description": "The G₂→SU(3) crystallisation breaks 14 generators into 8⊕3⊕3̄. The triplet (3) follows the quaternionic multiplication cycle (ij=k, jk=i, ki=j) and carries a definite chirality. The anti-triplet (3̄) reverses it. The crystallisation selects an ORIENTED subalgebra — the multiplication table has a definite cyclic order — so the 3 and 3̄ are not physically equivalent at the moment of crystallisation. This chiral asymmetry produces a net parity-odd signal in the CMB: nonzero TB and EB cross-correlations (cosmic birefringence). The prediction is frequency-independent and strongest at lowest multipoles (most primordial scales). Distinguishing from axion-like models: the crystallisation predicts specific angular correlations tied to threefold symmetry (120° separations in the birefringence angular power spectrum). Source: QBP Algebraic Crystallisation Paper (Butler, with Claude & Gemini, March 2026).",
       "name": "G₂→SU(3) breaking predicts parity-violating CMB polarisation (cosmic birefringence)",
       "id": "PRED-cosmic-birefringence",
@@ -2669,11 +2670,10 @@
     {
       "predicted_value": 0.8165,
       "last_tested_at": "2026-04-14T00:00:00Z",
-      "measured_error": 0.008,
-      "measured_value": 0.814,
+      "measured_value": 0.826,
       "predicted_unit": "Wolfenstein A parameter (dimensionless)",
       "notes": "Shared prefix. Connection: A = √Q links mixing hierarchy to mass hierarchy.",
-      "measured_source": "PDG 2024 CKM global fit",
+      "measured_source": "PDG 2024 (Phys. Rev. D 110, 030001), CKM review, Eq. 12.26, A = 0.826 +0.016/-0.015",
       "description": "CONJECTURE (Session 12): The Wolfenstein parameter A = √(2/3) = √Q, linking the CKM hierarchy directly to the Koide ratio. With λ = sin(π/14) from Fano and A = √(2/3), the predicted θ₂₃ = arcsin(Aλ²) = 2.32° vs measured 2.38° (error 2.6%). √(2/3) = 0.8165 falls within the PDG range [0.807, 0.822]. Part of the CKM chain: 6 of 7 CKM parameters now have algebraic candidates, all matching observations. The CP phase δ_CP remains the single undetermined parameter.",
       "name": "Wolfenstein A = √Q = √(2/3): CKM hierarchy from Koide ratio",
       "id": "PRED-wolfenstein-A-sqrt-Q",
@@ -2693,16 +2693,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.3125
         }
-      ]
+      ],
+      "measured_error_plus": 0.016,
+      "measured_error_minus": 0.015
     },
     {
       "predicted_value": 69.3,
       "last_tested_at": "2026-04-14T00:00:00Z",
-      "measured_error": 2,
-      "measured_value": 68,
+      "measured_value": 65.72,
       "predicted_unit": "degrees (CKM CP-violating phase)",
       "notes": "Shared prefix. The prediction tan(δ_CP) = √7 uses ONLY dim(Im 𝕆) = 7, which is the number of Fano lines (Lean-proven) and the number of quaternionic subalgebras in the octonion. The mechanism (why sin² = imaginary/total fraction) is heuristic, not derived from the spectral action. STATUS: MARGINAL because the match is within 1σ but the mechanism is not proven. The prediction is FALSIFIABLE: future precision measurements of γ at LHCb Upgrade II (expected ±0.4° by ~2035) will test arctan(√7) = 69.295° definitively. [FAULT-S4-005 / C5 remediation, 2026-09-01] Lean 4 verifies the trig identity of the DEFINED angle delta_CP := arctan(sqrt 7) (cos^2=1/8, sin^2=7/8, tan=sqrt 7), axiom-clean. The physical link 7/8 = dim(Im O)/dim O is prose-only, NOT Lean-derived, so status stays MARGINAL and this does NOT flip the anchor to PROVEN (AC3 needs provenance_kind=proof AND status=coherent). Verbatim #print axioms per qbp-oppenheimer 2026-09-01.",
-      "measured_source": "PDG 2024 global CKM fit; direct γ measurement 65.7±3.4° (Belle+LHCb)",
+      "measured_source": "PDG 2024 (Phys. Rev. D 110, 030001), CKM review, Eq. 12.28, delta = 1.147 ± 0.026 rad, converted to degrees (x 180/pi: 65.72 ± 1.49)",
       "description": "CONJECTURE (Session 12): sin²(δ_CP) = dim(Im 𝕆)/dim(𝕆) = 7/8, giving δ_CP = arctan(√7) ≈ 69.3°. Measured: 68° ± 2° (PDG global fit), within 0.6σ. The algebraic identity sin²(δ) = 7/8 ⟹ tan(δ) = √7 = √(number of Fano lines). Physical interpretation: the CP phase measures the fraction of the parent 𝕆 algebra's structure that is anti-commutative (CP-odd). The imaginary part (7 units) anti-commutes; the real part (1 unit) commutes. The ratio 7:1 sets sin²:cos² = 7:1. COMPLETES the CKM chain: all 8 flavour parameters now have algebraic candidates, all matching observations within 3%. The chain: Q=2/3 → δ_Koide=2/9 → mass ratios → λ=sin(π/14) → A=√Q → θ₂₃ → δ_CP=arctan(√7).",
       "name": "CKM CP phase δ_CP = arctan(√7) ≈ 69.3° from octonion dimensionality",
       "id": "PRED-ckm-cp-phase-arctan-sqrt7",
@@ -2769,7 +2770,8 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.65
         }
-      ]
+      ],
+      "measured_error": 1.49
     },
     {
       "last_tested_at": "2026-04-18T00:00:00Z",
@@ -3129,7 +3131,7 @@
       "measured_value": 0.685,
       "predicted_unit": "Ω_Λ (dimensionless DE density parameter)",
       "notes": "Shared prefix. CAUTION: The transition redshift z_t = 0.7 is an INPUT (calibrated to the observed deceleration-acceleration transition), not a prediction. The model EXPLAINS Λ but doesn't PREDICT its value from pure algebra without the z_t input. To predict Λ from first principles would require deriving z_t from the accretion physics in Universe 1.",
-      "measured_source": "Planck 2018: Ω_Λ = 0.685 ± 0.007",
+      "measured_source": "Planck 2018 VI, arXiv:1807.06209, Table 2, Omega_Lambda = 0.6847 ± 0.0073 (TT,TE,EE+lowE+lensing); stored 0.685 ± 0.007 is that value rounded",
       "description": "DERIVED (Session 12): With Ṁ = Ṁ₀ + βM² (constant + Bondi), the boundary Hubble rate is H_B = A(1+z) + B/(1+z) where A = Ṁ₀/M₀, B = βM₀. H_B² = A²(1+z)² + 2AB + B²(1+z)⁻². The constant term 2AB behaves as an effective cosmological constant. Λ_eff is NOT a fundamental constant — it's the interference term between two accretion modes. Its value is set by the product of the early (constant) and late (Bondi) accretion rates. With transition at z_t ≈ 0.7: A ≈ 0.21, B ≈ 0.62, 2AB ≈ 0.26 ≈ Ω_Λ. The 120 orders of magnitude problem is reframed: Λ is not the vacuum energy of QFT. It's a cross-term in an accretion rate expansion.",
       "name": "Effective Λ as cross-term 2AB between early and late accretion modes",
       "id": "PRED-lambda-as-cross-term",
@@ -11864,7 +11866,7 @@
       "provenance_kind": "experiment",
       "status": "coherent",
       "description": "Innsbruck. Cs-133 at large scattering length: observation of the second (excited) triatomic recombination resonance and its ratio to the first, λ = 21.0(1.3), against the universal e^{π/s₀} = 22.694: the 1σ width is 6.2 % of the value and the central offset is 7.5 % below the universal number — a test of discrete scale invariance in a homonuclear system. QBP relevance (#669): the cleanest three-body number in physics; the observable any hosted composite-system rule must reproduce (FLAG-hosted-composite-rule-open). No QBP prediction is recorded here.",
-      "measured_source": "Huang, B., Sidorenkov, L. A., Grimm, R., Hutson, J. M., Phys. Rev. Lett. 112, 190401 (2014). doi:10.1103/PhysRevLett.112.190401",
+      "measured_source": "Huang et al., PRL 112, 190401, arXiv:1402.6161, scaling factor 21.0 ± 1.3",
       "prediction_chain": [],
       "last_tested_at": "2026-09-21T00:00:00Z",
       "intake_source": "#669 Efimov side project (beekeeper 2026-09-21); docs/research/efimov-experiments-2026-09-21.md (verified tier)",
@@ -11906,7 +11908,7 @@
       "provenance_kind": "experiment",
       "status": "coherent",
       "description": "Heidelberg (Weidemüller). Li-6/Cs-133 mixture (heavy-heavy-light): consecutive Cs–Cs–Li Efimov resonances with measured scaling 4.0(3) against the mass-ratio-universal e^{π/s₀} ≈ 4.9 for this system — the scaling factor depends on masses and statistics, not on the species' potentials. The paper attributes the deviation from 4.9 to the Cs–Cs intraspecies scattering length (the three-body parameter's dependence on it).",
-      "measured_source": "Ulmanis, J., Häfner, S., Pires, R., Kuhnle, E. D., Wang, Y., Greene, C. H., Weidemüller, M., Phys. Rev. Lett. 117, 153201 (2016). doi:10.1103/PhysRevLett.117.153201",
+      "measured_source": "Ulmanis et al., PRL 117, 153201, arXiv:1608.01477, scaling factor 4.0(3)",
       "prediction_chain": [],
       "last_tested_at": "2026-09-21T00:00:00Z",
       "intake_source": "#669 Efimov side project (beekeeper 2026-09-21); docs/research/efimov-experiments-2026-09-21.md (verified tier)",
