@@ -1,7 +1,7 @@
 # Lean / Mathlib Version-Cadence Policy
 
 **Status:** policy of record for QBP #489 (Sprint-4 housekeeping, tracking #714) — beekeeper-directed 2026-06-01, no separate ratification seq (the direction is the ruling); Red Team on PR #719 APPROVE-WITH-CONCERN, concerns resolved by the follow-up issues cited below
-**Follow-ups:** #723 (the owed hygiene bump) · #724 (Toddle drift detector) · inter#187 (`lean-proof-best-practices.md` §12 pin wording) · #504 (PhysLean bridge pin lifecycle)
+**Follow-ups:** #723 (close-out of the v4.36.0 bump, which landed as PR #854) · #724 (Toddle drift detector) · inter#187 (`lean-proof-best-practices.md` §12 pin wording) · #504 (PhysLean bridge pin lifecycle)
 **Applies to:** `proofs/lean-toolchain`, the Mathlib `require … @ "<sha>"` in `proofs/lakefile.lean`, and the (gitignored) `proofs/lake-manifest.json`
 **First application:** PR #491 (merged 2026-06-01, `7c95fd4`) — `v4.30.0-rc2` → `v4.30.0` stable; the bump caught one real cross-version breakage at the gate (`qJ_sq`, DoubleSlit.lean:68, `@[scoped simp]` change) — the policy working as designed
 **Upstream rule:** `~/Documents/inter/lean-proof-best-practices.md` §12 (toolchain-pin discipline: toolchain / lakefile SHA / manifest in lockstep)
