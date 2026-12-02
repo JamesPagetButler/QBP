@@ -72,8 +72,15 @@ Pipeline
    line ⇒ refusal; closure by following each rule's `.vo` prerequisites to their own
    rule's `.v` source (a prerequisite with no rule ⇒ refusal). Cross-repo refs keep
    today's behaviour (never enter S). TOOL ABSENCE = REFUSAL, never a fallback
-   (`require_tool`). Every tool runs under `tool_wrapper` (`run-bounded 8G 1800` when on
-   PATH; $QBP_PROVER_TOOL_WRAPPER overrides). The closure's HANDLE — `proofs/lean-
+   (`require_tool`). Every tool runs under `tool_wrapper`: no wrapper inside a boxrun
+   lease (the caller's `boxrun --mem-mb` is the envelope; inter#332 retired
+   `run-bounded`) or on a GitHub Actions runner, a refusal anywhere else;
+   $QBP_PROVER_TOOL_WRAPPER overrides. HERMETIC TOOLCHAIN (QBP#869): elan's `lake` /
+   `lean` proxies silently DOWNLOAD a toolchain a `lean-toolchain` file names but the box
+   lacks (elan 4.1.2 has no switch to disable that), so before ANY lake/lean call
+   `check_toolchain_installed` resolves the toolchain elan would pick for that cwd
+   against `elan toolchain list` and refuses ("toolchain X not installed; install it
+   deliberately") — nothing is fetched. The closure's HANDLE — `proofs/lean-
    toolchain` at the pin, `lake --version` (in the pin's `proofs/`), `agda --version`,
    `coqc --version` or `not installed` — is recorded in the report (`toolchain_handle`).
    Library modules (Mathlib / Std / Lean core; the pinned agda/cubical; Coq's stdlib)
@@ -279,9 +286,24 @@ LOCAL_TREE_PREFIX = "proofs/"
 # "Hurwitz corollary") are neither → `no_proof_file`, inert.
 PATH_EXTS = (LEAN_EXT, COQ_EXT, *AGDA_EXTS)
 # Every prover-tool invocation (lake, agda, coqdep) runs under this prefix: the env var
-# (shell-split; "" = none) when set, else `run-bounded 8G 1800` when that wrapper is on
-# PATH (the QBP#700 resource envelope: ≤ 8 G RAM, 30 min, per leg), else nothing (CI).
+# (shell-split; "" = none) when set, else nothing when already inside a boxrun lease (the
+# caller's `boxrun --mem-mb/--timeout` is the resource envelope) or on a GitHub Actions
+# runner (disposable; no boxrun there), else a REFUSAL with a hint to run under boxrun.
+# inter#332 retired `run-bounded`; boxrun is the only box wrapper (QBP#869).
 PROVER_TOOL_WRAPPER_ENV = "QBP_PROVER_TOOL_WRAPPER"
+# boxrun exports no lease variable to its child (it closes the lease fd before exec), so
+# a lease is recognised by process ancestry: some ancestor's argv[0] or argv[1] (a
+# `bash /path/boxrun ...` script) has one of these basenames.
+BOXRUN_NAMES = ("boxrun", "boxrun.sh")
+# QBP#869: the elan proxies that read `lean-toolchain` and silently install a missing
+# toolchain. elan 4.1.2 has NO switch that disables that (its only `--no-net` is on
+# `elan which`, for channel resolution; `elan run` installs only with `--install`, but
+# the proxies always do), so the encoder checks before every call (`run_tool`).
+ELAN_PROXIED_TOOLS = ("lake", "lean")
+ELAN_TOOLCHAIN_FILE = "lean-toolchain"
+ELAN_TOOLCHAIN_ENV = "ELAN_TOOLCHAIN"  # elan's own override; it beats the file
+ELAN_HOME_ENV = "ELAN_HOME"
+ELAN_DEFAULT_ORIGIN = "leanprover/lean4"
 # Where the running checkout keeps the Lake dependency sources + the manifest that
 # resolves them (gitignored, so no pinned commit carries them — G-L2). Defaults: the
 # repo's own `proofs/.lake/packages` / `proofs/lake-manifest.json`, else the same paths
@@ -399,14 +421,154 @@ def blob_text(repo: Path, blob: str) -> str:
 # run inside a hermetic, temporary `git worktree` of the pinned commit (`pin_worktree`),
 # so what they see IS the pin — never the working tree. Tool absence is a refusal, never
 # a fallback. The toolchain versions are the closure's handle (`toolchain_handle`).
+def inside_boxrun_lease(
+    pid: Optional[int] = None, proc_root: Path = Path("/proc")
+) -> bool:
+    """True when `pid` (default: this process) descends from a running boxrun — some
+    ancestor's argv[0] or argv[1] has a basename in BOXRUN_NAMES (boxrun is a bash
+    script, so its process reads `bash /home/u/.local/bin/boxrun ...`). boxrun passes no
+    lease variable to its child, so ancestry is the signal (QBP#869). `proc_root` is the
+    test seam. An unreadable /proc entry ends the walk: not inside a lease."""
+    cur = os.getpid() if pid is None else pid
+    seen = set()
+    while cur > 1 and cur not in seen:
+        seen.add(cur)
+        try:
+            argv = (proc_root / str(cur) / "cmdline").read_bytes().split(b"\0")
+            stat = (proc_root / str(cur) / "stat").read_text()
+            ppid = int(stat[stat.rindex(")") + 2 :].split()[1])
+        except (OSError, ValueError, IndexError):
+            return False
+        for a in argv[:2]:
+            if os.path.basename(a.decode("utf-8", "replace")) in BOXRUN_NAMES:
+                return True
+        cur = ppid
+    return False
+
+
 def tool_wrapper() -> List[str]:
     """The argv prefix every prover tool runs under: $QBP_PROVER_TOOL_WRAPPER shell-split
-    when set ("" disables), else `run-bounded 8G 1800` when on PATH, else nothing."""
+    when set ("" disables); else nothing inside a boxrun lease (`inside_boxrun_lease`; the
+    caller's boxrun is the resource envelope) or on a GitHub Actions runner; else a
+    REFUSAL telling the operator to run under boxrun. inter#332 retired `run-bounded`,
+    which this used to default to (QBP#869)."""
     env = os.environ.get(PROVER_TOOL_WRAPPER_ENV)
     if env is not None:
         return shlex.split(env)
-    rb = shutil.which("run-bounded")
-    return [rb, "8G", "1800"] if rb else []
+    if inside_boxrun_lease():
+        return []
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        return []  # a disposable CI runner: no boxrun, nothing to protect
+    raise Refusal(
+        "prover tools (lake / agda / coqdep) run only inside a boxrun lease on this box "
+        "(inter#332 retired run-bounded; QBP#869): re-run under boxrun, e.g. "
+        "`boxrun --mem-mb 8192 --timeout 1800 --wait -- python3 "
+        "scripts/encode_pa_from_evidence.py ...`, or set "
+        f"${PROVER_TOOL_WRAPPER_ENV} deliberately ('' = no wrapper)"
+    )
+
+
+def normalise_toolchain(name: str) -> str:
+    """elan's full name for a toolchain spec: `v4.30.0` / `4.30.0` →
+    `leanprover/lean4:v4.30.0`; an `<origin>:<channel>` spec is kept as written (a bare
+    version gains the `v` elan gives it). Channels (`stable`, `nightly`) stay unresolved
+    on purpose: resolving them needs the network, so they never match an installed name.
+    """
+    n = name.strip()
+    origin, sep, chan = n.rpartition(":")
+    if not sep:
+        origin, chan = ELAN_DEFAULT_ORIGIN, n
+    if chan[:1].isdigit():
+        chan = "v" + chan
+    return f"{origin}:{chan}"
+
+
+def installed_toolchains() -> Optional[List[str]]:
+    """The toolchains elan has installed, by full name: `elan toolchain list` (read-only;
+    it never installs) when `elan` is on PATH, else the directory names under
+    `$ELAN_HOME/toolchains` (`leanprover--lean4---v4.30.0` → `leanprover/lean4:v4.30.0`).
+    None when there is no elan at all: then lake/lean are not elan proxies and nothing
+    can be auto-installed. A failing `elan toolchain list` is a refusal (fail closed).
+    """
+    elan = shutil.which("elan")
+    if elan is not None:
+        p = subprocess.run(
+            [elan, "toolchain", "list"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+        )
+        if p.returncode != 0:
+            raise Refusal(
+                f"`elan toolchain list` failed (rc {p.returncode}); cannot prove the "
+                f"pinned toolchain is installed, so lake is not run (QBP#869): "
+                f"{p.stderr.strip()[-500:]}"
+            )
+        out = []
+        for ln in p.stdout.splitlines():
+            ln = ln.strip()
+            if not ln or ln.startswith("no installed toolchains"):
+                continue
+            out.append(normalise_toolchain(ln.split()[0]))
+        return out
+    home = Path(os.environ.get(ELAN_HOME_ENV) or Path.home() / ".elan")
+    d = home / "toolchains"
+    if not d.is_dir():
+        return None
+    return sorted(
+        normalise_toolchain(c.name.replace("---", ":").replace("--", "/"))
+        for c in d.iterdir()
+        if c.is_dir()
+    )
+
+
+def requested_toolchain(argv: List[str], cwd: Path) -> Optional[Tuple[str, str]]:
+    """(toolchain spec, where it came from) that elan's proxy would use for `argv` run in
+    `cwd`, in elan's precedence: a `+<toolchain>` first argument, then $ELAN_TOOLCHAIN,
+    then the nearest `lean-toolchain` file in `cwd` or its parents. None when nothing
+    names one (elan's default toolchain applies). Directory overrides (`elan override`)
+    are not consulted; the pin worktree is a fresh temp dir, which none names."""
+    if len(argv) > 1 and argv[1].startswith("+"):
+        return argv[1][1:], f"the `{argv[1]}` argument"
+    env = os.environ.get(ELAN_TOOLCHAIN_ENV)
+    if env:
+        return env, f"${ELAN_TOOLCHAIN_ENV}"
+    here = cwd.resolve()
+    for d in (here, *here.parents):
+        f = d / ELAN_TOOLCHAIN_FILE
+        if f.is_file():
+            spec = f.read_text(encoding="utf-8").strip()
+            if not spec:
+                raise Refusal(f"{f} is empty; elan cannot pick a toolchain (QBP#869)")
+            return spec, str(f)
+    return None
+
+
+def check_toolchain_installed(argv: List[str], cwd: Path) -> None:
+    """QBP#869 pre-flight, run before EVERY lake/lean call: the toolchain elan's proxy
+    would select for `argv` in `cwd` must already be installed, else a refusal —
+    "toolchain X not installed; install it deliberately (issue #869)" — and lake is
+    never run, so elan never downloads it (2.6 GB per toolchain; it degraded the box on
+    2026-12-02). No-op for a tool that is not an elan proxy, and when no elan exists."""
+    if Path(argv[0]).name not in ELAN_PROXIED_TOOLS:
+        return
+    req = requested_toolchain(argv, cwd)
+    if req is None:
+        return
+    spec, source = req
+    installed = installed_toolchains()
+    if installed is None:
+        return
+    want = normalise_toolchain(spec)
+    if want not in installed:
+        raise Refusal(
+            f"toolchain {want} not installed; install it deliberately (issue #869) — "
+            f"named by {source}; installed: {', '.join(installed) or 'none'}. elan "
+            f"would otherwise download it silently before running "
+            f"`{Path(argv[0]).name}`; if the run really needs it, run "
+            f"`elan toolchain install {want}` yourself first"
+        )
 
 
 def require_tool(name: str, why: str) -> str:
@@ -429,7 +591,7 @@ def missing_prover_tools() -> List[str]:
 def signal_exit(rc: int) -> Optional[str]:
     """`SIGSEGV (rc 139)` when `rc` is a death-by-signal exit code — negative from
     `subprocess` (the tool process itself was killed) or 128+N (the tool's wrapper —
-    run-bounded / `timeout` / a shell — reporting its child's signal); None for an
+    `timeout` / a shell — reporting its child's signal); None for an
     ordinary exit, including rc 128 and a 128+N that names no signal (RT N8 on PR #703).
     """
     n = -rc if rc < 0 else rc - 128 if rc > 128 else 0
@@ -443,13 +605,18 @@ def signal_exit(rc: int) -> Optional[str]:
 
 
 def run_tool(argv: List[str], cwd: Path) -> subprocess.CompletedProcess:
-    """Run a prover tool (under `tool_wrapper`) with its stdout/stderr captured. A tool
+    """Run a prover tool (under `tool_wrapper`) with its stdout/stderr captured. A
+    lake/lean call first passes `check_toolchain_installed` (QBP#869: a missing pinned
+    toolchain refuses here, before elan could download it). A tool
     that exits BY SIGNAL (`signal_exit`) is a refusal naming the tool and the signal — an
-    operator reads a binary crash or an external kill (run-bounded's memory cap is
-    SIGKILL), not a logic error of the tool or the encoder; fail-closed, never retried
-    (RT N8 on PR #703). An ordinary non-zero exit is the caller's to interpret."""
+    operator reads a binary crash or an external kill (e.g. boxrun's timeout or
+    thermal guard), not a logic error of the tool or the encoder; fail-closed, never
+    retried (RT N8 on PR #703). An ordinary non-zero exit is the caller's to interpret.
+    """
+    wrapper = tool_wrapper()
+    check_toolchain_installed(argv, cwd)
     p = subprocess.run(
-        [*tool_wrapper(), *argv],
+        [*wrapper, *argv],
         cwd=str(cwd),
         capture_output=True,
         text=True,
@@ -459,7 +626,7 @@ def run_tool(argv: List[str], cwd: Path) -> subprocess.CompletedProcess:
     if sig is not None:
         raise Refusal(
             f"prover tool {Path(argv[0]).name!r} exited by signal {sig} — a binary crash "
-            "or an external kill (run-bounded's memory cap is SIGKILL), not a logic "
+            "or an external kill (e.g. boxrun's timeout or thermal guard), not a logic "
             f"error of the tool or the encoder; argv `{shlex.join(argv)}` in {cwd}; "
             f"stderr: {p.stderr.strip()[-2000:] or '(empty)'}"
         )

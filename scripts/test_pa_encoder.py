@@ -103,10 +103,16 @@ def git(repo: Path, *args: str) -> str:
 # QBP#700 / QBP#696: the closure is derived by each prover's OWN tool, so every fixture
 # repo is a REAL (dependency-free) Lake project: `lakefile_for` lists every `.lean` under
 # proofs/ as an explicit root of lib «T» (Sprint12-Inherited/ files as bare roots of
-# lib «QBPSprint12» with its srcDir), `lean-toolchain` pins v4.30.0 so elan picks the
-# installed toolchain; a `.v` seed gets a `_CoqProject` (`-Q . Fx` + the files) unless
+# lib «QBPSprint12» with its srcDir), `lean-toolchain` pins the running checkout's own
+# toolchain (QBP#869: an installed one — a fixture must never make elan download; it was
+# v4.30.0 until the inter#325 bump left that toolchain only for the reference pins); a
+# `.v` seed gets a `_CoqProject` (`-Q . Fx` + the files) unless
 # the test brings its own. No Mathlib `require`, so `lake query` works offline.
-LEAN_TOOLCHAIN = "leanprover/lean4:v4.30.0\n"
+LEAN_TOOLCHAIN = (ROOT / "proofs/lean-toolchain").read_text(
+    encoding="utf-8"
+).strip() + "\n"
+LEAN_TOOLCHAIN_NAME = LEAN_TOOLCHAIN.strip()  # e.g. leanprover/lean4:v4.36.0
+LEAN_TOOLCHAIN_VERSION = LEAN_TOOLCHAIN_NAME.rsplit(":v", 1)[-1]  # e.g. 4.36.0
 
 
 def lakefile_for(files: dict) -> str:
@@ -156,6 +162,23 @@ def _skip_without_tools(tools) -> None:
         if os.environ.get(enc.REQUIRE_PROVER_TOOLS_ENV) == "1":
             pytest.fail(f"prover tools required: {missing}")
         pytest.skip(f"prover tool(s) not installed: {missing}")
+
+
+def _skip_without_pinned_toolchain(commit_sha: str) -> None:
+    """QBP#869: a reference-pin test needs the toolchain THAT pin names (v4.30.0 at
+    f452532 / 516dfcb). When it is not installed the encoder refuses (it never lets elan
+    download it), so skip — or, under QBP_REQUIRE_PROVER_TOOLS=1, FAIL — naming it. Call
+    after `_skip_without_tools`. Reads `elan toolchain list` only (never installs)."""
+    spec = git(ROOT, "show", f"{commit_sha}:{enc.LEAN_TOOLCHAIN_FILE}")
+    installed = enc.installed_toolchains()
+    want = enc.normalise_toolchain(spec)
+    if installed is not None and want not in installed:
+        msg = (
+            f"pinned toolchain {want} not installed (install it deliberately; QBP#869)"
+        )
+        if os.environ.get(enc.REQUIRE_PROVER_TOOLS_ENV) == "1":
+            pytest.fail(msg)
+        pytest.skip(msg)
 
 
 def mk_repo(
@@ -579,6 +602,7 @@ def test_reference_manifest_hash_cd_structure_constant_tables():
     """
     _needs_ref_commit()
     _skip_without_tools(("lake",))
+    _skip_without_pinned_toolchain(REF_COMMIT)
     a = anchor("PROOF-cd-structure-constant-tables", proof_file=CD_FILE)
     pinned, sources, flags = enc.pinned_sha_for(a, [], ROOT, REF_COMMIT)
     assert flags == []
@@ -622,6 +646,7 @@ def test_reference_manifest_hash_fano_companion_unchanged():
     """
     _needs_ref_commit()
     _skip_without_tools(("lake",))
+    _skip_without_pinned_toolchain(REF_COMMIT)
     a = anchor("PROOF-fano-table-equals-cd-products", proof_file=F3_FILE)
     pinned, sources, flags = enc.pinned_sha_for(a, [], ROOT, REF_COMMIT)
     assert flags == []
@@ -2844,6 +2869,7 @@ def _needs_commit(c: str):
 def test_reference_values_at_516dfcb_fano_unchanged_hessian_and_agda_moved():
     _needs_commit(REF2_COMMIT)
     _skip_without_tools(("lake", "agda"))
+    _skip_without_pinned_toolchain(REF2_COMMIT)
     sprint12 = (
         "Bi2Se3",
         "Crystallisation",
@@ -2982,19 +3008,27 @@ def test_prover_tools_present_when_required():
         ), f"prover tools required by the gate are missing: {missing}"
 
 
-def test_tool_wrapper_env_and_default():
-    """Every prover tool runs under `run-bounded 8G 1800` when it is on PATH, under the
-    env override when set (shell-split; "" disables), never under anything else."""
+def test_tool_wrapper_env_and_default(monkeypatch):
+    """QBP#869 / inter#332: the env override when set (shell-split; "" disables), else NO
+    wrapper inside a boxrun lease or on a GitHub Actions runner, else a refusal naming
+    boxrun — never `run-bounded` (retired), even when one is on PATH."""
     import unittest.mock as um
 
     with um.patch.dict(os.environ, {enc.PROVER_TOOL_WRAPPER_ENV: "/x/wrap 4G 60"}):
         assert enc.tool_wrapper() == ["/x/wrap", "4G", "60"]
     with um.patch.dict(os.environ, {enc.PROVER_TOOL_WRAPPER_ENV: ""}):
         assert enc.tool_wrapper() == []
-    env = {k: v for k, v in os.environ.items() if k != enc.PROVER_TOOL_WRAPPER_ENV}
-    with um.patch.dict(os.environ, env, clear=True):
-        rb = shutil.which("run-bounded")
-        assert enc.tool_wrapper() == ([rb, "8G", "1800"] if rb else [])
+    monkeypatch.delenv(enc.PROVER_TOOL_WRAPPER_ENV, raising=False)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.setattr(enc.shutil, "which", lambda n, *a, **k: f"/stub/{n}")
+    monkeypatch.setattr(enc, "inside_boxrun_lease", lambda *a, **k: True)
+    assert enc.tool_wrapper() == []  # inside a lease: boxrun is the envelope
+    monkeypatch.setattr(enc, "inside_boxrun_lease", lambda *a, **k: False)
+    with pytest.raises(SystemExit, match=r"only inside a boxrun lease.*inter#332"):
+        enc.tool_wrapper()
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert enc.tool_wrapper() == []  # disposable CI runner
+    monkeypatch.undo()
     # a missing tool is a refusal naming what needed it — never a fallback
     with um.patch.object(enc.shutil, "which", return_value=None):
         with pytest.raises(
@@ -3008,7 +3042,7 @@ def test_RT_N8_prover_tool_exiting_by_signal_is_named_in_the_refusal(tmp_path):
     """RT N8 (PR #703) / Gemini: a prover tool that dies by signal is a binary crash (or
     an external kill), not a logic error, and the Refusal says so — naming the TOOL and
     the SIGNAL — once, in `run_tool`, for every tool. Both exit conventions: the tool
-    itself killed (subprocess rc < 0) and a wrapper (run-bounded / timeout / a shell)
+    itself killed (subprocess rc < 0) and a wrapper (`timeout` / a shell)
     reporting its child's signal as 128+N. An ordinary non-zero exit (rc 1, Agda's 42,
     timeout's 124, a shell's 255) is NOT a signal and is returned to the caller as before.
     Mutant (drop the signal naming in `run_tool`) ⇒ KILLED."""
@@ -3022,7 +3056,7 @@ def test_RT_N8_prover_tool_exiting_by_signal_is_named_in_the_refusal(tmp_path):
     wrap.chmod(0o755)
     assert enc.signal_exit(-11) == "SIGSEGV (rc 139)"
     assert enc.signal_exit(139) == "SIGSEGV (rc 139)"
-    assert enc.signal_exit(137) == "SIGKILL (rc 137)"  # run-bounded's memory cap
+    assert enc.signal_exit(137) == "SIGKILL (rc 137)"  # e.g. timeout --kill-after
     for rc in (0, 1, 42, 124, 128, 255):
         assert enc.signal_exit(rc) is None, rc
     # (a) the tool itself is killed: subprocess reports -11
@@ -3035,7 +3069,7 @@ def test_RT_N8_prover_tool_exiting_by_signal_is_named_in_the_refusal(tmp_path):
     )
     assert "binary crash" in msg and "not a logic error" in msg
     assert "query --no-build" in msg and str(tmp_path) in msg
-    # (b) a wrapper reports the child's signal as 128+N (run-bounded's convention)
+    # (b) a wrapper reports the child's signal as 128+N (a shell's convention)
     with um.patch.dict(os.environ, {enc.PROVER_TOOL_WRAPPER_ENV: str(wrap)}):
         assert enc.tool_wrapper() == [str(wrap)]
         with pytest.raises(
@@ -3690,8 +3724,10 @@ def test_report_carries_toolchain_handle_closure_record_and_store_sha(tmp_path):
     out = run_encoder(ledger, repo, tmp_path / "ev", tmp_path)
     rep = out["report"]
     tc = rep["closure_toolchain"]
-    assert tc["lean_toolchain"] == "leanprover/lean4:v4.30.0"
-    assert tc["lake"].startswith("Lake version") and "4.30.0" in tc["lake"]
+    assert tc["lean_toolchain"] == LEAN_TOOLCHAIN_NAME
+    assert (
+        tc["lake"].startswith("Lake version") and LEAN_TOOLCHAIN_VERSION in tc["lake"]
+    )
     assert tc["agda"].startswith("Agda version") or tc["agda"] == "not installed"
     assert (
         tc["coqc"].startswith("The Coq Proof Assistant")
@@ -3708,9 +3744,7 @@ def test_report_carries_toolchain_handle_closure_record_and_store_sha(tmp_path):
     )
     assert c["nonlocal_namespaces"] == []
     md = (tmp_path / "report.md").read_text()
-    assert (
-        "closure toolchain handle (QBP#700)" in md and "leanprover/lean4:v4.30.0" in md
-    )
+    assert "closure toolchain handle (QBP#700)" in md and LEAN_TOOLCHAIN_NAME in md
     assert "(closure by lake)" in md and "evidence store sha" in md
     assert (
         "Lake's facets" in rep["pinned_sha_convention"]
@@ -3761,6 +3795,7 @@ def test_full_target_vector_at_516dfcb_equals_committed_report_except_the_four_r
     Also: no `.olean` and no `.lake/build` appear in the pin worktree (no build)."""
     _needs_commit(REF2_COMMIT)
     _skip_without_tools(("lake", "agda"))
+    _skip_without_pinned_toolchain(REF2_COMMIT)
     # (the ledger path is taken from the encoder, not spelled here: the confined-writer
     # guard in tests/test_cth_ledger_edit.py taints any name assigned from that literal)
     ledger_rel = enc.LEDGER.relative_to(enc.ROOT).as_posix()
@@ -3806,3 +3841,234 @@ def test_full_target_vector_at_516dfcb_equals_committed_report_except_the_four_r
     # the handle at the pin
     tc = enc.toolchain_handle(ROOT, REF2_COMMIT)
     assert tc["lean_toolchain"] == "leanprover/lean4:v4.30.0" and "4.30.0" in tc["lake"]
+
+
+# ---------------------------------------------------------------------------------------
+# QBP#869: hermetic toolchain (no elan auto-download) + boxrun replaces run-bounded.
+# These run WITHOUT prover tools: `elan`, `lake` and `run-bounded` are stub scripts on a
+# PATH that holds nothing else of the kind. Each stub logs its argv; any install / fetch
+# shape logs FORBIDDEN and exits 99, so a test also proves nothing was downloaded.
+# ---------------------------------------------------------------------------------------
+STUB_ELAN = """#!/bin/sh
+echo "elan $*" >> "$QBP869_LOG"
+if [ "$1" = toolchain ] && [ "$2" = list ]; then
+  cat "$QBP869_INSTALLED"
+  exit 0
+fi
+echo "FORBIDDEN elan $*" >> "$QBP869_LOG"
+echo "stub elan: install/fetch attempted: $*" >&2
+exit 99
+"""
+STUB_LAKE = """#!/bin/sh
+echo "lake $*" >> "$QBP869_LOG"
+case "$1" in
+  --version) echo "Lake version 0.0.0-stub (Lean version 9.99.0)"; exit 0 ;;
+  update|exe|+*) echo "FORBIDDEN lake $*" >> "$QBP869_LOG"; exit 99 ;;
+  translate-config) echo "stub lake: stop after translate-config" >&2; exit 3 ;;
+esac
+exit 0
+"""
+STUB_RUN_BOUNDED = """#!/bin/sh
+echo "run-bounded $*" >> "$QBP869_LOG"
+exit 98
+"""
+MISSING_TC = "leanprover/lean4:v9.99.0"
+
+
+def _stub_tools(tmp_path: Path, monkeypatch, installed: list, elan: bool = True):
+    """A stub bin dir first on a PATH of /usr/bin:/bin only (git, sh) — no real elan /
+    lake reachable — plus a throwaway ELAN_HOME. Returns (bin dir, log path)."""
+    sb = tmp_path / "stubbin"
+    sb.mkdir()
+    stubs = {"lake": STUB_LAKE, "run-bounded": STUB_RUN_BOUNDED}
+    if elan:
+        stubs["elan"] = STUB_ELAN
+    for name, body in stubs.items():
+        f = sb / name
+        f.write_text(body)
+        f.chmod(0o755)
+    log = tmp_path / "stub.log"
+    log.write_text("")
+    inst = tmp_path / "installed.txt"
+    inst.write_text("".join(f"{t}\n" for t in installed))
+    monkeypatch.setenv("PATH", f"{sb}:/usr/bin:/bin")
+    monkeypatch.setenv("QBP869_LOG", str(log))
+    monkeypatch.setenv("QBP869_INSTALLED", str(inst))
+    monkeypatch.setenv(enc.ELAN_HOME_ENV, str(tmp_path / "elan-home"))
+    monkeypatch.delenv(enc.ELAN_TOOLCHAIN_ENV, raising=False)
+    monkeypatch.setenv(enc.PROVER_TOOL_WRAPPER_ENV, "")  # wrapper is tested separately
+    assert shutil.which("lake") == str(sb / "lake")
+    return sb, log
+
+
+def _lean_pin_repo(tmp_path: Path, toolchain: str):
+    repo = mk_repo(
+        tmp_path,
+        {
+            "proofs/QBP/A.lean": "theorem a : True := trivial\n",
+            "proofs/lean-toolchain": toolchain + "\n",
+        },
+        skip_without_tools=False,
+    )
+    return repo, git(repo, "rev-parse", "HEAD")
+
+
+def test_869_missing_pinned_toolchain_fails_fast_lake_never_runs(tmp_path, monkeypatch):
+    """QBP#869 AC1+AC2: a pin whose `proofs/lean-toolchain` names a toolchain that is not
+    installed REFUSES in the pin worktree BEFORE any lake call — "toolchain X not
+    installed; install it deliberately (issue #869)" — so elan's proxy never runs and
+    nothing is downloaded: the only tool invocation is `elan toolchain list`. Covers
+    every lake entry point (translate-config via `lean_workspace`, `lake --version` via
+    `toolchain_handle`). Mutant: drop the pre-flight in `run_tool` ⇒ KILLED."""
+    _, log = _stub_tools(tmp_path, monkeypatch, [LEAN_TOOLCHAIN_NAME + " (default)"])
+    repo, c0 = _lean_pin_repo(tmp_path, MISSING_TC)
+    try:
+        with pytest.raises(SystemExit) as ei:
+            enc.lean_workspace(repo, c0)
+        msg = str(ei.value)
+        assert msg.startswith(
+            f"REFUSED: toolchain {MISSING_TC} not installed; install it deliberately "
+            "(issue #869)"
+        ), msg
+        assert "proofs/lean-toolchain" in msg and LEAN_TOOLCHAIN_NAME in msg
+        with pytest.raises(SystemExit, match=f"toolchain {MISSING_TC} not installed"):
+            enc.toolchain_handle(repo, c0)
+    finally:
+        enc.cleanup_pin_worktrees()
+    calls = log.read_text().splitlines()
+    assert calls and all(c == "elan toolchain list" for c in calls), calls
+    assert not any(c.startswith("lake") for c in calls)  # lake never invoked
+    assert "FORBIDDEN" not in log.read_text()  # no install / fetch attempted
+
+
+def test_869_installed_pinned_toolchain_proceeds_to_lake(tmp_path, monkeypatch):
+    """QBP#869: the same pin with its toolchain installed passes the pre-flight and lake
+    runs (the stub stops it at translate-config, so the refusal is Lake's, not ours)."""
+    _, log = _stub_tools(tmp_path, monkeypatch, [MISSING_TC, LEAN_TOOLCHAIN_NAME])
+    repo, c0 = _lean_pin_repo(tmp_path, MISSING_TC)
+    try:
+        with pytest.raises(SystemExit, match="`lake translate-config toml` failed"):
+            enc.lean_workspace(repo, c0)
+        wt = enc.pin_worktree(repo, c0)
+        p = enc.run_tool([shutil.which("lake"), "--version"], wt / "proofs")
+        assert p.returncode == 0 and "stub" in p.stdout
+    finally:
+        enc.cleanup_pin_worktrees()
+    calls = log.read_text().splitlines()
+    assert any(c.startswith("lake translate-config toml ") for c in calls), calls
+    assert "lake --version" in calls
+    assert "FORBIDDEN" not in log.read_text()
+
+
+def test_869_toolchain_resolution_units(tmp_path, monkeypatch):
+    """QBP#869: elan's naming and precedence as the pre-flight models them — a bare or
+    v-less version gains elan's default origin and `v`; `+tc` beats $ELAN_TOOLCHAIN beats
+    the nearest `lean-toolchain` (parents searched); with no elan on PATH the installed
+    set is $ELAN_HOME/toolchains (`leanprover--lean4---vX` → `leanprover/lean4:vX`); a
+    non-proxy tool (agda) is never checked; a channel (needs the network) never matches.
+    """
+    assert enc.normalise_toolchain("v4.30.0") == "leanprover/lean4:v4.30.0"
+    assert enc.normalise_toolchain("4.30.0") == "leanprover/lean4:v4.30.0"
+    assert enc.normalise_toolchain(" leanprover/lean4:v4.36.0\n") == (
+        "leanprover/lean4:v4.36.0"
+    )
+    assert enc.normalise_toolchain("stable") == "leanprover/lean4:stable"
+    _, log = _stub_tools(tmp_path, monkeypatch, [], elan=False)
+    home = tmp_path / "elan-home" / "toolchains"
+    (home / "leanprover--lean4---v4.36.0").mkdir(parents=True)
+    assert enc.installed_toolchains() == ["leanprover/lean4:v4.36.0"]
+    d = tmp_path / "proj" / "proofs" / "sub"
+    d.mkdir(parents=True)
+    (tmp_path / "proj" / "proofs" / "lean-toolchain").write_text("v4.36.0\n")
+    lake = shutil.which("lake")
+    assert enc.requested_toolchain([lake, "query"], d)[0] == "v4.36.0"
+    enc.check_toolchain_installed([lake, "query"], d)  # installed: no refusal
+    with pytest.raises(SystemExit, match="toolchain leanprover/lean4:stable not"):
+        enc.check_toolchain_installed([lake, "+stable", "query"], d)
+    monkeypatch.setenv(enc.ELAN_TOOLCHAIN_ENV, "v4.30.0")
+    assert enc.requested_toolchain([lake], d) == ("v4.30.0", "$ELAN_TOOLCHAIN")
+    with pytest.raises(SystemExit, match="v4.30.0 not installed.*ELAN_TOOLCHAIN"):
+        enc.check_toolchain_installed([lake], d)
+    enc.check_toolchain_installed(["/usr/bin/agda", "--version"], d)  # not a proxy
+    monkeypatch.delenv(enc.ELAN_TOOLCHAIN_ENV)
+    shutil.rmtree(tmp_path / "elan-home")
+    assert enc.installed_toolchains() is None  # no elan anywhere: nothing to install
+    enc.check_toolchain_installed([lake, "query"], d)
+    assert log.read_text() == ""  # none of this ran a tool
+
+
+def _fake_proc(root: Path, chain: list) -> None:
+    """chain: [(pid, ppid, argv)], a fake /proc for `inside_boxrun_lease`."""
+    for pid, ppid, argv in chain:
+        d = root / str(pid)
+        d.mkdir(parents=True)
+        (d / "cmdline").write_bytes(b"\0".join(a.encode() for a in argv) + b"\0")
+        (d / "stat").write_text(f"{pid} ({Path(argv[0]).name}) S {ppid} 1 1 0\n")
+
+
+def test_869_inside_boxrun_lease_by_ancestry(tmp_path):
+    """QBP#869: boxrun passes its child no lease variable, so a lease is an ancestor whose
+    argv[0]/argv[1] basename is boxrun (`bash ~/.local/bin/boxrun ...` — the shape seen
+    on the box). Fake /proc: under boxrun ⇒ True; a plain shell chain ⇒ False; a name
+    that merely CONTAINS boxrun ⇒ False. Live: a child of a script named `boxrun` ⇒ True.
+    """
+    inside = tmp_path / "in"
+    _fake_proc(
+        inside,
+        [
+            (300, 200, ["python3", "-m", "pytest"]),
+            (200, 100, ["bash", "/home/u/.local/bin/boxrun", "--mem-mb", "2048"]),
+            (100, 1, ["-bash"]),
+        ],
+    )
+    assert enc.inside_boxrun_lease(300, inside) is True
+    outside = tmp_path / "out"
+    _fake_proc(
+        outside,
+        [
+            (300, 200, ["python3", "-m", "pytest"]),
+            (200, 100, ["bash", "-c", "echo boxrun-is-mentioned-only"]),
+            (100, 1, ["/usr/bin/not-boxrun"]),
+        ],
+    )
+    assert enc.inside_boxrun_lease(300, outside) is False
+    assert enc.inside_boxrun_lease(999, outside) is False  # unreadable ⇒ not a lease
+    fake = tmp_path / "bin" / "boxrun"
+    fake.parent.mkdir()
+    fake.write_text('#!/bin/sh\n"$@"\n')  # not exec: the script stays the parent
+    fake.chmod(0o755)
+    code = (
+        f"import sys; sys.path.insert(0, {str(HERE)!r}); "
+        "import encode_pa_from_evidence as e; print(e.inside_boxrun_lease())"
+    )
+    out = subprocess.run(
+        [str(fake), sys.executable, "-c", code], capture_output=True, text=True
+    )
+    assert out.stdout.strip() == "True", out.stderr
+
+
+def test_869_run_tool_wrapper_inside_and_outside_boxrun(tmp_path, monkeypatch):
+    """QBP#869 AC3 (inter#332): with a `run-bounded` on PATH, `run_tool` NEVER uses it —
+    inside a boxrun lease the tool runs bare; outside one (not CI) `run_tool` refuses
+    with a hint to run under boxrun and the tool never runs. The explicit env override
+    still wins. Mutant: restore the run-bounded default ⇒ KILLED."""
+    _, log = _stub_tools(tmp_path, monkeypatch, [LEAN_TOOLCHAIN_NAME])
+    monkeypatch.delenv(enc.PROVER_TOOL_WRAPPER_ENV)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    tool = tmp_path / "stubbin" / "agda"
+    tool.write_text('#!/bin/sh\necho "agda $*" >> "$QBP869_LOG"\n')
+    tool.chmod(0o755)
+    monkeypatch.setattr(enc, "inside_boxrun_lease", lambda *a, **k: True)
+    assert enc.tool_wrapper() == []
+    assert enc.run_tool([str(tool), "--version"], tmp_path).returncode == 0
+    assert log.read_text().splitlines() == ["agda --version"]
+    monkeypatch.setattr(enc, "inside_boxrun_lease", lambda *a, **k: False)
+    with pytest.raises(SystemExit) as ei:
+        enc.run_tool([str(tool), "--version"], tmp_path)
+    msg = str(ei.value)
+    assert "only inside a boxrun lease" in msg and "boxrun --mem-mb" in msg
+    assert enc.PROVER_TOOL_WRAPPER_ENV in msg
+    assert log.read_text().splitlines() == ["agda --version"]  # no new run, no wrapper
+    monkeypatch.setenv(enc.PROVER_TOOL_WRAPPER_ENV, "")  # explicit override still wins
+    assert enc.run_tool([str(tool), "-V"], tmp_path).returncode == 0
+    assert "run-bounded" not in log.read_text()
