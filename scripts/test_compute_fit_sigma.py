@@ -623,6 +623,27 @@ def test_main_dry_run_without_pr_does_not_raise(tmp_path, monkeypatch):
     assert json.loads(ledger_path.read_text()) == _minimal_candidate_ledger()
 
 
+def test_history_source_overrides_only_the_appended_entry_source(tmp_path, monkeypatch):
+    ledger_path = tmp_path / "ledger.json"
+    _write_canonical_ledger(ledger_path, _minimal_candidate_ledger())
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "compute_fit_sigma.py",
+            "--ledger",
+            str(ledger_path),
+            "--pr",
+            "900",
+            "--history-source",
+            "QBP#809 phase-2 batch-1 pin",
+        ],
+    )
+    cfs.main()
+    entry = json.loads(ledger_path.read_text())["anchors"][0]["fit_history"][-1]
+    assert entry["source"] == "QBP#809 phase-2 batch-1 pin"
+
+
 # ---- is_candidate: only anchors with BOTH numeric fields are touched -----------------
 
 

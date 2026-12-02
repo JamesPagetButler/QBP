@@ -248,7 +248,7 @@ def append_fit_history(anchor, entry):
     return history + [entry]
 
 
-def evaluate(anchor, ledger_version, date, apply_caps):
+def evaluate(anchor, ledger_version, date, apply_caps, source=None):
     """Compute the full update for one candidate anchor. fit_sigma/fit_history are
     always real, computed data. `status` is only actually changed when apply_caps is
     True (T1: phase 1 defaults to report mode — the #809 ruling caps only where a
@@ -276,7 +276,7 @@ def evaluate(anchor, ledger_version, date, apply_caps):
     entry = {
         "date": date,
         "predicted_value": anchor["predicted_value"],
-        "source": prediction_source(anchor),
+        "source": source or prediction_source(anchor),
         "ledger_version": ledger_version,
         "fit_sigma": fit_sigma,
     }
@@ -322,6 +322,14 @@ def main():
         ),
     )
     ap.add_argument("--ledger", default=str(LEDGER))
+    ap.add_argument(
+        "--history-source",
+        help=(
+            "Override fit_history[].source for every entry THIS run appends (default: "
+            "the anchor's own prediction-source pointer). Phase 2 uses it to cite the "
+            "change that moved the fit, e.g. 'QBP#809 phase-2 batch-1 pin (PR #N)'."
+        ),
+    )
     ap.add_argument(
         "--pr",
         type=int,
@@ -388,7 +396,9 @@ def main():
             # this candidate actually changes BEFORE declaring it to ed.record(), so an
             # idempotent re-run (Gemini G1/G2) declares nothing and raises no silent-
             # no-op ConfinementError.
-            upd = evaluate(raw, fragment_id, date, args.apply_caps)
+            upd = evaluate(
+                raw, fragment_id, date, args.apply_caps, source=args.history_source
+            )
             touched.append(upd["summary"])
             if upd["fit_sigma"] is None:
                 n_null += 1
