@@ -638,8 +638,18 @@ def hermetic_tool_argv(
     X not installed; install it deliberately (issue #869)"; listed but binary missing.
     """
     tool = argv[0]
+    if os.sep not in tool and not (os.altsep and os.altsep in tool):
+        # a bare name is resolved the way subprocess would (PATH), never cwd-relative:
+        # judging "lake" against the cwd would call elan's PATH proxy a non-proxy
+        found = shutil.which(tool)
+        if found is None:
+            raise Refusal(
+                f"prover tool {tool!r} not found on PATH; the encoder runs a resolved "
+                "binary or nothing (issue #869)"
+            )
+        tool = found
     if not is_elan_proxy(tool):
-        return list(argv), {}
+        return [tool, *argv[1:]], {}
     name = Path(tool).name
     req = requested_toolchain(argv, cwd)
     if req is None:

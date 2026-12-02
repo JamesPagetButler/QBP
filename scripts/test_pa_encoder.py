@@ -4077,6 +4077,28 @@ def test_869_proxy_detected_from_the_binary_even_without_an_elan_home(
     assert calls == ["tc-lake sys --version ELAN=unset LOL=unset"], calls
 
 
+def test_869_bare_tool_name_is_resolved_on_path_not_cwd(tmp_path, monkeypatch):
+    """Gemini r3 nit on PR #873: a bare `lake` (no path separator) is resolved via PATH
+    before the proxy decision, exactly as subprocess would run it — so a PATH entry that
+    is elan's proxy is still swapped for the toolchain's own binary (no FORBIDDEN). A
+    bare name not on PATH refuses. Mutant: drop the which-resolution ⇒ KILLED."""
+    home, log = _stub_tools(tmp_path, monkeypatch, [LEAN_TOOLCHAIN_NAME])
+    d = tmp_path / "proj"
+    d.mkdir()
+    (d / "lean-toolchain").write_text(LEAN_TOOLCHAIN)
+    tcdir = enc.toolchain_dir_under(home, LEAN_TOOLCHAIN_NAME)
+    p = enc.run_tool(["lake", "--version"], d)
+    assert p.returncode == 0 and tcdir.name in p.stdout, (p.stdout, p.stderr)
+    assert enc.hermetic_tool_argv(["lake", "query"], d)[0] == [
+        str(tcdir / "bin" / "lake"),
+        "query",
+    ]
+    with pytest.raises(SystemExit, match="'no-such-tool' not found on PATH"):
+        enc.hermetic_tool_argv(["no-such-tool", "x"], d)
+    calls = _forbidden_free(log)
+    assert f"tc-lake {tcdir.name} --version ELAN= LOL=unset" in calls, calls
+
+
 def test_869_near_miss_toolchain_names_refuse(tmp_path, monkeypatch):
     """RT finding 4 on PR #873: membership is EXACT. `v4.3` with only `v4.30.0` installed,
     and `v4.30.0` with only `v4.30.0-rc1` installed, both refuse as "not installed"
