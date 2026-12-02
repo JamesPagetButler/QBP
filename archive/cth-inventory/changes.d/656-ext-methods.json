@@ -1,7 +1,7 @@
 {
   "issue": 656,
   "slug": "ext-methods",
-  "pr": 866,
+  "pr": 867,
   "encoder": "scripts/encode_656a_ext_methods.py",
   "note": "QBP#656 section A (qbp-oppenheimer ruling: external methods become EXT-method-* anchors). 11 new anchors EXT-method-{rge,slater,ie,screening,electronegativity,tpd,teff,lambda,xi,ionic-radii,tolerance}: provenance T, provenance_kind theory-external, status coherent, tier 3, no value/error fields, one external reference each (checked against Crossref metadata only; Jackson against Open Library at book level, chapter not verified). The ids ie, screening, tpd, teff, lambda were INTERPRETED from the citing anchors' text, which each record quotes; ie and screening keep their reference, tpd, teff and lambda are unpinned (measured_source 'unpinned (interpretation only; see citing text)') because the quoted text names nothing the candidate paper contains. 10 owner anchors re-pointed DERIV-<m> -> EXT-method-<m> in prediction_chain (MEAS-sin2tw, MEAS-alphas, MEAS-udd, MEAS-delta, MEAS-jd, MEAS-tolfac, FLAG-J, FLAG-xi, FLAG-postd-IE, PRED-willow-j) and 4 chains[] weakest_link_id re-pointed (CHAIN-alpha-to-udd, CHAIN-alpha-to-tolerance, CHAIN-udd-to-J, CHAIN-udd-to-Jd). Register: 11 unresolved-id entries removed, 1 dangling-derived-chain entry added (PRED-willow-j, until #857 makes EXT-* terminal). Encoding: qbp-implementor writer lane.",
   "touched_ids": [

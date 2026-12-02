@@ -45,7 +45,7 @@ LEDGER = ROOT / "archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json"
 REGISTER = ROOT / "docs/cth/root-audit-register.json"
 FRAGMENT_ISSUE = 656
 FRAGMENT_SLUG = "ext-methods"
-DEFAULT_PR = 866
+DEFAULT_PR = 867
 ISSUE_URL = "https://github.com/JamesPagetButler/QBP/issues/656"
 
 METHODS = (
