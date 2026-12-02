@@ -312,6 +312,36 @@ ELAN_TOOLCHAIN_FILE = "lean-toolchain"
 ELAN_TOOLCHAIN_ENV = "ELAN_TOOLCHAIN"  # elan's own override; it beats the file
 ELAN_HOME_ENV = "ELAN_HOME"
 ELAN_DEFAULT_ORIGIN = "leanprover/lean4"
+# RT r2 B1 on PR #873: the elan-family tools (every proxy elan installs). They run as-is
+# only from a real toolchain's `bin/` or under the operator's explicit opt-in; anything
+# else is resolved to the named toolchain's own binary or refused (`hermetic_tool_argv`).
+ELAN_FAMILY_TOOLS = ("lake", "lean", "leanc", "leanmake", "leanchecker", "leanpkg")
+# "the operator asserts lake/lean on PATH are not elan proxies" (a system install with no
+# elan): set to "1" to run them as-is. Never set it on a box with elan.
+NON_ELAN_LEAN_ENV = "QBP_NON_ELAN_LEAN"
+# Second layer: any HTTP(S) download from an elan-family tool goes to a dead port. The
+# encoder's lake calls (`query --no-build`, `translate-config`, `env lean
+# --print-libdir`, `--version`) are offline, so this costs nothing.
+OFFLINE_PROXY = "http://127.0.0.1:9"
+ELAN_TOOL_ENV: Dict[str, Optional[str]] = {
+    "ELAN": "",  # Lake: elan disabled (no restart-via-elan)
+    "LAKE_OVERRIDE_LEAN": None,  # Lake: use the co-located lean
+    "ELAN_HOME": None,
+    "ELAN_TOOLCHAIN": None,
+    "LEAN_SYSROOT": None,
+    "LEAN": None,
+    **{
+        v: OFFLINE_PROXY
+        for v in (
+            "HTTPS_PROXY",
+            "HTTP_PROXY",
+            "ALL_PROXY",
+            "https_proxy",
+            "http_proxy",
+            "all_proxy",
+        )
+    },
+}
 ELAN_LIST_TIMEOUT_S = 120  # `elan toolchain list` budget; a hang is a refusal (QBP#869)
 # Where the running checkout keeps the Lake dependency sources + the manifest that
 # resolves them (gitignored, so no pinned commit carries them — G-L2). Defaults: the
@@ -580,33 +610,17 @@ def elan_home() -> Path:
     return Path(os.environ.get(ELAN_HOME_ENV) or Path.home() / ".elan")
 
 
-def is_elan_proxy(tool: str) -> bool:
-    """True when `tool` is an elan proxy — i.e. the elan binary itself under another name
-    (elan installs `lake`, `lean`, `leanc`, … as hardlinks or symlinks to `elan`): its
-    realpath is named `elan`, or it is the same inode as an `elan` beside it (by path or
-    realpath), in $ELAN_HOME/bin, or on PATH; or it lives in a `*/.elan/bin` dir. Decided
-    from the binary, never from whether an elan home exists (a proxy pointed at a missing
-    $ELAN_HOME creates it and downloads into it — RT finding 3 on PR #873)."""
-    p = Path(tool)
+def is_toolchain_binary(tool: str) -> bool:
+    """True when `tool`'s realpath sits in `*/toolchains/*/bin/` — a real toolchain's own
+    binary, which has no download path. The ONLY shape an elan-family tool may run
+    as-is without the operator's opt-in (`NON_ELAN_LEAN_ENV`): an allowlist, so a proxy
+    in any disguise (a hardlink or byte copy of elan elsewhere, a wrapper script that
+    execs the proxy) is never mistaken for a plain binary (RT r2 B1 on PR #873)."""
     try:
-        rp = p.resolve()
+        rp = Path(tool).resolve()
     except OSError:
-        rp = p
-    if rp.name == "elan":
-        return True
-    cands = [p.parent / "elan", rp.parent / "elan", elan_home() / "bin" / "elan"]
-    on_path = shutil.which("elan")
-    if on_path:
-        cands.append(Path(on_path))
-    for e in cands:
-        try:
-            if e.is_file() and os.path.samefile(rp, e):
-                return True
-        except OSError:
-            continue
-    return any(
-        q.parent.name == "bin" and q.parent.parent.name == ".elan" for q in (p, rp)
-    )
+        return False
+    return rp.parent.name == "bin" and rp.parent.parent.parent.name == "toolchains"
 
 
 def toolchain_dir_under(home: Path, name: str) -> Path:
@@ -624,18 +638,26 @@ def hermetic_tool_argv(
     argv: List[str], cwd: Path
 ) -> Tuple[List[str], Dict[str, Optional[str]]]:
     """QBP#869, run before EVERY prover-tool call: (argv to run, env changes). A tool
-    that is not an elan proxy (`is_elan_proxy`; e.g. a system or CI install without elan,
-    agda, coqdep) runs unchanged. An elan proxy is NEVER run: the toolchain named for it
+    outside ELAN_FAMILY_TOOLS (agda, coqdep, …) runs unchanged. An elan-family tool
+    (`lake`, `lean`, …) is FAIL-CLOSED (RT r2 B1 on PR #873: an allowlist, not a
+    proxy detector): it runs as-is ONLY when its realpath is a real toolchain binary
+    (`is_toolchain_binary`: `*/toolchains/*/bin/`) or the operator set
+    $QBP_NON_ELAN_LEAN=1 ("lake/lean on PATH are not elan proxies"). Anything else —
+    elan's proxy in whatever form — is never run: the toolchain named for it
     (`requested_toolchain`: `+tc`, $ELAN_TOOLCHAIN, nearest `lean-toolchain`) must be in
     `installed_toolchains()` by exact name, and its own binary
     `$ELAN_HOME/toolchains/<tc>/bin/<tool>` runs instead (a `+tc` argument is dropped).
     A real toolchain binary cannot download, and elan's default toolchain and directory
-    overrides cannot redirect it. Lake run from `<sysroot>/bin` uses its co-located
-    `lean` (Lake `findLakeLeanJointHome?`), unless LAKE_OVERRIDE_LEAN is set — so it is
-    removed — and `ELAN=""` disables Lake's own elan detection (Lake would otherwise
-    restart itself via elan after a toolchain update). Refusals: no toolchain named
-    (elan would pick its default / an override — RT findings 1–2 on PR #873); "toolchain
-    X not installed; install it deliberately (issue #869)"; listed but binary missing.
+    overrides cannot redirect it. Every elan-family run gets ELAN_TOOL_ENV: `ELAN=""`
+    (Lake's own elan detection off — Lake would otherwise restart itself via elan after
+    a toolchain update), LAKE_OVERRIDE_LEAN removed (Lake run from `<sysroot>/bin` then
+    uses its co-located `lean`, `findLakeLeanJointHome?`), ELAN_HOME / ELAN_TOOLCHAIN /
+    LEAN_SYSROOT / LEAN removed (hygiene), and every proxy variable pointed at a dead
+    port (`OFFLINE_PROXY`) so any download fails fast — the encoder's lake calls are all
+    offline: `query --no-build`, `translate-config`, `env lean --print-libdir`,
+    `--version`. Refusals: no toolchain named (elan would pick its default / an override
+    — RT findings 1–2 on PR #873); "toolchain X not installed; install it deliberately
+    (issue #869)"; listed but binary missing.
     """
     tool = argv[0]
     if os.sep not in tool and not (os.altsep and os.altsep in tool):
@@ -648,9 +670,12 @@ def hermetic_tool_argv(
                 "binary or nothing (issue #869)"
             )
         tool = found
-    if not is_elan_proxy(tool):
-        return [tool, *argv[1:]], {}
     name = Path(tool).name
+    if name not in ELAN_FAMILY_TOOLS:
+        return [tool, *argv[1:]], {}
+    env = dict(ELAN_TOOL_ENV)
+    if is_toolchain_binary(tool) or os.environ.get(NON_ELAN_LEAN_ENV) == "1":
+        return [tool, *argv[1:]], env
     req = requested_toolchain(argv, cwd)
     if req is None:
         raise Refusal(
@@ -661,7 +686,7 @@ def hermetic_tool_argv(
         )
     spec, source = req
     want = normalise_toolchain(spec)
-    installed = installed_toolchains() or []  # a proxy with no elan home: none
+    installed = installed_toolchains() or []  # no elan home: nothing is installed
     if want not in installed:
         raise Refusal(
             f"toolchain {want} not installed; install it deliberately (issue #869) — "
@@ -677,7 +702,7 @@ def hermetic_tool_argv(
             "(issue #869)"
         )
     rest = argv[2:] if len(argv) > 1 and argv[1].startswith("+") else argv[1:]
-    return [str(binary), *rest], {"ELAN": "", "LAKE_OVERRIDE_LEAN": None}
+    return [str(binary), *rest], env
 
 
 def require_tool(name: str, why: str) -> str:

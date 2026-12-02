@@ -3851,7 +3851,7 @@ def test_full_target_vector_at_516dfcb_equals_committed_report_except_the_four_r
 # them. Any proxy invocation, or any elan command but `toolchain list`, logs FORBIDDEN and
 # exits 99 — a real proxy is what downloads, so FORBIDDEN-free proves nothing could be
 # fetched. Each installed toolchain gets `toolchains/<dir>/bin/{lake,lean}` stubs that
-# log `tc-<tool> <dir> <argv> ELAN=<…> LOL=<LAKE_OVERRIDE_LEAN>`. PATH = <stubbin
+# log `tc-<tool> <dir> <argv> | <the env vars the guard sets or drops>`. PATH = <stubbin
 # (run-bounded, agda)>:<elan home>/bin:/usr/bin:/bin, so no real elan/lake is reachable.
 # ---------------------------------------------------------------------------------------
 STUB_ELAN = """#!/bin/sh
@@ -3868,7 +3868,11 @@ exit 99
 STUB_TC_TOOL = """#!/bin/sh
 tc=$(basename "$(dirname "$(dirname "$0")")")
 me=$(basename "$0")
-echo "tc-$me $tc $* ELAN=${ELAN-unset} LOL=${LAKE_OVERRIDE_LEAN-unset}" >> "$QBP869_LOG"
+echo "tc-$me $tc $* | ELAN=${ELAN-unset} LOL=${LAKE_OVERRIDE_LEAN-unset}\
+ EH=${ELAN_HOME-unset} ET=${ELAN_TOOLCHAIN-unset} LS=${LEAN_SYSROOT-unset}\
+ LN=${LEAN-unset} HP=${HTTPS_PROXY-unset} HTP=${HTTP_PROXY-unset}\
+ AP=${ALL_PROXY-unset} hp=${https_proxy-unset} htp=${http_proxy-unset}\
+ ap=${all_proxy-unset}" >> "$QBP869_LOG"
 case "$1" in
   --version) echo "Lake version 0.0.0-stub ($tc)"; exit 0 ;;
   translate-config) echo "stub lake: stop after translate-config" >&2; exit 3 ;;
@@ -3880,6 +3884,13 @@ echo "run-bounded $*" >> "$QBP869_LOG"
 exit 98
 """
 MISSING_TC = "leanprover/lean4:v9.99.0"
+# what every elan-family run must see (RT r2 on PR #873): ELAN="" and every proxy var on
+# the dead port; LAKE_OVERRIDE_LEAN / ELAN_HOME / ELAN_TOOLCHAIN / LEAN_SYSROOT / LEAN gone
+_DEAD = "http://127.0.0.1:9"
+ENV_OK = (
+    "| ELAN= LOL=unset EH=unset ET=unset LS=unset LN=unset "
+    f"HP={_DEAD} HTP={_DEAD} AP={_DEAD} hp={_DEAD} htp={_DEAD} ap={_DEAD}"
+)
 MISSING_TC_DIR = "leanprover--lean4---v9.99.0"
 
 
@@ -4007,8 +4018,8 @@ def test_869_installed_toolchain_runs_its_own_binary_never_the_proxy(
         c.startswith(f"tc-lake {MISSING_TC_DIR} translate-config toml ")
         for c in tc_calls
     ), calls
-    assert f"tc-lake {MISSING_TC_DIR} --version ELAN= LOL=unset" in calls
-    assert all(c.endswith("ELAN= LOL=unset") for c in tc_calls), tc_calls
+    assert f"tc-lake {MISSING_TC_DIR} --version {ENV_OK}" in calls, calls
+    assert all(c.endswith(ENV_OK) for c in tc_calls), tc_calls
     assert not any("+leanprover" in c for c in tc_calls)  # +tc dropped from argv
 
 
@@ -4038,43 +4049,89 @@ def test_869_pin_naming_no_toolchain_refuses_and_handle_says_not_run(
     assert not any(c.startswith("tc-") for c in calls), calls
 
 
-def test_869_proxy_detected_from_the_binary_even_without_an_elan_home(
-    tmp_path, monkeypatch
-):
-    """RT finding 3 on PR #873: "no elan found ⇒ skip" was fail-open — a proxy pointed at
-    a missing $ELAN_HOME creates it and downloads. Proxy-ness is decided from the binary
-    (realpath named elan / same inode as an elan beside it / under */.elan/bin), and a
-    proxy whose toolchains cannot be listed refuses. A plain (non-elan) lake still runs
-    as-is. Mutant: skip the guard when no elan home / elan is found ⇒ KILLED."""
-    _, log = _stub_tools(tmp_path, monkeypatch, [LEAN_TOOLCHAIN_NAME])
-    real_elan = _write_exe(tmp_path / "elsewhere" / "bin" / "elan", STUB_ELAN)
-    sym = tmp_path / "pathdir" / "lake"
-    sym.parent.mkdir()
-    sym.symlink_to(real_elan)
-    hard_dir = tmp_path / "opt" / "bin"
-    hard_dir.mkdir(parents=True)
-    os.link(real_elan, hard_dir / "elan")
-    os.link(real_elan, hard_dir / "lake")
-    dotelan = _write_exe(tmp_path / "u" / ".elan" / "bin" / "lake", STUB_TC_TOOL)
-    plain = _write_exe(tmp_path / "sys" / "bin" / "lake", STUB_TC_TOOL)
-    monkeypatch.setenv("PATH", f"{tmp_path / 'pathdir'}:/usr/bin:/bin")
+def test_869_elan_lookalikes_never_run_as_is(tmp_path, monkeypatch):
+    """RT r2 B1 on PR #873: an elan-family tool runs as-is ONLY from a real toolchain's
+    `*/toolchains/*/bin/` (or under $QBP_NON_ELAN_LEAN=1), never by a resemblance test.
+    The Red Team's probe shapes — (a) a symlink to the proxy, (b) a hardlink of elan
+    elsewhere with no sibling elan, (c) a byte copy of elan in a custom home, (d) a
+    wrapper script exec'ing the proxy — all resolve to the named toolchain's own binary
+    when it is installed, and REFUSE when no elan home exists (which nothing creates).
+    None ever runs the proxy (no FORBIDDEN). Mutant: revert to the resemblance
+    denylist ⇒ KILLED."""
+    home, log = _stub_tools(tmp_path, monkeypatch, [LEAN_TOOLCHAIN_NAME])
+    elan = home / "bin" / "elan"
+    shapes = {}
+    shapes["a-symlink"] = tmp_path / "a" / "bin" / "lake"
+    shapes["a-symlink"].parent.mkdir(parents=True)
+    shapes["a-symlink"].symlink_to(home / "bin" / "lake")
+    shapes["b-hardlink"] = tmp_path / "b" / "bin" / "lake"
+    shapes["b-hardlink"].parent.mkdir(parents=True)
+    os.link(elan, shapes["b-hardlink"])
+    shapes["c-copy"] = tmp_path / "customhome" / "bin" / "lake"
+    shapes["c-copy"].parent.mkdir(parents=True)
+    shutil.copy2(elan, shapes["c-copy"])
+    shapes["d-wrapper"] = _write_exe(
+        tmp_path / "d" / "bin" / "lake", f'#!/bin/sh\nexec "{home}/bin/lake" "$@"\n'
+    )
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "lean-toolchain").write_text(LEAN_TOOLCHAIN)
+    tcdir = enc.toolchain_dir_under(home, LEAN_TOOLCHAIN_NAME)
+    for shape, lake in shapes.items():
+        p = enc.run_tool([str(lake), "--version"], proj)
+        assert p.returncode == 0 and tcdir.name in p.stdout, (shape, p.stdout, p.stderr)
+    # no elan home, no elan on PATH: every shape refuses, nothing is created
     monkeypatch.setenv(enc.ELAN_HOME_ENV, str(tmp_path / "no-such-elan-home"))
-    assert enc.is_elan_proxy(str(sym))  # realpath is elan
-    assert enc.is_elan_proxy(str(hard_dir / "lake"))  # same inode as elan beside it
-    assert enc.is_elan_proxy(str(dotelan))  # */.elan/bin
-    assert enc.is_elan_proxy(str(enc.elan_home() / "bin" / "x")) is False
-    assert enc.is_elan_proxy(str(plain)) is False
-    assert enc.installed_toolchains() is None  # no elan on PATH, no elan home
-    (tmp_path / "proj").mkdir()
-    (tmp_path / "proj" / "lean-toolchain").write_text(LEAN_TOOLCHAIN)
-    for proxy in (sym, hard_dir / "lake", dotelan):
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    for shape, lake in shapes.items():
         with pytest.raises(SystemExit, match=f"toolchain {LEAN_TOOLCHAIN_NAME} not"):
-            enc.run_tool([str(proxy), "query"], tmp_path / "proj")
-    assert not (tmp_path / "no-such-elan-home").exists()  # nothing created it
-    p = enc.run_tool([str(plain), "--version"], tmp_path / "proj")
-    assert p.returncode == 0  # a non-elan lake runs as-is
+            enc.run_tool([str(lake), "--version"], proj)
+    assert not (tmp_path / "no-such-elan-home").exists()
+    calls = [c for c in _forbidden_free(log) if c != "elan toolchain list"]
+    assert calls == [f"tc-lake {tcdir.name} --version {ENV_OK}"] * len(shapes), calls
+
+
+def test_869_toolchain_binary_and_opt_in_run_as_is(tmp_path, monkeypatch):
+    """RT r2 B1 on PR #873, the allowlist's two as-is rules: a lake whose realpath is
+    under `*/toolchains/*/bin/` runs as-is (no toolchain need be named), still with the
+    offline / hygiene env; a plain lake elsewhere runs as-is ONLY under
+    $QBP_NON_ELAN_LEAN=1 — without it, it is resolved to the named toolchain's binary,
+    or refused when none is named. Mutant: drop the toolchains/*/bin rule ⇒ KILLED."""
+    home, log = _stub_tools(tmp_path, monkeypatch, [LEAN_TOOLCHAIN_NAME])
+    monkeypatch.setenv("LAKE_OVERRIDE_LEAN", "1")
+    monkeypatch.setenv("LEAN_SYSROOT", "/nowhere")
+    monkeypatch.setenv("LEAN", "/nowhere/lean")
+    tcbin = _write_exe(
+        tmp_path / "x" / "toolchains" / "mytc" / "bin" / "lake", STUB_TC_TOOL
+    )
+    plain = _write_exe(tmp_path / "sys" / "bin" / "lake", STUB_TC_TOOL)
+    bare = tmp_path / "bare"  # names no toolchain
+    bare.mkdir()
+    assert enc.is_toolchain_binary(str(tcbin)) and not enc.is_toolchain_binary(
+        str(plain)
+    )
+    assert enc.run_tool([str(tcbin), "--version"], bare).returncode == 0
+    with pytest.raises(SystemExit, match="no toolchain is named for `lake`"):
+        enc.run_tool([str(plain), "--version"], bare)
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "lean-toolchain").write_text(LEAN_TOOLCHAIN)
+    assert enc.run_tool([str(plain), "--version"], proj).returncode == 0  # resolved
+    monkeypatch.setenv(enc.NON_ELAN_LEAN_ENV, "1")
+    assert enc.run_tool([str(plain), "--version"], bare).returncode == 0  # opt-in
+    tcdir = enc.toolchain_dir_under(home, LEAN_TOOLCHAIN_NAME)
     calls = _forbidden_free(log)
-    assert calls == ["tc-lake sys --version ELAN=unset LOL=unset"], calls
+    assert calls == [
+        f"tc-lake mytc --version {ENV_OK}",
+        "elan toolchain list",
+        f"tc-lake {tcdir.name} --version {ENV_OK}",
+        f"tc-lake sys --version {ENV_OK}",
+    ], calls
+    # a non-elan-family tool is untouched: no env changes at all
+    assert enc.hermetic_tool_argv(["/usr/bin/agda", "-V"], bare) == (
+        ["/usr/bin/agda", "-V"],
+        {},
+    )
 
 
 def test_869_bare_tool_name_is_resolved_on_path_not_cwd(tmp_path, monkeypatch):
@@ -4096,7 +4153,7 @@ def test_869_bare_tool_name_is_resolved_on_path_not_cwd(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="'no-such-tool' not found on PATH"):
         enc.hermetic_tool_argv(["no-such-tool", "x"], d)
     calls = _forbidden_free(log)
-    assert f"tc-lake {tcdir.name} --version ELAN= LOL=unset" in calls, calls
+    assert f"tc-lake {tcdir.name} --version {ENV_OK}" in calls, calls
 
 
 def test_869_near_miss_toolchain_names_refuse(tmp_path, monkeypatch):
@@ -4147,7 +4204,7 @@ def test_869_toolchain_resolution_units(tmp_path, monkeypatch):
     tcbin = str(home / "toolchains" / "leanprover--lean4---v4.36.0" / "bin" / "lake")
     assert enc.hermetic_tool_argv([lake, "query"], d) == (
         [tcbin, "query"],
-        {"ELAN": "", "LAKE_OVERRIDE_LEAN": None},
+        enc.ELAN_TOOL_ENV,
     )
     with pytest.raises(SystemExit, match="toolchain leanprover/lean4:stable not"):
         enc.hermetic_tool_argv([lake, "+stable", "query"], d)
