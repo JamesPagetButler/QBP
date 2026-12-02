@@ -143,10 +143,11 @@ TEXT_EDITS = [
         "AXIOM-1's kill (question 1) fires only on such a proven flow whose omega-limit "
         "map is non-injective on positive measure; its own text records that first-order "
         "semiflows are injective at finite time.",
-        "AXIOM-1's kill (question 1) fires only on a proven flow (existence of the flow is "
-        "unproven), under which the initial states whose omega-limit set meets the "
+        "AXIOM-1's kill (question 1) fires on a proven flow (existence of the flow is "
+        "unproven) under which the initial states whose omega-limit set meets the "
         "zero-divisor locus have positive measure for the working ensemble (horn 1: N's "
-        "normalised surface measure on StateSphere); its discharge is full-measure "
+        "normalised surface measure on StateSphere), or on a verified anchor asserting "
+        "information loss from a stated process; its discharge is full-measure "
         "avoidance of the locus. The earlier omega-injectivity criterion is retired (#668).",
     ),
 ]
