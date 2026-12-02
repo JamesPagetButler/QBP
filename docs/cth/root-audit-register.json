@@ -272,17 +272,6 @@
       "added_by": "#654 D6 first run"
     },
     {
-      "id": "DERIV-crystallisation-spectral-moments",
-      "kind": "dangling-derived-chain",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "paths": [
-        "DERIV-crystallisation-spectral-moments (empty chain)"
-      ],
-      "resolution": "supply the derivation chain to {root | PROOF | MEAS | experimental anchor} or KILL the claim",
-      "added": "2026-09-11",
-      "added_by": "#654 D6 first run"
-    },
-    {
       "id": "DERIV-quaternion-physics-kramers",
       "kind": "dangling-derived-chain",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
@@ -343,17 +332,6 @@
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
       "paths": [
         "COMP-sm-non-unification-at-1loop (empty chain)"
-      ],
-      "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
-      "added": "2026-09-14",
-      "added_by": "#658 fix commit (PR #658 Red Team + Gemini: status-checked terminators; provenance_kind-gated owners)"
-    },
-    {
-      "id": "INSIGHT-locale-condensed-chain",
-      "kind": "dangling-derived-chain (provenance_kind derivation/internal-compute)",
-      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-      "paths": [
-        "INSIGHT-locale-condensed-chain -> CONJ-condensed-math-for-transition-state -> INSIGHT-condensed-math-deferred (empty prediction_chain)"
       ],
       "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
       "added": "2026-09-14",

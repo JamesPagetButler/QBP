@@ -6,11 +6,12 @@ Confined-writer edit of the CTH ledger
 of the declared owners changes; anything else is a ConfinementError) plus the matching
 shrink-only removals from `chain_debt` in `docs/cth/root-audit-register.json`.
 
-Rows (qbp-oppenheimer's 2026-12-01 section B dispositions, verified mapping in the
-stage-1 proposal): 1-2 PROOF-3gen (populate), 3-6 DERIV-born (populate), 9-10
-PROOF-fano -> PROOF-fano-genesis, 11-12 PROOF-fano -> PROOF-cd-algebra-finrank-2n
-(replace). Rows 7 and 8 and the #683 text edits are NOT here yet: ROWS is a table, so
-adding them later is a data change.
+Rows (qbp-oppenheimer's 2026-12-01 section B dispositions and 2026-12-02 answers,
+QBP#656 issuecomment-7353162020): 1-2 PROOF-3gen (populate), 3-6 DERIV-born (populate),
+7 PROOF-spectral-action-moment-scaling (populate), 8 INSIGHT-locale-condensed-chain
+(replace the CONJ, plus one notes line), 9-10 PROOF-fano -> PROOF-fano-genesis, 11-12
+PROOF-fano -> PROOF-cd-algebra-finrank-2n (replace). TEXT_EDITS holds the #683 AC3 / AC7 /
+AC10 string edits and the row-8 notes line; every old substring must occur exactly once.
 
 Register: the 10 owners plus the two cascade entries (PRED-tov-mass-at-bump-peak,
 INSIGHT-eos-integration-shifts-tov-by-30pct), which the audit demands removed once the
@@ -38,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json"
 REGISTER = ROOT / "docs/cth/root-audit-register.json"
 FRAGMENT_ISSUE = 656
-FRAGMENT_SLUG = "chain-repoints-part1"
+FRAGMENT_SLUG = "chain-repoints"
 DEFAULT_PR = 863  # placeholder, corrected by the caller
 
 # row -> (owner anchor id, OLD prediction_chain, NEW prediction_chain)
@@ -49,6 +50,16 @@ ROWS = {
     4: ("DERIV-angle-dependent-qbp", [], ["DERIV-born"]),
     5: ("DERIV-general3d-qbp", [], ["DERIV-born"]),
     6: ("DERIV-measurement-ansatz-basic", [], ["DERIV-born"]),
+    7: (
+        "DERIV-crystallisation-spectral-moments",
+        [],
+        ["PROOF-spectral-action-moment-scaling"],
+    ),
+    8: (
+        "INSIGHT-locale-condensed-chain",
+        ["CONJ-condensed-math-for-transition-state"],
+        ["PROOF-spatial-first-link-condensed-locale"],
+    ),
     9: (
         "PRED-cosmic-birefringence",
         ["PROOF-g2", "PROOF-fano", "PROOF-3gen"],
@@ -74,17 +85,93 @@ CASCADE = (
     "PRED-tov-mass-at-bump-peak",
     "INSIGHT-eos-integration-shifts-tov-by-30pct",
 )
-IDS = tuple(o for o, _, _ in ROWS.values())
-REGISTER_REMOVE = IDS + CASCADE
+
+# --- text edits: (anchor id, field path, old substring, new substring) ----------------
+_A3_OLD = "qbp-oppenheimer, 2026-09-24;"
+_A3_NEW = "qbp-oppenheimer, build run 2026-09-24 (America/New_York); verified_at is the UTC date;"
+AC3_IDS = (
+    "PROOF-in-flight-first-order-data-constrains-at-most-one-direction",
+    "PROOF-level-set-invariants-rule-blind",
+    "PROOF-rule-gram-invariants-ode",
+    "PROOF-rule-descent-straight-ray",
+    "PROOF-ell-coefficient-monotone-along-rule",
+    "PROOF-quench-endpoint-closed-form-conditional",
+)
+NOTES_TAIL = "AC1-hosting clause (c), #639.]"
+NOTES_LINE = (
+    "\n\nOpen dependency (not ground): CONJ-condensed-math-for-transition-state, "
+    "the pointless/transition case."
+)
+TEXT_EDITS = [
+    ("INSIGHT-locale-condensed-chain", ("notes",), NOTES_TAIL, NOTES_TAIL + NOTES_LINE),
+    *[(i, ("verification", "verifier"), _A3_OLD, _A3_NEW) for i in AC3_IDS],
+    (
+        "PROOF-42zd",
+        ("name",),
+        "Exactly 42 basis-sum zero divisors in sedenions",
+        "Exactly 42 zero-divisor pairs among the 1176 unordered pairs of cross-copy basis sums",
+    ),
+    (
+        "PROOF-42zd",
+        ("description",),
+        "Exhaustive enumeration of all 14,400 basis-sum pairs. 42 have product norm = 0.",
+        "Exhaustive enumeration of all 1176 unordered pairs (49 sums e_i+e_j, "
+        "i\u22081..7, j\u22089..15). 42 of these have product norm = 0.",
+    ),
+    (
+        "PROOF-42zd",
+        ("description",),
+        "folded here as companions rather than a separate anchor.",
+        "folded here as companions rather than a separate anchor. Not a contradiction: "
+        "the Breakdown.lean companion's \"42 planes\" and the #682 anchors' 84 signed "
+        "basis-sum elements are other objects with the same count 42.",
+    ),
+    (
+        "FLAG-rule-flow-open",
+        ("description",),
+        "No Lean statement of the flow exists (Hosting.lean states that `potential` is a "
+        "function, not a gradient field), no normed structure is placed on CDAlg, and no "
+        "omega-limit map is defined.",
+        "Lean states results conditional on a given descent curve "
+        "(PROOF-rule-descent-straight-ray, PROOF-rule-descent-avoids-zero-divisors), but "
+        "not existence or uniqueness of the flow; no normed structure is placed on CDAlg, "
+        "and no omega-limit map is defined.",
+    ),
+    (
+        "FLAG-rule-flow-open",
+        ("description",),
+        "AXIOM-1's kill (question 1) fires only on such a proven flow whose omega-limit "
+        "map is non-injective on positive measure; its own text records that first-order "
+        "semiflows are injective at finite time.",
+        "AXIOM-1's kill (question 1) fires only on a proven flow (existence of the flow is "
+        "unproven), under which the initial states whose omega-limit set meets the "
+        "zero-divisor locus have positive measure for the working ensemble (horn 1: N's "
+        "normalised surface measure on StateSphere); its discharge is full-measure "
+        "avoidance of the locus. The earlier omega-injectivity criterion is retired (#668).",
+    ),
+]
+EXISTS_IDS = (
+    "PROOF-rule-descent-straight-ray",
+    "PROOF-rule-descent-avoids-zero-divisors",
+)
+TEXT_IDS = tuple(dict.fromkeys(t[0] for t in TEXT_EDITS))
+IDS = tuple(dict.fromkeys([o for o, _, _ in ROWS.values()] + list(TEXT_IDS)))
+OWNERS = tuple(o for o, _, _ in ROWS.values())
+REGISTER_REMOVE = OWNERS + CASCADE
 
 NOTE = (
-    "QBP#656 section B part 1 (qbp-oppenheimer rulings 2026-12-01): prediction_chain of "
-    "10 owner anchors populated (PROOF-3gen x2, DERIV-born x4) or re-pointed off the "
-    "superseded PROOF-fano (-> PROOF-fano-genesis x2, PROOF-cd-algebra-finrank-2n x2). "
-    "12 chain_debt register entries removed (the 10 owners plus the cascade "
-    "PRED-tov-mass-at-bump-peak and INSIGHT-eos-integration-shifts-tov-by-30pct). "
-    "Rows for DERIV-crystallisation-spectral-moments and INSIGHT-locale-condensed-chain "
-    "are deferred. Encoding: qbp-implementor writer lane; mapping/theory by qbp-oppenheimer."
+    "QBP#656 section B part 1 + QBP#683 AC3/AC7/AC10 (qbp-oppenheimer rulings 2026-12-01 "
+    "and 2026-12-02, QBP#656 issuecomment-7353162020). prediction_chain: 12 owners "
+    "populated (PROOF-3gen x2, DERIV-born x4, PROOF-spectral-action-moment-scaling x1) or "
+    "re-pointed (INSIGHT-locale-condensed-chain: CONJ replaced by "
+    "PROOF-spatial-first-link-condensed-locale, plus one notes line recording the CONJ as an "
+    "open dependency; PROOF-fano -> PROOF-fano-genesis x2, PROOF-cd-algebra-finrank-2n x2). "
+    "14 chain_debt register entries removed (the 12 owners plus the cascade "
+    "PRED-tov-mass-at-bump-peak and INSIGHT-eos-integration-shifts-tov-by-30pct). Text "
+    "edits: AC3 verifier date wording on 6 anchors (build run 2026-09-24 America/New_York; "
+    "verified_at is the UTC date); AC7 PROOF-42zd name and description now state what "
+    "countZeroDivisors counts (42 of 1176 unordered pairs); AC10 two stale sentences of "
+    "FLAG-rule-flow-open. Encoding: qbp-implementor writer lane; rulings by qbp-oppenheimer."
 )
 
 
@@ -105,6 +192,23 @@ def apply_ledger(ed) -> None:
         if missing:
             raise SystemExit(f"{rid}: new chain targets not in the ledger: {missing}")
         a["prediction_chain"] = list(new)
+    for tid in EXISTS_IDS:
+        if tid not in known:
+            raise SystemExit(f"{tid}: cited in a text edit but not in the ledger")
+    for rid, path, old_s, new_s in TEXT_EDITS:
+        a = ed.record("anchors", rid)
+        parent = a
+        for k in path[:-1]:
+            parent = parent[k]
+        text = parent[path[-1]]
+        if text.count(old_s) != 1:
+            raise SystemExit(
+                f"{rid}.{'.'.join(path)}: ledger is not in the pre-edit state (stale or "
+                f"already edited): expected substring occurs {text.count(old_s)} times"
+            )
+        if path == ("notes",) and not text.endswith(old_s):
+            raise SystemExit(f"{rid}.notes: tail not at the end (stale)")
+        parent[path[-1]] = text.replace(old_s, new_s)
 
 
 def edit_register(path: Path, dry_run: bool) -> int:

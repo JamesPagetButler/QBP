@@ -25,6 +25,8 @@ EXPECTED_NEW = {
     "DERIV-angle-dependent-qbp": ["DERIV-born"],
     "DERIV-general3d-qbp": ["DERIV-born"],
     "DERIV-measurement-ansatz-basic": ["DERIV-born"],
+    "DERIV-crystallisation-spectral-moments": ["PROOF-spectral-action-moment-scaling"],
+    "INSIGHT-locale-condensed-chain": ["PROOF-spatial-first-link-condensed-locale"],
     "PRED-cosmic-birefringence": ["PROOF-g2", "PROOF-fano-genesis", "PROOF-3gen"],
     "PRED-a0-saturating-Fmax-7": [
         "PRED-a0-redshift-linear",
@@ -64,6 +66,12 @@ def pristine(tmp_path):
     ids = _by_id(data)
     for rid, old, _ in enc.ROWS.values():
         ids[rid]["prediction_chain"] = list(old)
+    for rid, path, old, new in reversed(enc.TEXT_EDITS):
+        parent = ids[rid]
+        for k in path[:-1]:
+            parent = parent[k]
+        if new in parent[path[-1]]:  # committed ledger already edited: undo
+            parent[path[-1]] = parent[path[-1]].replace(new, old)
     _w(led, data)
     r = json.loads(reg.read_text())
     have = {e["id"] for e in r["chain_debt"]}
@@ -95,7 +103,7 @@ def _audit(led, reg):
 
 
 def test_table_matches_spec():
-    assert set(enc.IDS) == set(EXPECTED_NEW) and len(enc.IDS) == 10
+    assert set(enc.OWNERS) == set(EXPECTED_NEW) and len(enc.OWNERS) == 12
     assert {o: n for o, _, n in enc.ROWS.values()} == EXPECTED_NEW
     assert set(enc.REGISTER_REMOVE) == set(EXPECTED_NEW) | CASCADE
 
@@ -118,10 +126,13 @@ def test_only_declared_records_change(pristine):
     }
     b, a = _by_id(before), _by_id(after)
     assert list(b) == list(a)
-    assert {r for r in b if b[r] != a[r]} == set(EXPECTED_NEW)
-    for rid in EXPECTED_NEW:
+    assert {r for r in b if b[r] != a[r]} == set(enc.IDS) and len(enc.IDS) == 20
+    allowed = {"prediction_chain", "notes", "verification", "name", "description"}
+    for rid in enc.IDS:
         diff = {k for k in set(b[rid]) | set(a[rid]) if b[rid].get(k) != a[rid].get(k)}
-        assert diff == {"prediction_chain"}, (rid, diff)
+        assert diff and diff <= allowed, (rid, diff)
+    for rid in EXPECTED_NEW:
+        assert b[rid]["prediction_chain"] != a[rid]["prediction_chain"]
 
 
 def test_register_removal_exact_and_nothing_else(pristine):
@@ -136,7 +147,7 @@ def test_register_removal_exact_and_nothing_else(pristine):
     gone = {e["id"] for e in before["chain_debt"]} - {
         e["id"] for e in after["chain_debt"]
     }
-    assert gone == set(EXPECTED_NEW) | CASCADE and len(gone) == 12
+    assert gone == set(EXPECTED_NEW) | CASCADE and len(gone) == 14
     assert after["chain_debt"] == [
         e for e in before["chain_debt"] if e["id"] not in gone
     ]
@@ -144,6 +155,77 @@ def test_register_removal_exact_and_nothing_else(pristine):
     old_lines, new_lines = before_text.splitlines(), reg.read_text().splitlines()
     it = iter(old_lines)
     assert all(line in it for line in new_lines)
+
+
+def test_text_edits_exact(pristine):
+    led, reg = pristine
+    before = _by_id(json.loads(led.read_text()))
+    _run(led, reg)
+    after = _by_id(json.loads(led.read_text()))
+    for rid, path, old, new in enc.TEXT_EDITS:
+        b, a = before[rid], after[rid]
+        for k in path:
+            b, a = b[k], a[k]
+        assert old in b and new in a and old not in a.replace(new, "")
+    # every other character of each edited field is byte-identical
+    for rid, path, _, _ in enc.TEXT_EDITS:
+        b, a = before[rid], after[rid]
+        for k in path[:-1]:
+            b, a = b[k], a[k]
+        f = path[-1]
+        text = b[f]
+        for r2, p2, old, new in enc.TEXT_EDITS:
+            if r2 == rid and p2 == path:
+                text = text.replace(old, new)
+        assert a[f] == text
+    v = after["PROOF-rule-descent-straight-ray"]["verification"]["verifier"]
+    assert "build run 2026-09-24 (America/New_York); verified_at is the UTC date;" in v
+    n = after["INSIGHT-locale-condensed-chain"]["notes"]
+    assert n.endswith(
+        "Open dependency (not ground): CONJ-condensed-math-for-transition-state, the pointless/transition case."
+    )
+    assert "14,400" not in after["PROOF-42zd"]["description"]
+    assert "injective at finite time" not in after["FLAG-rule-flow-open"]["description"]
+
+
+@pytest.mark.parametrize(
+    "rid,path",
+    [
+        ("PROOF-rule-gram-invariants-ode", ("verification", "verifier")),
+        ("PROOF-42zd", ("description",)),
+        ("FLAG-rule-flow-open", ("description",)),
+        ("INSIGHT-locale-condensed-chain", ("notes",)),
+    ],
+)
+def test_stale_text_refused(pristine, rid, path):
+    led, reg = pristine
+    data = json.loads(led.read_text())
+    parent = _by_id(data)[rid]
+    for k in path[:-1]:
+        parent = parent[k]
+    parent[path[-1]] = parent[path[-1]] + " (edited)"
+    for r2, p2, old, _ in enc.TEXT_EDITS:  # break the old substring
+        if r2 == rid and p2 == path:
+            parent[path[-1]] = parent[path[-1]].replace(old, "x" + old[1:])
+    _w(led, data)
+    lt, rt = led.read_text(), reg.read_text()
+    with pytest.raises(SystemExit, match="pre-edit state|stale"):
+        _run(led, reg)
+    assert led.read_text() == lt and reg.read_text() == rt
+
+
+def test_mutant_text_edit_missing_is_killed(pristine, monkeypatch):
+    """Mutant: drop the AC10 edit; the text-exactness check must notice."""
+    led, reg = pristine
+    kept = [t for t in enc.TEXT_EDITS if t[0] != "FLAG-rule-flow-open"]
+    monkeypatch.setattr(enc, "TEXT_EDITS", kept)
+    monkeypatch.setattr(
+        enc, "IDS", tuple(i for i in enc.IDS if i != "FLAG-rule-flow-open")
+    )
+    _run(led, reg)
+    d = _by_id(json.loads(led.read_text()))["FLAG-rule-flow-open"]["description"]
+    with pytest.raises(AssertionError):
+        assert "injective at finite time" not in d
 
 
 def test_audit_passes_after_edit_on_real_files(pristine):
@@ -157,7 +239,7 @@ def test_fragment_written(pristine):
     led, reg = pristine
     _run(led, reg, "--pr", "863")
     frag = json.loads(
-        (led.parent / "changes.d" / "656-chain-repoints-part1.json").read_text()
+        (led.parent / "changes.d" / "656-chain-repoints.json").read_text()
     )
     assert frag["pr"] == 863 and sorted(frag["touched_ids"]) == sorted(enc.IDS)
 
