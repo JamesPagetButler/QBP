@@ -323,6 +323,13 @@ def main():
     )
     ap.add_argument("--ledger", default=str(LEDGER))
     ap.add_argument(
+        "--only",
+        help=(
+            "Comma-separated anchor ids: evaluate/write ONLY these candidates (default: "
+            "all). An id that is not a candidate in the ledger is an error."
+        ),
+    )
+    ap.add_argument(
         "--history-source",
         help=(
             "Override fit_history[].source for every entry THIS run appends (default: "
@@ -379,6 +386,12 @@ def main():
 
         # snapshot ids first: we look records up by id as we go via ed.record()
         candidate_ids = [a["id"] for a in L["anchors"] if is_candidate(a)]
+        if args.only:
+            only = [x.strip() for x in args.only.split(",") if x.strip()]
+            unknown = [x for x in only if x not in candidate_ids]
+            if unknown:
+                raise SystemExit(f"--only: not a candidate anchor: {unknown}")
+            candidate_ids = [x for x in candidate_ids if x in only]
         n_candidates = len(candidate_ids)
         by_id = {a["id"]: a for a in L["anchors"]}
 

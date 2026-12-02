@@ -650,7 +650,7 @@
       ],
       "tier": 2,
       "provenance": "P",
-      "status": "coherent",
+      "status": "incoherent",
       "provenance_kind": "theory",
       "fit_sigma": 15.0,
       "fit_history": [
@@ -688,7 +688,7 @@
       ],
       "tier": 2,
       "provenance": "P",
-      "status": "coherent",
+      "status": "incoherent",
       "provenance_kind": "theory",
       "fit_sigma": 85.25,
       "fit_history": [
@@ -726,7 +726,7 @@
       ],
       "tier": 2,
       "provenance": "P",
-      "status": "coherent",
+      "status": "marginal",
       "provenance_kind": "theory",
       "fit_sigma": 4.444444444,
       "fit_history": [
@@ -11941,7 +11941,7 @@
       "tier": 2,
       "provenance": "E",
       "provenance_kind": "experiment",
-      "status": "coherent",
+      "status": "marginal",
       "description": "Heidelberg (Weidemüller). Li-6/Cs-133 mixture (heavy-heavy-light): consecutive Cs–Cs–Li Efimov resonances with measured scaling 4.0(3) against the mass-ratio-universal e^{π/s₀} ≈ 4.9 for this system — the scaling factor depends on masses and statistics, not on the species' potentials. The paper attributes the deviation from 4.9 to the Cs–Cs intraspecies scattering length (the three-body parameter's dependence on it).",
       "measured_source": "Ulmanis et al., PRL 117, 153201, arXiv:1608.01477, scaling factor 4.0(3)",
       "prediction_chain": [],

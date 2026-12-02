@@ -644,6 +644,62 @@ def test_history_source_overrides_only_the_appended_entry_source(tmp_path, monke
     assert entry["source"] == "QBP#809 phase-2 batch-1 pin"
 
 
+def _two_anchor_ledger():
+    led = _minimal_candidate_ledger()
+    a = led["anchors"][0]
+    b = json.loads(json.dumps(a))
+    b["id"] = a["id"] + "-b"
+    led["anchors"].append(b)
+    return led
+
+
+def _only_argv(ledger_path, only):
+    return [
+        "compute_fit_sigma.py",
+        "--ledger",
+        str(ledger_path),
+        "--pr",
+        "900",
+        "--only",
+        only,
+    ]
+
+
+def test_only_limits_evaluation_to_listed_anchors(tmp_path, monkeypatch):
+    ledger_path = tmp_path / "ledger.json"
+    led = _two_anchor_ledger()
+    _write_canonical_ledger(ledger_path, led)
+    first, second = led["anchors"][0]["id"], led["anchors"][1]["id"]
+    monkeypatch.setattr(sys, "argv", _only_argv(ledger_path, first))
+    cfs.main()
+    anchors = {a["id"]: a for a in json.loads(ledger_path.read_text())["anchors"]}
+    assert anchors[first]["fit_history"]
+    assert anchors[second] == led["anchors"][1]  # untouched
+
+
+def test_only_unknown_id_refused_and_nothing_written(tmp_path, monkeypatch):
+    ledger_path = tmp_path / "ledger.json"
+    _write_canonical_ledger(ledger_path, _minimal_candidate_ledger())
+    monkeypatch.setattr(sys, "argv", _only_argv(ledger_path, "NO-SUCH-ID"))
+    with pytest.raises(SystemExit, match="not a candidate"):
+        cfs.main()
+    assert json.loads(ledger_path.read_text()) == _minimal_candidate_ledger()
+    assert not (tmp_path / "changes.d").exists()
+
+
+def test_only_with_apply_caps_never_raises_a_status(tmp_path, monkeypatch):
+    ledger_path = tmp_path / "ledger.json"
+    led = _two_anchor_ledger()
+    for a in led["anchors"]:
+        a["status"] = "incoherent"  # fit_sigma small -> no cap target; must not raise
+    _write_canonical_ledger(ledger_path, led)
+    argv = _only_argv(ledger_path, led["anchors"][0]["id"]) + ["--apply-caps"]
+    monkeypatch.setattr(sys, "argv", argv)
+    cfs.main()
+    after = json.loads(ledger_path.read_text())["anchors"]
+    assert [a["status"] for a in after] == ["incoherent", "incoherent"]
+
+
 # ---- is_candidate: only anchors with BOTH numeric fields are touched -----------------
 
 

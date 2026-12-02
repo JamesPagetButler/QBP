@@ -18,13 +18,15 @@ Ledger edit by `scripts/encode_809_phase2_batch1.py` (confined writer, fragment 
 | REF-efimov-huang-2014 | 21.0 -> 21.0 | ±1.3 -> ±1.3 | Huang, B., Sidorenkov, L. A., Grimm, R., Hutson, J. M., Phys. Rev. Lett. 112, 190401 (2014… -> Huang et al., PRL 112, 190401, arXiv:1402.6161, scaling factor 21.0 ± 1.3 | 1.303076923 -> 1.303076923 | coherent -> coherent | 1 -> 1 |
 | REF-efimov-ulmanis-2016 | 4.0 -> 4.0 | ±0.3 -> ±0.3 | Ulmanis, J., Häfner, S., Pires, R., Kuhnle, E. D., Wang, Y., Greene, C. H., Weidemüller, M… -> Ulmanis et al., PRL 117, 153201, arXiv:1608.01477, scaling factor 4.0(3) | 3.0 -> 3.0 | coherent -> coherent | 1 -> 1 |
 
-Status is unchanged for all 12: the one-way cap is reported, not applied (see below).
+Status after the cap step (qbp-oppenheimer ruling on PR #862, applied to the 4 pinned rows only): MEAS-alpha coherent -> incoherent, MEAS-sin2tw coherent -> incoherent, MEAS-alphas coherent -> marginal, REF-efimov-ulmanis-2016 coherent -> marginal. The other 8 are unchanged. The status column below shows the state before that step; the cap step changed no fit_sigma or fit_history.
 Source-only rows (last 6) keep value and error exactly as stored, so their fit_sigma is unchanged and no
 fit_history entry is appended (idempotent evaluation). OBS-desi-4thirds changes the error form (symmetric
 0.21 -> asymmetric +0.39/-0.21); the prediction (-0.556) sits below the measurement, so the minus side (0.21)
 faces it and fit_sigma is unchanged (0.0286).
 
-## Would-be caps (report mode, NOT applied)
+## Caps: 4 applied, 3 held
+
+Applied: the first, second, third and last rows below marked 'yes'/'batch 1'. CONSTRAINT-ynu, PRED-holographic-boundary-gravity and REF-efimov-kraemer-2006 stay uncapped until batch 2.
 
 | id | status now | would become | fit_sigma | from this batch? |
 |---|---|---|---|---|
