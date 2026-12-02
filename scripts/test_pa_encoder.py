@@ -4138,6 +4138,48 @@ def test_869_toolchain_binary_and_opt_in_run_as_is(tmp_path, monkeypatch):
     )
 
 
+def test_869_allowlist_near_misses_never_run_as_is(tmp_path, monkeypatch):
+    """RT r3 on PR #873 (MA1, MA3): the as-is allowlist compares EXACT path components
+    and an exact opt-in value. A realpath of `/x/notoolchains/<tc>/bin/lake`,
+    `/x/toolchains-old/<tc>/bin/lake` or `/x/toolchains/bin/lake` (no <tc> level) is not
+    a toolchain binary: it resolves to the named toolchain's binary, or refuses when none
+    is named — never runs as-is. $QBP_NON_ELAN_LEAN set to `true` / `yes` / `0` / `` /
+    `1 ` does NOT opt in; only exactly `1` does. Mutants: substring `toolchains` match
+    (MA1) ⇒ KILLED; any value opts in (MA3) ⇒ KILLED."""
+    home, log = _stub_tools(tmp_path, monkeypatch, [LEAN_TOOLCHAIN_NAME])
+    good = _write_exe(
+        tmp_path / "x" / "toolchains" / "tc" / "bin" / "lake", STUB_TC_TOOL
+    )
+    assert enc.is_toolchain_binary(str(good))
+    misses = [
+        _write_exe(tmp_path / "x" / rel / "bin" / "lake", STUB_TC_TOOL)
+        for rel in ("notoolchains/tc", "toolchains-old/tc", "toolchains")
+    ]
+    bare = tmp_path / "bare"  # names no toolchain
+    bare.mkdir()
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "lean-toolchain").write_text(LEAN_TOOLCHAIN)
+    tcdir = enc.toolchain_dir_under(home, LEAN_TOOLCHAIN_NAME)
+    for lake in misses:
+        assert not enc.is_toolchain_binary(str(lake)), lake
+        with pytest.raises(SystemExit, match="no toolchain is named for `lake`"):
+            enc.run_tool([str(lake), "--version"], bare)
+        p = enc.run_tool([str(lake), "--version"], proj)
+        assert p.returncode == 0 and tcdir.name in p.stdout, (lake, p.stdout)
+    plain = misses[0]
+    for val in ("true", "yes", "0", "", "1 ", " 1"):
+        monkeypatch.setenv(enc.NON_ELAN_LEAN_ENV, val)
+        with pytest.raises(SystemExit, match="no toolchain is named for `lake`"):
+            enc.run_tool([str(plain), "--version"], bare)
+    monkeypatch.setenv(enc.NON_ELAN_LEAN_ENV, "1")
+    assert enc.run_tool([str(plain), "--version"], bare).returncode == 0
+    calls = [c for c in _forbidden_free(log) if c != "elan toolchain list"]
+    assert calls == [f"tc-lake {tcdir.name} --version {ENV_OK}"] * len(misses) + [
+        f"tc-lake tc --version {ENV_OK}"  # the opt-in run: notoolchains/tc/bin/lake
+    ], calls
+
+
 def test_869_bare_tool_name_is_resolved_on_path_not_cwd(tmp_path, monkeypatch):
     """Gemini r3 nit on PR #873: a bare `lake` (no path separator) is resolved via PATH
     before the proxy decision, exactly as subprocess would run it — so a PATH entry that
