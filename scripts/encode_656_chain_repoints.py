@@ -40,7 +40,7 @@ LEDGER = ROOT / "archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json"
 REGISTER = ROOT / "docs/cth/root-audit-register.json"
 FRAGMENT_ISSUE = 656
 FRAGMENT_SLUG = "chain-repoints"
-DEFAULT_PR = 863  # placeholder, corrected by the caller
+DEFAULT_PR = 865
 
 # row -> (owner anchor id, OLD prediction_chain, NEW prediction_chain)
 ROWS = {
