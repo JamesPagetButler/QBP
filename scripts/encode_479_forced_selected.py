@@ -37,6 +37,12 @@ anchors whose record or tag inputs changed since ledger 6.19.0; none today), plu
 ADDITIONS: numeric anchors that are not in Appendix A, each tagged only on a
 recorded ruling and only if the lister still gives exactly the ruled classification.
 
+One ruled tag change (RULED_RETAGS, PR #863 issuecomment-7356630321): REF-efimov-
+pollack-2009 FORCED -> SELECTED / candidate-scan, with `ruled_by` set to that
+ruling and `basis` quoting the record text it rests on. It is the only difference
+from Appendix A the cross-check allows, and only while the lister and Appendix A
+still read what the ruling read.
+
 One string mapping (ruling R3, qbp-oppenheimer, PR #863 issuecomment-7354433395):
 the lister's R-THM basis "algebra-identity (mapping unruled)" is written as
 `basis_kind: unruled`. Nobody has ruled that the identity grounds the physical
@@ -61,6 +67,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import Any, Dict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import list_numeric_anchors as lna  # noqa: E402
@@ -131,6 +138,50 @@ CONVENTION_CAVEATS = {
         "alpha_s MS-bar at M_Z",
         "MS-bar scheme at M_Z (quoted from predicted_unit)",
     ),
+    # qbp-oppenheimer per-record rulings on the Red Team's item 1 (PR #863
+    # issuecomment-7356630321): a dependence inside the external analysis stays
+    # FORCED, and the dependence goes in `convention` (Q9).
+    "Q27-TOV-limit-from-Fano": (
+        "measured_source",
+        "Range: 2.0-2.4 M☉ depending on EOS.",
+        None,
+    ),
+    "MEAS-hubble-tension": (
+        "description",
+        "The tension is 4-6σ depending on methodology",
+        None,
+    ),
+    "REF-efimov-pollack-2009": (
+        "notes",
+        "the same group reanalysed exactly these positions with finite-range "
+        "corrections",
+        None,
+    ),
+}
+
+RULING_7356630321 = (
+    "https://github.com/JamesPagetButler/QBP/pull/863#issuecomment-7356630321"
+)
+
+# Per-record tag rulings that move an Appendix A own tag (the ONE documented
+# difference the Appendix A cross-check allows). Each entry pins the lister's and
+# Appendix A's reading at ruling time (refuses if either moved) and a verbatim
+# quote of the record that the ruling rests on (refuses if it left its field).
+RULED_RETAGS: Dict[str, Dict[str, Any]] = {
+    # qbp-oppenheimer, PR #863 issuecomment-7356630321: the record stores one of
+    # two independent measured ratios, and that choice was the encoder's; it
+    # changes fit_sigma a lot (22.5 -> 0.09σ, 21.1 -> 1.4σ from 22.694). A choice
+    # that can tilt a fit is what SELECTED shows, even though the prediction is
+    # universal theory, not QBP's.
+    "REF-efimov-pollack-2009": {
+        "was": ("FORCED", "external-theorem", "R-OVR"),
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": ["first of two reported ratios (22.5 vs 21.1)"],
+        "field": "notes",
+        "quote": "measured_error is the statistical error of the first",
+        "ruled_by": RULING_7356630321,
+    },
 }
 
 # Gemini t3 r1 F1 + cth-implementor item 1 (same comment): SELECTED needs at
@@ -166,7 +217,7 @@ HELD: dict = (
 
 # Expected own-tag counts over the targets, from the drift check. A run that
 # would write any other split refuses.
-EXPECTED_COUNTS = {"FORCED": 22, "SELECTED": 15, "UNDECIDED": 61}
+EXPECTED_COUNTS = {"FORCED": 21, "SELECTED": 16, "UNDECIDED": 61}
 
 
 class RefuseError(SystemExit):
@@ -222,7 +273,7 @@ def alignment_for(row: dict, anchor: dict) -> dict:
         if quote not in str(anchor.get(field) or ""):
             raise RefuseError(f"{row['id']}: convention caveat quote left `{field}`")
         convention = convention_of(row["id"])
-    return {
+    out = {
         "tag": row["tag"],
         "basis_kind": basis_kind,
         "free_parameters": params,
@@ -230,6 +281,18 @@ def alignment_for(row: dict, anchor: dict) -> dict:
         "basis": f"{row['rule']}: {row['reason']}",
         "ruled_by": None,
     }
+    if row["id"] in RULED_RETAGS:
+        r = RULED_RETAGS[row["id"]]
+        if r["quote"] not in str(anchor.get(r["field"]) or ""):
+            raise RefuseError(f"{row['id']}: ruled-retag quote left `{r['field']}`")
+        out.update(
+            tag=r["tag"],
+            basis_kind=r["basis_kind"],
+            free_parameters=list(r["free_parameters"]),
+            basis=f"RULED: record `{r['field']}`: “{r['quote']}”",
+            ruled_by=r["ruled_by"],
+        )
+    return out
 
 
 def plan(ledger: dict, proposal_text: str, schema: dict) -> dict:
@@ -266,6 +329,11 @@ def plan(ledger: dict, proposal_text: str, schema: dict) -> dict:
         want = (exp["own"], exp["basis"], exp["rule"])
         if got != want:
             raise RefuseError(f"{aid}: lister gives {got}, Appendix A says {want}")
+        # The one documented difference from Appendix A: a RULED_RETAGS entry
+        # (PR #863 issuecomment-7356630321) moves the own tag. It applies only
+        # while the lister and Appendix A still read what the ruling read.
+        if aid in RULED_RETAGS and RULED_RETAGS[aid]["was"] != got:
+            raise RefuseError(f"{aid}: reading {got} is not what the ruling read")
         out[aid] = alignment_for(row, by_id[aid])
     for aid, want in ADDITIONS.items():
         if aid in app:
@@ -277,7 +345,10 @@ def plan(ledger: dict, proposal_text: str, schema: dict) -> dict:
         if got != want:
             raise RefuseError(f"{aid}: lister gives {got}, the ruling says {want}")
         out[aid] = alignment_for(row, by_id[aid])
-    unused = sorted((set(CONVENTION_CAVEATS) | set(OWN_PARAMS_FROM_TEXT)) - set(out))
+    unused = sorted(
+        (set(CONVENTION_CAVEATS) | set(OWN_PARAMS_FROM_TEXT) | set(RULED_RETAGS))
+        - set(out)
+    )
     if unused:
         raise RefuseError(f"table entries for ids that are not targets: {unused}")
     counts = dict(Counter(a["tag"] for a in out.values()))
@@ -333,6 +404,8 @@ def main(argv=None) -> int:
         f"basis_kind unruled (ruling R3). The effective tag and the free-choice "
         f"count are derived by scripts/list_numeric_anchors.py, never stored (Q6). "
         f"AC3: the G₂-trivial sentence is in the SELECTED enum description (Q5), "
+        f"not in the records. REF-efimov-pollack-2009 is re-tagged SELECTED / "
+        f"candidate-scan by ruling (PR #863 issuecomment-7356630321). "
         f"not in the records. Held for ruling (changed since ledger 6.19.0): "
         f"{', '.join(sorted(HELD)) or 'none'}."
     )

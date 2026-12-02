@@ -96,6 +96,7 @@ def test_written_objects_are_exactly_the_section_6_shape(env):
     app = m.parse_appendix_a(m.PROPOSAL.read_text(encoding="utf-8"))
     want = {i: (r["own"], r["rule"]) for i, r in app.items()}
     want.update({i: (t, rule) for i, (t, _b, rule) in m.ADDITIONS.items()})
+    want.update({i: (r["tag"], "RULED") for i, r in m.RULED_RETAGS.items()})
     keys = ["tag", "basis_kind", "free_parameters", "convention", "basis", "ruled_by"]
     tagged = [a for a in after["anchors"] if "alignment" in a]
     for a in tagged:
@@ -103,7 +104,9 @@ def test_written_objects_are_exactly_the_section_6_shape(env):
         assert list(al) == keys
         assert al["tag"] == want[a["id"]][0]
         assert al["basis_kind"] in m.BASIS_KINDS
-        assert al["ruled_by"] is None
+        assert al["ruled_by"] == (
+            m.RULED_RETAGS[a["id"]]["ruled_by"] if a["id"] in m.RULED_RETAGS else None
+        )
         cav = m.CONVENTION_CAVEATS.get(a["id"])
         assert al["convention"] == (m.convention_of(a["id"]) if cav else None)
         if al["tag"] == "SELECTED":
@@ -223,10 +226,21 @@ def test_without_pr_refuses_before_writing(env):
 
 def test_committed_ledger_is_exactly_the_encoder_output(env):
     """Reproducibility: re-running the encoder on the pre-encoding ledger gives the
-    committed ledger byte for byte (once the encoding has been committed)."""
+    committed ledger byte for byte. Run in CI (tenancy-xref-lint.yml), so a
+    schema-consistent but wrong committed tag fails on every PR (PR #863 Red Team
+    item 2, mutant MB)."""
     committed = m.LEDGER.read_text(encoding="utf-8")
-    if '"alignment"' not in committed:
-        pytest.skip("encoding not yet committed")
+    # Red Team nit (PR #863): FAIL, never skip, when the encoding is absent.
+    assert '"alignment"' in committed, "committed ledger carries no alignment"
+    doc = json.loads(committed)
+    # Q6/Q8 (PR #863 issuecomment-7356630321): nothing derived is stored, and no
+    # inputs[] record carries alignment.
+    for a in doc["anchors"]:
+        for k in ("alignment_effective", "free_choice_count"):
+            assert k not in a, (a["id"], k)
+            assert k not in a.get("alignment", {}), (a["id"], k)
+    for inp in doc.get("inputs", []):
+        assert "alignment" not in inp, inp.get("id")
     m.main(_argv(env, "--pr", "900"))
     assert env["ledger"].read_text(encoding="utf-8") == committed
 
@@ -299,6 +313,7 @@ def _first(doc, tag):
         "forced_fitted_input",
         "undecided_fitted_input",
         "undecided_nonempty_free_params",
+        "selected_external_datum",
         "missing_basis",
         "missing_free_parameters",
         "duplicate_free_param",
@@ -316,6 +331,8 @@ def test_schema_rejects_each_invalid_alignment(env, case):
         _first(doc, "UNDECIDED")["alignment"]["basis_kind"] = "fitted-input"
     elif case == "undecided_nonempty_free_params":
         _first(doc, "UNDECIDED")["alignment"]["free_parameters"] = ["x"]
+    elif case == "selected_external_datum":
+        _first(doc, "SELECTED")["alignment"]["basis_kind"] = "external-datum"
     elif case == "missing_basis":
         del _first(doc, "UNDECIDED")["alignment"]["basis"]
     elif case == "missing_free_parameters":
@@ -373,5 +390,53 @@ def test_imposed_target_drift_refuses_when_the_quote_is_gone(env):
     )
     before = env["ledger"].read_bytes()
     with pytest.raises(SystemExit, match="imposed-target quote"):
+        m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == before
+
+
+# --- fix round 3: per-record rulings (PR #863 issuecomment-7356630321) ----------
+
+
+def test_ruled_retag_pollack_is_selected_candidate_scan(env):
+    doc = _encoded(env)
+    a = next(x for x in doc["anchors"] if x["id"] == "REF-efimov-pollack-2009")
+    al = a["alignment"]
+    assert (al["tag"], al["basis_kind"]) == ("SELECTED", "candidate-scan")
+    assert al["free_parameters"] == ["first of two reported ratios (22.5 vs 21.1)"]
+    assert al["ruled_by"] == m.RULING_7356630321
+    assert "measured_error is the statistical error of the first" in al["basis"]
+    assert al["convention"] == m.convention_of("REF-efimov-pollack-2009")
+    assert sum(1 for x in doc["anchors"] if x.get("alignment", {}).get("ruled_by")) == 1
+
+
+def test_ruled_caveats_q27_and_hubble_stay_forced(env):
+    doc = _encoded(env)
+    by = {x["id"]: x["alignment"] for x in doc["anchors"] if "alignment" in x}
+    for aid in ("Q27-TOV-limit-from-Fano", "MEAS-hubble-tension"):
+        assert by[aid]["tag"] == "FORCED"
+        assert by[aid]["basis_kind"] == "measurement-only"
+        assert by[aid]["convention"] == m.convention_of(aid)
+
+
+def test_ruled_retag_refuses_when_its_quote_is_gone(env):
+    r = m.RULED_RETAGS["REF-efimov-pollack-2009"]
+    _edit_ledger(
+        env,
+        "REF-efimov-pollack-2009",
+        r["field"],
+        lambda s: s.replace(r["quote"], "rewritten"),
+    )
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="ruled-retag quote"):
+        m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == before
+
+
+def test_ruled_retag_refuses_when_the_reading_moved(env, monkeypatch):
+    moved = dict(m.RULED_RETAGS["REF-efimov-pollack-2009"])
+    moved["was"] = ("FORCED", "external-datum", "R-EXT")
+    monkeypatch.setitem(m.RULED_RETAGS, "REF-efimov-pollack-2009", moved)
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="not what the ruling read"):
         m.main(_argv(env, "--pr", "900"))
     assert env["ledger"].read_bytes() == before

@@ -2516,7 +2516,7 @@
         "tag": "FORCED",
         "basis_kind": "measurement-only",
         "free_parameters": [],
-        "convention": null,
+        "convention": "The tension is 4-6σ depending on methodology",
         "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
         "ruled_by": null
       }
@@ -3386,7 +3386,7 @@
         "tag": "FORCED",
         "basis_kind": "measurement-only",
         "free_parameters": [],
-        "convention": null,
+        "convention": "Range: 2.0-2.4 M☉ depending on EOS.",
         "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
         "ruled_by": null
       }
@@ -12647,12 +12647,14 @@
         }
       ],
       "alignment": {
-        "tag": "FORCED",
-        "basis_kind": "external-theorem",
-        "free_parameters": [],
-        "convention": null,
-        "basis": "R-OVR: record `notes`: “Universal prediction from zero-range three-body theory (Efimov 1970; Braaten & Hammer, Phys. Rep. 428, 259 (2006))”",
-        "ruled_by": null
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "first of two reported ratios (22.5 vs 21.1)"
+        ],
+        "convention": "the same group reanalysed exactly these positions with finite-range corrections",
+        "basis": "RULED: record `notes`: “measured_error is the statistical error of the first”",
+        "ruled_by": "https://github.com/JamesPagetButler/QBP/pull/863#issuecomment-7356630321"
       }
     },
     {
