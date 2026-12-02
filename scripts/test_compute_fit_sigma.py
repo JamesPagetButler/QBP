@@ -31,9 +31,11 @@ import cth_ledger_edit  # noqa: E402  (scripts/ is on sys.path via cfs's own ins
 # ---- sigma_meas_for ------------------------------------------------------------------
 
 
-def test_sigma_meas_prefers_symmetric_measured_error():
+def test_sigma_meas_symmetric_alone_is_used_and_with_a_pair_is_refused():
+    assert cfs.sigma_meas_for({"measured_error": 0.02}) == 0.02
+    # both forms together is malformed (QBP#862 Red Team): no silent winner
     a = {"measured_error": 0.02, "measured_error_plus": 99, "measured_error_minus": 99}
-    assert cfs.sigma_meas_for(a) == 0.02
+    assert cfs.sigma_meas_for(a) is None
 
 
 def test_sigma_meas_asymmetric_pair_uses_facing_side_not_average():
@@ -621,6 +623,153 @@ def test_main_dry_run_without_pr_does_not_raise(tmp_path, monkeypatch):
     )
     cfs.main()  # must not raise even though --pr is absent
     assert json.loads(ledger_path.read_text()) == _minimal_candidate_ledger()
+
+
+def test_history_source_overrides_only_the_appended_entry_source(tmp_path, monkeypatch):
+    ledger_path = tmp_path / "ledger.json"
+    _write_canonical_ledger(ledger_path, _minimal_candidate_ledger())
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "compute_fit_sigma.py",
+            "--ledger",
+            str(ledger_path),
+            "--pr",
+            "900",
+            "--history-source",
+            "QBP#809 phase-2 batch-1 pin",
+        ],
+    )
+    cfs.main()
+    entry = json.loads(ledger_path.read_text())["anchors"][0]["fit_history"][-1]
+    assert entry["source"] == "QBP#809 phase-2 batch-1 pin"
+
+
+def _two_anchor_ledger():
+    led = _minimal_candidate_ledger()
+    a = led["anchors"][0]
+    b = json.loads(json.dumps(a))
+    b["id"] = a["id"] + "-b"
+    led["anchors"].append(b)
+    return led
+
+
+def _only_argv(ledger_path, only):
+    return [
+        "compute_fit_sigma.py",
+        "--ledger",
+        str(ledger_path),
+        "--pr",
+        "900",
+        "--only",
+        only,
+    ]
+
+
+def test_only_limits_evaluation_to_listed_anchors(tmp_path, monkeypatch):
+    ledger_path = tmp_path / "ledger.json"
+    led = _two_anchor_ledger()
+    _write_canonical_ledger(ledger_path, led)
+    first, second = led["anchors"][0]["id"], led["anchors"][1]["id"]
+    monkeypatch.setattr(sys, "argv", _only_argv(ledger_path, first))
+    cfs.main()
+    anchors = {a["id"]: a for a in json.loads(ledger_path.read_text())["anchors"]}
+    assert anchors[first]["fit_history"]
+    assert anchors[second] == led["anchors"][1]  # untouched
+
+
+def test_only_unknown_id_refused_and_nothing_written(tmp_path, monkeypatch):
+    ledger_path = tmp_path / "ledger.json"
+    _write_canonical_ledger(ledger_path, _minimal_candidate_ledger())
+    monkeypatch.setattr(sys, "argv", _only_argv(ledger_path, "NO-SUCH-ID"))
+    with pytest.raises(SystemExit, match="not a candidate"):
+        cfs.main()
+    assert json.loads(ledger_path.read_text()) == _minimal_candidate_ledger()
+    assert not (tmp_path / "changes.d").exists()
+
+
+def test_only_with_apply_caps_never_raises_a_status(tmp_path, monkeypatch):
+    ledger_path = tmp_path / "ledger.json"
+    led = _two_anchor_ledger()
+    for a in led["anchors"]:
+        a["status"] = "incoherent"  # fit_sigma small -> no cap target; must not raise
+    _write_canonical_ledger(ledger_path, led)
+    argv = _only_argv(ledger_path, led["anchors"][0]["id"]) + ["--apply-caps"]
+    monkeypatch.setattr(sys, "argv", argv)
+    cfs.main()
+    after = json.loads(ledger_path.read_text())["anchors"]
+    assert [a["status"] for a in after] == ["incoherent", "incoherent"]
+
+
+def test_raw_fit_sigma_combines_prediction_error_in_quadrature():
+    """Pins sigma_pred != 0 (kills the drop-quadrature mutant sigma_meas + sigma_pred)."""
+    assert cfs.raw_fit_sigma(3.0, 0.0, 3.0, 4.0) == pytest.approx(0.6)
+
+
+@pytest.mark.parametrize(
+    "fields,why",
+    [
+        ({"measured_error": -0.5}, "negative"),
+        ({"measured_error_plus": 0.5, "measured_error_minus": -0.5}, "negative"),
+        ({"measured_error_plus": -0.5, "measured_error_minus": 0.5}, "negative"),
+        (
+            {
+                "measured_error": 0.5,
+                "measured_error_plus": 0.5,
+                "measured_error_minus": 0.5,
+            },
+            "both",
+        ),
+        ({"measured_error_plus": 0.5}, "no usable"),  # one-sided pair
+        ({"measured_error_minus": 0.5}, "no usable"),
+    ],
+)
+def test_malformed_errors_give_null_fit_sigma_with_reason(fields, why):
+    a = {"id": "X", "predicted_value": 1.0, "measured_value": 0.0, **fields}
+    assert cfs.sigma_meas_for(a) is None
+    fs, reason = cfs.compute_fit_sigma_and_reason(a)
+    assert fs is None and why in reason
+
+
+def test_wellformed_errors_unchanged_by_the_guard():
+    sym = {"predicted_value": 1.0, "measured_value": 0.0, "measured_error": 0.5}
+    pair = {
+        "predicted_value": 1.0,
+        "measured_value": 0.0,
+        "measured_error_plus": 0.25,
+        "measured_error_minus": 0.5,
+    }
+    assert cfs.compute_fit_sigma_and_reason(sym) == (2.0, None)
+    assert cfs.compute_fit_sigma_and_reason(pair) == (4.0, None)
+
+
+def test_existing_fragment_refused_before_any_ledger_write(tmp_path, monkeypatch):
+    """Red Team (QBP#862): an existing fragment for the slug must be refused BEFORE
+    ledger_edit writes (the old behaviour wrote the ledger, then died in write_fragment).
+    """
+    ledger_path = tmp_path / "ledger.json"
+    _write_canonical_ledger(ledger_path, _minimal_candidate_ledger())
+    changes = tmp_path / "changes.d"
+    changes.mkdir()
+    (changes / "809-taken.json").write_text("{}")
+    before = ledger_path.read_bytes()
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "compute_fit_sigma.py",
+            "--ledger",
+            str(ledger_path),
+            "--pr",
+            "9",
+            "--slug",
+            "taken",
+        ],
+    )
+    with pytest.raises(SystemExit, match="already exists"):
+        cfs.main()
+    assert ledger_path.read_bytes() == before
 
 
 # ---- is_candidate: only anchors with BOTH numeric fields are touched -----------------
