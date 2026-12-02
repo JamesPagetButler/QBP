@@ -27,7 +27,7 @@ def _pre_encoding_ledger_text():
 
 @pytest.fixture
 def env(tmp_path):
-    inv = tmp_path / "cth-inventory"
+    inv = tmp_path / "ledger-dir"
     inv.mkdir()
     ledger = inv / m.LEDGER.name
     ledger.write_text(_pre_encoding_ledger_text(), encoding="utf-8")
