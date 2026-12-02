@@ -652,7 +652,7 @@
       "provenance": "P",
       "status": "coherent",
       "provenance_kind": "theory",
-      "fit_sigma": 5.0,
+      "fit_sigma": 15.0,
       "fit_history": [
         {
           "date": "2026-11-15T17:59:52Z",
@@ -660,6 +660,13 @@
           "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
           "ledger_version": "6.24.0",
           "fit_sigma": 5.0
+        },
+        {
+          "date": "2026-12-02T17:07:10Z",
+          "predicted_value": 128.05,
+          "source": "QBP#809 phase-2 batch-1 pin (AC2): measured value/error re-pinned to primary text by scripts/encode_809_phase2_batch1.py; prediction unchanged",
+          "ledger_version": "809-phase2-batch1-pins",
+          "fit_sigma": 15.0
         }
       ],
       "measured_error": 0.008
@@ -683,7 +690,7 @@
       "provenance": "P",
       "status": "coherent",
       "provenance_kind": "theory",
-      "fit_sigma": 17.4,
+      "fit_sigma": 85.25,
       "fit_history": [
         {
           "date": "2026-11-15T17:59:52Z",
@@ -691,6 +698,13 @@
           "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
           "ledger_version": "6.24.0",
           "fit_sigma": 17.4
+        },
+        {
+          "date": "2026-12-02T17:07:10Z",
+          "predicted_value": 0.2347,
+          "source": "QBP#809 phase-2 batch-1 pin (AC2): measured value/error re-pinned to primary text by scripts/encode_809_phase2_batch1.py; prediction unchanged",
+          "ledger_version": "809-phase2-batch1-pins",
+          "fit_sigma": 85.25
         }
       ],
       "measured_error": 4e-05
@@ -714,7 +728,7 @@
       "provenance": "P",
       "status": "coherent",
       "provenance_kind": "theory",
-      "fit_sigma": 4.333333333,
+      "fit_sigma": 4.444444444,
       "fit_history": [
         {
           "date": "2026-11-15T17:59:52Z",
@@ -722,6 +736,13 @@
           "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
           "ledger_version": "6.24.0",
           "fit_sigma": 4.333333333
+        },
+        {
+          "date": "2026-12-02T17:07:10Z",
+          "predicted_value": 0.114,
+          "source": "QBP#809 phase-2 batch-1 pin (AC2): measured value/error re-pinned to primary text by scripts/encode_809_phase2_batch1.py; prediction unchanged",
+          "ledger_version": "809-phase2-batch1-pins",
+          "fit_sigma": 4.444444444
         }
       ],
       "measured_error": 0.0009
@@ -2684,7 +2705,7 @@
       "provenance": "T",
       "status": "marginal",
       "provenance_kind": "theory",
-      "fit_sigma": 0.3125,
+      "fit_sigma": 0.633333333,
       "fit_history": [
         {
           "date": "2026-11-15T17:59:52Z",
@@ -2692,6 +2713,13 @@
           "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
           "ledger_version": "6.24.0",
           "fit_sigma": 0.3125
+        },
+        {
+          "date": "2026-12-02T17:07:10Z",
+          "predicted_value": 0.8165,
+          "source": "QBP#809 phase-2 batch-1 pin (AC2): measured value/error re-pinned to primary text by scripts/encode_809_phase2_batch1.py; prediction unchanged",
+          "ledger_version": "809-phase2-batch1-pins",
+          "fit_sigma": 0.633333333
         }
       ],
       "measured_error_plus": 0.016,
@@ -2761,7 +2789,7 @@
       "foundation_batch": "#466",
       "pa_local": 0,
       "pa_effective": 0,
-      "fit_sigma": 0.65,
+      "fit_sigma": 2.402684564,
       "fit_history": [
         {
           "date": "2026-11-15T17:59:52Z",
@@ -2769,6 +2797,13 @@
           "source": "foundation_batch:#466",
           "ledger_version": "6.24.0",
           "fit_sigma": 0.65
+        },
+        {
+          "date": "2026-12-02T17:07:10Z",
+          "predicted_value": 69.3,
+          "source": "QBP#809 phase-2 batch-1 pin (AC2): measured value/error re-pinned to primary text by scripts/encode_809_phase2_batch1.py; prediction unchanged",
+          "ledger_version": "809-phase2-batch1-pins",
+          "fit_sigma": 2.402684564
         }
       ],
       "measured_error": 1.49
