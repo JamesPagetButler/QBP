@@ -3991,6 +3991,11 @@ def test_869_toolchain_resolution_units(tmp_path, monkeypatch):
         enc.check_toolchain_installed([lake], d)
     enc.check_toolchain_installed(["/usr/bin/agda", "--version"], d)  # not a proxy
     monkeypatch.delenv(enc.ELAN_TOOLCHAIN_ENV)
+    shutil.rmtree(tmp_path / "elan-home" / "toolchains")
+    # Gemini t2 r1 (PR #873): an elan home with no toolchains/ is [], fail closed
+    assert enc.installed_toolchains() == []
+    with pytest.raises(SystemExit, match="v4.36.0 not installed"):
+        enc.check_toolchain_installed([lake, "query"], d)
     shutil.rmtree(tmp_path / "elan-home")
     assert enc.installed_toolchains() is None  # no elan anywhere: nothing to install
     enc.check_toolchain_installed([lake, "query"], d)
@@ -4033,6 +4038,17 @@ def test_869_inside_boxrun_lease_by_ancestry(tmp_path):
     )
     assert enc.inside_boxrun_lease(300, outside) is False
     assert enc.inside_boxrun_lease(999, outside) is False  # unreadable ⇒ not a lease
+    # Gemini t2 r1 (PR #873): only boxrun itself, or a shell running it, counts
+    for name, argv, want in (
+        ("vim", ["vim", "/home/u/src/boxrun.sh"], False),
+        ("less", ["less", "boxrun"], False),
+        ("shell", ["bash", "/home/u/.local/bin/boxrun", "--wait"], True),
+        ("sh", ["/bin/sh", "boxrun.sh"], True),
+        ("argv0", ["/home/u/.local/bin/boxrun", "--wait"], True),
+    ):
+        root = tmp_path / f"anc-{name}"
+        _fake_proc(root, [(300, 200, ["python3"]), (200, 1, argv)])
+        assert enc.inside_boxrun_lease(300, root) is want, argv
     fake = tmp_path / "bin" / "boxrun"
     fake.parent.mkdir()
     fake.write_text('#!/bin/sh\n"$@"\n')  # not exec: the script stays the parent
@@ -4072,3 +4088,18 @@ def test_869_run_tool_wrapper_inside_and_outside_boxrun(tmp_path, monkeypatch):
     monkeypatch.setenv(enc.PROVER_TOOL_WRAPPER_ENV, "")  # explicit override still wins
     assert enc.run_tool([str(tool), "-V"], tmp_path).returncode == 0
     assert "run-bounded" not in log.read_text()
+
+
+def test_869_elan_toolchain_list_hang_is_a_refusal(tmp_path, monkeypatch):
+    """Gemini t2 r1 (PR #873): a hanging `elan toolchain list` is a refusal ("cannot
+    prove the pinned toolchain is installed"), never an uncaught TimeoutExpired, and lake
+    never runs."""
+    sb, log = _stub_tools(tmp_path, monkeypatch, [LEAN_TOOLCHAIN_NAME])
+    (sb / "elan").write_text(
+        '#!/bin/sh\necho "elan $*" >> "$QBP869_LOG"\nexec sleep 5\n'
+    )
+    monkeypatch.setattr(enc, "ELAN_LIST_TIMEOUT_S", 0.5)
+    (tmp_path / "lean-toolchain").write_text(LEAN_TOOLCHAIN)
+    with pytest.raises(SystemExit, match="cannot prove the pinned toolchain"):
+        enc.run_tool([shutil.which("lake"), "--version"], tmp_path)
+    assert log.read_text().splitlines() == ["elan toolchain list"]

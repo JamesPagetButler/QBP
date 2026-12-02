@@ -295,6 +295,9 @@ PROVER_TOOL_WRAPPER_ENV = "QBP_PROVER_TOOL_WRAPPER"
 # a lease is recognised by process ancestry: some ancestor's argv[0] or argv[1] (a
 # `bash /path/boxrun ...` script) has one of these basenames.
 BOXRUN_NAMES = ("boxrun", "boxrun.sh")
+# an ancestor running boxrun as a script: argv[0] is one of these shells and argv[1] is
+# boxrun (`bash /home/u/.local/bin/boxrun ...`); anything else (`vim boxrun.sh`) is not
+BOXRUN_SHELLS = ("bash", "sh", "dash", "zsh")
 # QBP#869: the elan proxies that read `lean-toolchain` and silently install a missing
 # toolchain. elan 4.1.2 has NO switch that disables that (its only `--no-net` is on
 # `elan which`, for channel resolution; `elan run` installs only with `--install`, but
@@ -304,6 +307,7 @@ ELAN_TOOLCHAIN_FILE = "lean-toolchain"
 ELAN_TOOLCHAIN_ENV = "ELAN_TOOLCHAIN"  # elan's own override; it beats the file
 ELAN_HOME_ENV = "ELAN_HOME"
 ELAN_DEFAULT_ORIGIN = "leanprover/lean4"
+ELAN_LIST_TIMEOUT_S = 120  # `elan toolchain list` budget; a hang is a refusal (QBP#869)
 # Where the running checkout keeps the Lake dependency sources + the manifest that
 # resolves them (gitignored, so no pinned commit carries them — G-L2). Defaults: the
 # repo's own `proofs/.lake/packages` / `proofs/lake-manifest.json`, else the same paths
@@ -425,10 +429,14 @@ def inside_boxrun_lease(
     pid: Optional[int] = None, proc_root: Path = Path("/proc")
 ) -> bool:
     """True when `pid` (default: this process) descends from a running boxrun — some
-    ancestor's argv[0] or argv[1] has a basename in BOXRUN_NAMES (boxrun is a bash
-    script, so its process reads `bash /home/u/.local/bin/boxrun ...`). boxrun passes no
-    lease variable to its child, so ancestry is the signal (QBP#869). `proc_root` is the
-    test seam. An unreadable /proc entry ends the walk: not inside a lease."""
+    ancestor whose argv[0] basename is in BOXRUN_NAMES, or whose argv[0] basename is a
+    shell (BOXRUN_SHELLS) and argv[1] basename is in BOXRUN_NAMES (boxrun is a bash
+    script, so its process reads `bash /home/u/.local/bin/boxrun ...`). A program that
+    merely takes boxrun as an argument (`vim boxrun.sh`, `less boxrun`) does not count.
+    Known false negative: a shell flag before the script (`bash -x boxrun ...`) is not
+    recognised — that refuses, the safe direction. boxrun passes no lease variable to
+    its child, so ancestry is the signal (QBP#869). `proc_root` is the test seam. An
+    unreadable /proc entry ends the walk: not inside a lease."""
     cur = os.getpid() if pid is None else pid
     seen = set()
     while cur > 1 and cur not in seen:
@@ -439,9 +447,11 @@ def inside_boxrun_lease(
             ppid = int(stat[stat.rindex(")") + 2 :].split()[1])
         except (OSError, ValueError, IndexError):
             return False
-        for a in argv[:2]:
-            if os.path.basename(a.decode("utf-8", "replace")) in BOXRUN_NAMES:
-                return True
+        names = [os.path.basename(a.decode("utf-8", "replace")) for a in argv[:2]]
+        if names and names[0] in BOXRUN_NAMES:
+            return True
+        if len(names) > 1 and names[0] in BOXRUN_SHELLS and names[1] in BOXRUN_NAMES:
+            return True
         cur = ppid
     return False
 
@@ -487,18 +497,27 @@ def installed_toolchains() -> Optional[List[str]]:
     """The toolchains elan has installed, by full name: `elan toolchain list` (read-only;
     it never installs) when `elan` is on PATH, else the directory names under
     `$ELAN_HOME/toolchains` (`leanprover--lean4---v4.30.0` → `leanprover/lean4:v4.30.0`).
-    None when there is no elan at all: then lake/lean are not elan proxies and nothing
-    can be auto-installed. A failing `elan toolchain list` is a refusal (fail closed).
+    None ONLY when there is no elan at all (no elan on PATH and no elan home): then
+    lake/lean are not elan proxies and nothing can be auto-installed. An elan home with
+    no `toolchains/` is [] (fail closed: every request refuses). A failing or hanging
+    (> ELAN_LIST_TIMEOUT_S) `elan toolchain list` is a refusal (fail closed).
     """
     elan = shutil.which("elan")
     if elan is not None:
-        p = subprocess.run(
-            [elan, "toolchain", "list"],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=120,
-        )
+        try:
+            p = subprocess.run(
+                [elan, "toolchain", "list"],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=ELAN_LIST_TIMEOUT_S,
+            )
+        except subprocess.TimeoutExpired:
+            raise Refusal(
+                f"`elan toolchain list` did not finish within {ELAN_LIST_TIMEOUT_S}s; "
+                "cannot prove the pinned toolchain is installed, so lake is not run "
+                "(QBP#869)"
+            )
         if p.returncode != 0:
             raise Refusal(
                 f"`elan toolchain list` failed (rc {p.returncode}); cannot prove the "
@@ -513,9 +532,11 @@ def installed_toolchains() -> Optional[List[str]]:
             out.append(normalise_toolchain(ln.split()[0]))
         return out
     home = Path(os.environ.get(ELAN_HOME_ENV) or Path.home() / ".elan")
+    if not home.exists():
+        return None
     d = home / "toolchains"
     if not d.is_dir():
-        return None
+        return []
     return sorted(
         normalise_toolchain(c.name.replace("---", ":").replace("--", "/"))
         for c in d.iterdir()
