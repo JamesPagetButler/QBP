@@ -293,10 +293,12 @@ jobs:
   # RED-MASTER REPORT (#849 AC3). On a non-PR run (push to master, nightly, dispatch) where any
   # gate job failed — or was skipped, which on those events means the build never ran — open ONE
   # tracking issue (deduplicated by exact title) or comment on the open one with the run URL + sha.
-  # PR runs never reach this job: a red PR is already visible on the PR itself.
+  # PR runs never reach this job: a red PR is already visible on the PR itself. Nor does a
+  # workflow_dispatch on a feature branch: only refs/heads/master files the red-master issue
+  # (Red Team B1 on PR #864; schedule runs carry the default branch's ref).
   report-master-red:
     needs: [changes, foundations-standard, lake-build, axiom-audit]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped')) }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped')) }}
     name: Report red master Lean run
     runs-on: ubuntu-latest
     timeout-minutes: 5

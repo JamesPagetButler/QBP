@@ -49,7 +49,7 @@ def load():
 
 _ALLOWED = re.compile(
     r"^(?:\s+|'[^']*'|\(|\)|==|!=|&&|\|\||!|,|"
-    r"github\.event_name|steps\.filter\.outputs\.lean|needs\.changes\.result|"
+    r"github\.event_name|github\.ref|steps\.filter\.outputs\.lean|needs\.changes\.result|"
     r"needs\.changes\.outputs\.lean|needs\.\*\.result|cancelled|contains|true|false)"
 )
 
@@ -76,6 +76,7 @@ def evaluate(expr, ctx):
                 "||": " or ",
                 "!": " not ",
                 "github.event_name": "ctx_event",
+                "github.ref": "ctx_ref",
                 "steps.filter.outputs.lean": "ctx_filter_lean",
                 "needs.changes.result": "ctx_changes_result",
                 "needs.changes.outputs.lean": "ctx_changes_lean",
@@ -88,6 +89,7 @@ def evaluate(expr, ctx):
         )
     ns = {
         "ctx_event": ctx.get("event", ""),
+        "ctx_ref": ctx.get("ref", "refs/heads/master"),
         "ctx_filter_lean": ctx.get("filter_lean", ""),
         "ctx_changes_result": ctx.get("changes_result", ""),
         "ctx_changes_lean": ctx.get("changes_lean", ""),
@@ -244,9 +246,12 @@ def test_report_job_condition():
     cond = job["if"]
     ok = {n: "success" for n in needs}
 
-    def run(event, results, cancelled=False):
+    def run(event, results, cancelled=False, ref="refs/heads/master"):
         return truthy(
-            evaluate(cond, {"event": event, "needs": results, "cancelled": cancelled})
+            evaluate(
+                cond,
+                {"event": event, "needs": results, "cancelled": cancelled, "ref": ref},
+            )
         )
 
     for j in needs:
@@ -262,6 +267,12 @@ def test_report_job_condition():
     assert not run(
         "push", dict(ok, **{"lake-build": "failure"}), cancelled=True
     ), "cancelled run must not report"
+    # Red Team B1 (PR #864): a red run on any ref other than master never files the
+    # red-master issue (e.g. workflow_dispatch on a feature branch).
+    for ev in NON_PR_EVENTS:
+        assert not run(
+            ev, dict(ok, **{"lake-build": "failure"}), ref="refs/heads/feature-x"
+        ), f"red {ev} on a feature branch must NOT report on the master issue"
 
 
 def test_report_job_permissions_and_dedupe():
