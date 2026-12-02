@@ -68,7 +68,7 @@ Removed (11, kind `unresolved-id`): DERIV-rge, DERIV-slater, DERIV-ie, DERIV-scr
 
 ## Policy `docs/conventions/anchor-prefix-policy.md` (one row)
 
-`EXT-` row widened with qbp-oppenheimer's wording: a number **or a standard method**; `EXT-method-*` records are non-numeric (no value or error fields) and name one standard reference. Count 4 -> 15, pairs-with adds theory-external (11), example `EXT-method-slater`. cth-implementor co-signs on the PR.
+`EXT-` row widened with qbp-oppenheimer's wording: a number **or a standard method**; `EXT-method-*` records are non-numeric (no value or error fields) and name one standard reference. Count 4 -> 15, pairs-with adds theory-external (11), example `EXT-method-slater`. The row also says a record names one standard reference **or says `unpinned`** where the citing text does not decide one (added after Gemini round 1: three records are unpinned). cth-implementor co-signs on the PR.
 
 ## Audit numbers (master base)
 
