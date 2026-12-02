@@ -321,8 +321,10 @@ jobs:
             "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$run_url" "$RESULTS")"
           gh label create "$LABEL" --repo "$repo" --color B60205 \
             --description "Lean build / axiom audit red on master (#849)" 2>/dev/null || true
-          n="$(gh issue list --repo "$repo" --state open --search "in:title \"$TITLE\"" \
-                 --json number,title --limit 100 \
+          # No search query: the search index lags issue creation, so two close red runs could each
+          # miss the other's new issue and open a duplicate. List open issues directly and match
+          # the exact title (Gemini r1 on PR #864, F2).
+          n="$(gh issue list --repo "$repo" --state open --json number,title --limit 1000 \
                | jq -r --arg t "$TITLE" 'map(select(.title == $t)) | (.[0].number // empty)')"
           if [ -n "$n" ]; then
             gh issue comment "$n" --repo "$repo" --body "$body"

@@ -284,6 +284,9 @@ def test_report_job_permissions_and_dedupe():
         "$GITHUB_RUN_ID",
     ):
         assert needle in script, f"report script lacks {needle!r}"
+    assert (
+        "--search" not in script
+    ), "dedupe must not use the lagging search index (PR #864 Gemini F2)"
     assert re.search(r"gh label create[^\n]*\\\n[^\n]*\|\| true", script) or re.search(
         r"gh label create.*\|\| true", script, re.S
     ), "label creation must tolerate failure"
