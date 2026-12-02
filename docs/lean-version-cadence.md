@@ -22,7 +22,7 @@
 | **PhysLean bridge** | `leanprover/lean4:v4.36.0` (bumped 2026-11-27, inter#325 slot 2, `d5aae0b`); Physlib `7d98388`, which pulls Mathlib `v4.36.0` = `fc4f59e` | `proofs-physlean-bridge/lean-toolchain`, `lakefile.lean`, `lake-manifest.json` |
 | **QBP ↔ PhysLean skew** | **0 minors.** Toolchain and Mathlib sha are identical (`v4.36.0` / `fc4f59e`) on both sides | the two rows above |
 
-The policy's *target* lag is one stable release (§2 P2). The measured lag is zero: QBP is on latest stable, not latest − 1. That is deliberate. inter#325's two-step plan (`v4.36.0` now, `v4.37.0` once it is stable) is the beekeeper-approved federation policy, and it overtook §P2 for this bump. The owed hygiene bump that #723 tracked landed as PR #854. #723 is now its close-out: these pin rows, the skew note, and a G4 `pa-reconcile` record.
+The policy's *target* lag is one stable release (§2 P2). The measured lag is zero: QBP is on latest stable, not latest − 1. That is deliberate. inter#325's two-step plan (`v4.36.0` now, `v4.37.0` once it is stable) is a beekeeper-approved federation plan, and it supersedes §P2's target for this two-step migration only; §P2 itself is unchanged. The owed hygiene bump that #723 tracked landed as PR #854. #723 is now its close-out: these pin rows, the skew note, and a G4 `pa-reconcile` record (16/16 pass at master `ce1e9b9`, recorded on #723 issuecomment-7353306055 and in the PR #866 body).
 
 ---
 
