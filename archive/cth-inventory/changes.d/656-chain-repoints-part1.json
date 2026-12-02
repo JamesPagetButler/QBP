@@ -1,0 +1,21 @@
+{
+  "issue": 656,
+  "slug": "chain-repoints-part1",
+  "pr": 863,
+  "encoder": "scripts/encode_656_chain_repoints.py",
+  "note": "QBP#656 section B part 1 (qbp-oppenheimer rulings 2026-12-01): prediction_chain of 10 owner anchors populated (PROOF-3gen x2, DERIV-born x4) or re-pointed off the superseded PROOF-fano (-> PROOF-fano-genesis x2, PROOF-cd-algebra-finrank-2n x2). 12 chain_debt register entries removed (the 10 owners plus the cascade PRED-tov-mass-at-bump-peak and INSIGHT-eos-integration-shifts-tov-by-30pct). Rows for DERIV-crystallisation-spectral-moments and INSIGHT-locale-condensed-chain are deferred. Encoding: qbp-implementor writer lane; mapping/theory by qbp-oppenheimer.",
+  "touched_ids": [
+    "DERIV-angle-dependent-qbp",
+    "DERIV-general3d-qbp",
+    "DERIV-measurement-ansatz-basic",
+    "DERIV-sterngerlach-qbp",
+    "PRED-a0-saturating-Fmax-7",
+    "PRED-conformal-sound-speed-1-over-3",
+    "PRED-cosmic-birefringence",
+    "PRED-magnetar-energy-fraction-1-over-3",
+    "PROOF-iron-56-double-octet",
+    "PROOF-silicon-28-fano-ladder"
+  ],
+  "version": null,
+  "date": null
+}

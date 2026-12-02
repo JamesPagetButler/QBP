@@ -2574,7 +2574,7 @@
       "id": "PRED-cosmic-birefringence",
       "prediction_chain": [
         "PROOF-g2",
-        "PROOF-fano",
+        "PROOF-fano-genesis",
         "PROOF-3gen"
       ],
       "tier": 3,
@@ -2957,7 +2957,9 @@
       "description": "The conformal limit of the speed of sound in QCD matter — c_s² = 1/3 for massless quarks — IS 1/dim(Im ℍ). This known QCD result acquires algebraic meaning in QBP: when the crystallisation fully melts (chiral symmetry restored, quarks deconfined), the sound speed is set by the inverse of the number of generations. The number 1/3 is not accidental — it reflects that the restored phase has dim(Im ℍ) = 3 deconfined flavour directions sharing the pressure equally. This is an IDENTIFICATION (mapping a known result onto the algebraic framework), not a new prediction.",
       "name": "Conformal sound speed c_s² = 1/dim(Im ℍ) = 1/3 at full chiral restoration",
       "id": "PRED-conformal-sound-speed-1-over-3",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "PROOF-3gen"
+      ],
       "tier": 2,
       "provenance": "T",
       "status": "coherent",
@@ -3033,7 +3035,9 @@
       "description": "QBP CONJECTURE: The maximum fraction of gravitational binding energy stored in the magnetic field of a magnetar is 1/dim(Im ℍ) = 1/3. One generation's worth of the gravitational energy goes magnetic. This connects to the conformal sound speed (c_s² = 1/3), the chiral restoration density (3ρ₀), and the Koide ratio (Q = 2/3 = 1 - 1/3). CAVEAT: The direct computation E_B = B²V/(2μ₀) for observed magnetar fields (~10¹¹ T) gives E_B/E_grav ~ 10⁻⁶, far below 1/3. The 1/3 may apply to the INTERIOR field (which could be 100-1000× the surface dipole) or to the total magnetic + rotational energy at birth. Needs careful treatment of internal vs external field geometry.",
       "name": "Magnetar energy fraction E_B/E_grav = 1/dim(Im ℍ) = 1/3",
       "id": "PRED-magnetar-energy-fraction-1-over-3",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "PROOF-3gen"
+      ],
       "tier": 2,
       "provenance": "T",
       "status": "untested",
@@ -3927,7 +3931,7 @@
       "prediction_chain": [
         "PRED-a0-redshift-linear",
         "DERIV-sedenion",
-        "PROOF-fano"
+        "PROOF-fano-genesis"
       ],
       "physical_mapping_type": "type_2_integrated",
       "integration_test_status": "verified",
@@ -4347,7 +4351,7 @@
       "description": "Iron-56, the most stable nucleus (binding-energy peak), has mass number 56 = 7 × 8 = dim(Im 𝕆) × dim 𝕆. Equivalently 56 = 14 × 4 = dim G₂ × dim ℍ (fourteen α-particles, where 14 is the dimension of Aut(𝕆)). The end of stellar nucleosynthesis is algebraically the product of the two octonionic dimensions. Formal version of `INSIGHT-iron-handoff-...`. Verified: the arithmetic identity 56 = 7 × 8 = dim(Im 𝕆) × dim 𝕆 (`iron_56_double_octet`); the identification with Iron-56 nuclear stability (the binding-energy peak) is a derivation/interpretation, NOT a proven physics theorem.",
       "prediction_chain": [
         "PROOF-alpha-particle-quaternion",
-        "PROOF-fano"
+        "PROOF-cd-algebra-finrank-2n"
       ],
       "last_tested_at": "2026-04-30T00:00:00Z",
       "physical_mapping_type": "type_1_direct",
@@ -4545,7 +4549,7 @@
       "description": "Silicon-28 (the dominant Si isotope, 92% terrestrial abundance) has mass number 28 = 7 × 4 = dim(Im 𝕆) × dim ℍ. Seven α-particles, one per Fano line. The alpha-process ladder ¹²C→¹⁶O→²⁰Ne→²⁴Mg→²⁸Si exhausts the seven Fano lines exactly. CPU silicon traces back to this structure. Verified: the arithmetic identity 28 = 7 × 4 = dim(Im 𝕆) × dim ℍ (`silicon_28_alpha_ladder`); the identification with Silicon-28 abundance/nuclear structure is a derivation/interpretation, NOT a proven physics theorem.",
       "prediction_chain": [
         "PROOF-alpha-particle-quaternion",
-        "PROOF-fano"
+        "PROOF-cd-algebra-finrank-2n"
       ],
       "last_tested_at": "2026-04-30T00:00:00Z",
       "physical_mapping_type": "type_1_direct",
@@ -7999,7 +8003,9 @@
       "provenance": "T",
       "status": "coherent",
       "description": "GATING PREMISE: the QBP Born/measurement ansatz (probUp/expectationValue defs). Given that ansatz, an x-prepared spin measured along z gives ⟨x⟩=0 and P(up)=P(down)=1/2. True GIVEN the QBP ansatz — NOT a model-independent result. Lean backbone kernel-verified (SternGerlach.lean).",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "DERIV-born"
+      ],
       "provenance_kind": "derivation",
       "proof_system": "lean4",
       "proof_language": "lean4",
@@ -8054,7 +8060,9 @@
       "provenance": "T",
       "status": "coherent",
       "description": "GATING PREMISE: the QBP measurement ansatz. Given it, the angle-dependent expectation and P(up)=cos²(θ/2), P(down)=sin²(θ/2), with the θ=0,π,π/2 special cases. True GIVEN the QBP ansatz, not model-independent. Lean backbone kernel-verified (AngleDependent.lean).",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "DERIV-born"
+      ],
       "provenance_kind": "derivation",
       "proof_system": "lean4",
       "proof_language": "lean4",
@@ -8134,7 +8142,9 @@
       "provenance": "T",
       "status": "coherent",
       "description": "GATING PREMISE: the QBP measurement ansatz. Given it, the general-direction expectation and probabilities, same-direction and axis special cases, and azimuthal invariance. True GIVEN the QBP ansatz, not model-independent. Lean backbone kernel-verified (General3D.lean).",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "DERIV-born"
+      ],
       "provenance_kind": "derivation",
       "proof_system": "lean4",
       "proof_language": "lean4",
@@ -8264,7 +8274,9 @@
       "provenance": "T",
       "status": "coherent",
       "description": "GATING PREMISE: the QBP measurement ansatz (probUp / expectationValue definitions). Given the ansatz, orthogonal expectation is 0 and P(up)=1/2. True GIVEN the ansatz definitions, not a model-independent theorem. Lean backbone kernel-verified (Basic.lean).",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "DERIV-born"
+      ],
       "provenance_kind": "derivation",
       "proof_system": "lean4",
       "proof_language": "lean4",
