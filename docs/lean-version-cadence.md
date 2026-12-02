@@ -8,20 +8,21 @@
 
 ---
 
-## 1. Current state (verified 2026-10-17)
+## 1. Current state (verified 2026-12-02)
 
-*The "Latest stable Lean" / "Latest Mathlib stable tag" / "Drift" / "PhysLean bridge" rows below were re-verified 2026-11-27 for this PR; the other rows are unchanged since the 2026-10-17 verification.*
+*Every row below was re-verified 2026-12-02 for the #723 close-out, against master `ce1e9b9` and the live `gh api` release listings. The QBP pin moved to `v4.36.0` in PR #854 (merged 2026-11-30, `574d999`, inter#325 slot 8).*
 
 | | Value | Source |
 |---|---|---|
-| **QBP toolchain pin** | `leanprover/lean4:v4.30.0` (stable) | `proofs/lean-toolchain` |
-| **QBP Mathlib pin** | `c5ea00351c28e24afc9f0f84379aa41082b1188f` = Mathlib tag `v4.30.0` | `proofs/lakefile.lean` l.15 |
-| **Latest stable Lean** | `v4.36.0` (2026-11-16, re-verified 2026-11-27 for this PR); `v4.35.0` (2026-10-12) | `gh api repos/leanprover/lean4/releases` |
-| **Latest Mathlib stable tag** | `v4.36.0` (`fc4f59e577feb1a4956671bc04ac18aaaf8cd842`; `v4.37.0-rc1` is the current RC, re-verified 2026-11-27) | `gh api repos/leanprover-community/mathlib4/git/matching-refs/tags/v4.3` |
-| **Drift** | **6 stable minors behind** (4.31, 4.32, 4.33, 4.34, 4.35, 4.36) — QBP's own `proofs/` pin is unchanged by this PR | — |
-| **PhysLean bridge** | `leanprover/lean4:v4.36.0` (bumped 2026-11-27, inter#325 slot 2) | `proofs-physlean-bridge/lean-toolchain` |
+| **QBP toolchain pin** | `leanprover/lean4:v4.36.0` (stable) | `proofs/lean-toolchain` |
+| **QBP Mathlib pin** | `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` = Mathlib tag `v4.36.0` | `proofs/lakefile.lean` l.14 |
+| **Latest stable Lean** | `v4.36.0` (2026-11-16, re-verified 2026-12-02); `v4.35.0` (2026-10-12) | `gh api repos/leanprover/lean4/releases` |
+| **Latest Mathlib stable tag** | `v4.36.0` (`fc4f59e577feb1a4956671bc04ac18aaaf8cd842`; `v4.37.0-rc1` is the current RC; tag sha re-verified 2026-12-02) | `gh api repos/leanprover-community/mathlib4/git/matching-refs/tags/v4.3` |
+| **Drift** | **0 stable minors behind**: QBP pins latest stable, `v4.36.0` | — |
+| **PhysLean bridge** | `leanprover/lean4:v4.36.0` (bumped 2026-11-27, inter#325 slot 2, `d5aae0b`); Physlib `7d98388`, which pulls Mathlib `v4.36.0` = `fc4f59e` | `proofs-physlean-bridge/lean-toolchain`, `lakefile.lean`, `lake-manifest.json` |
+| **QBP ↔ PhysLean skew** | **0 minors.** Toolchain and Mathlib sha are identical (`v4.36.0` / `fc4f59e`) on both sides | the two rows above |
 
-The policy's *target* lag is one stable release (§2 P2); the measured lag is six (re-verified 2026-11-27 — Lean/Mathlib `v4.36.0` released 2026-11-16, QBP's own `proofs/` pin is still `v4.30.0`, unchanged by this PR). The next hygiene bump (§4) is **owed — tracked as #723** — and is the first thing the Toddle drift detector (§7, #724) would flag. It is not done in the housekeeping PR that lands this document — a bump is its own scheduled PR (P3, and is slot 8 of the current inter#325 bump order, not this one).
+The policy's *target* lag is one stable release (§2 P2). The measured lag is zero: QBP is on latest stable, not latest − 1. That is deliberate. inter#325's two-step plan (`v4.36.0` now, `v4.37.0` once it is stable) is the beekeeper-approved federation policy, and it overtook §P2 for this bump. The owed hygiene bump that #723 tracked landed as PR #854. #723 is now its close-out: these pin rows, the skew note, and a G4 `pa-reconcile` record.
 
 ---
 
@@ -61,7 +62,7 @@ All four must hold on the PR head; the first two are mechanical (CI), the last t
 | Trigger | Action |
 |---|---|
 | **Capability-pull** — a Mathlib lemma/structure QBP needs exists only past the pin | Open the bump PR first (to latest-stable − 1 or the first stable tag containing the lemma, whichever is later); the feature PR stacks on it. |
-| **Hygiene** — QBP is ≥ 2 stable minors behind latest (P2 band breached) | Open a bump PR to latest-stable − 1 at the next sprint boundary (housekeeping-before-sprint gate), **not** mid-sprint. Today: owed (5 behind) — **#723**. |
+| **Hygiene** — QBP is ≥ 2 stable minors behind latest (P2 band breached) | Open a bump PR to latest-stable − 1 at the next sprint boundary (housekeeping-before-sprint gate), **not** mid-sprint. Today: not owed (0 behind, `v4.36.0`, PR #854). The next step is `v4.37.0` under inter#325. |
 | **Security / correctness advisory** on the pinned toolchain or Mathlib | Bump immediately to the fixed stable tag regardless of lag. |
 | **Patch release** (`v4.N.k`, same minor) | Fold into the next scheduled bump unless it fixes something QBP hits. |
 
@@ -109,7 +110,7 @@ python3 ../scripts/check_layer_imports.py && python3 ../scripts/test_check_layer
 
 | Pin | Rule |
 |---|---|
-| `proofs-physlean-bridge/lean-toolchain` (`v4.29.1`) | PhysLean sets its own toolchain; QBP does not bump it. Its pin cadence, CI wiring and pre-commit guard are **#504**'s. The differential guard (`scripts/check_physlean_differential.py`) compares JSON outputs, so a QBP↔PhysLean skew is tolerated. Proof-level integration (#486) needs skew ≤ 1 stable; note the skew in every bump PR body. |
+| `proofs-physlean-bridge/lean-toolchain` (`v4.36.0` since `d5aae0b`; was `v4.29.1`) | PhysLean sets its own toolchain; QBP does not bump it. Its pin cadence, CI wiring and pre-commit guard are **#504**'s. The differential guard (`scripts/check_physlean_differential.py`) compares JSON outputs, so a QBP↔PhysLean skew is tolerated. Proof-level integration (#486) needs skew ≤ 1 stable; note the skew in every bump PR body. |
 | `inter/lean-proof-best-practices.md` §12 | Names the current pin in prose. Still reads `v4.30.0-rc2 / 215c5f44` — stale since #491. The one-line inter-side fix is **inter#187** (inter is a separate repo; not edited from QBP). Every bump PR should list the inter line as a follow-up until §12 stops naming a specific SHA (inter#187 proposes exactly that). |
 | `proofs/QBP/Foundations/.lean-gate-baseline.json` | Never raised by a bump. If a bump *lowers* sorry/vacuous counts (a Mathlib lemma closed a stub), ratchet it down in the same PR. |
 
@@ -163,3 +164,4 @@ Same shape as the CTH schema-propagation discipline (#488).
 | 2026-10-17 | qbp-implementor (housekeeping seat) | v1.0 — policy written for #489 (AC1, AC3, AC4 spec, AC5 design note); AC2 cited as landed in PR #491; current drift measured (5 behind) and the owed hygiene bump named |
 | 2026-10-17 | qbp-implementor (housekeeping seat) | v1.1 — PR #719 Red Team (Sabine S1–S4): the three owed items now have trackers (#723 bump, #724 drift detector, inter#187 §12 wording) and are cited in §1/§4/§6/§7; `.lean-gate-baseline.json` given its path; #504 cross-referenced for the PhysLean pin; status line names the ruling basis |
 | 2026-11-27 | qbp-implementor | v1.2 — PhysLean bridge row (§1) updated: `v4.29.1` → `v4.36.0` (inter#325, deming's federation-wide Lean standardisation, slot 2 of the v4.36.0 bump order). QBP's own `proofs/` pin is unchanged by this entry; it is slot 8 of the same order. |
+| 2026-12-02 | qbp-oppenheimer | v1.3 — #723 close-out: §1 QBP pin rows `v4.30.0` / `c5ea003` → `v4.36.0` / `fc4f59e` (PR #854, `574d999`); drift row → 0 behind; QBP ↔ PhysLean skew row added (0 minors); §4 hygiene and §6 PhysLean rows de-staled. No policy rule changed. |
