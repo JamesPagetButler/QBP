@@ -69,7 +69,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cth_ledger_edit import ledger_edit  # noqa: E402
-from ledger_fragment import _SLUG_RE, write_fragment  # noqa: E402
+from ledger_fragment import _SLUG_RE, fragment_path, write_fragment  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json"
@@ -125,14 +125,46 @@ def is_candidate(anchor):
     )
 
 
+def malformed_error_reason(anchor):
+    """Why this anchor's error fields cannot be used, or None if they are well-formed.
+    The schema does not yet reject these (exclusiveMinimum / dependentRequired /
+    not-both guards are a schema-axis follow-up), so the script refuses them itself:
+    a negative error, the symmetric error together with the asymmetric pair (which one
+    wins would be silent), or a pair with a negative side (even the side not facing the
+    prediction)."""
+    me = anchor.get("measured_error")
+    plus, minus = anchor.get("measured_error_plus"), anchor.get("measured_error_minus")
+    present = [
+        k
+        for k, v in (("measured_error", me), ("plus", plus), ("minus", minus))
+        if v is not None
+    ]
+    if "measured_error" in present and len(present) > 1:
+        return (
+            "malformed errors: symmetric measured_error and the asymmetric "
+            "measured_error_plus/minus pair are both present"
+        )
+    for name, v in (
+        ("measured_error", me),
+        ("measured_error_plus", plus),
+        ("measured_error_minus", minus),
+    ):
+        if _is_num(v) and v < 0:
+            return f"malformed errors: {name} is negative ({v!r})"
+    return None
+
+
 def sigma_meas_for(anchor):
-    """The 1sigma measured uncertainty to use, or None if none is usable yet.
+    """The 1sigma measured uncertainty to use, or None if none is usable yet (absent,
+    one-sided pair, or malformed: see malformed_error_reason).
 
     For an asymmetric error bar, T3 (qbp-oppenheimer, issuecomment-6886846959): use the
     side FACING the prediction — measured_error_plus when predicted_value > measured_value
     (the discrepancy runs through the upper error bar), measured_error_minus otherwise —
     never the average of the two. This is the standard convention; averaging would be a
     different (and wrong) number whenever the two sides differ."""
+    if malformed_error_reason(anchor) is not None:
+        return None
     me = anchor.get("measured_error")
     if _is_num(me):
         return float(me)
@@ -164,6 +196,9 @@ def compute_fit_sigma_and_reason(anchor):
     measured/error fields. reason is set iff fit_sigma is None."""
     predicted, measured = anchor["predicted_value"], anchor["measured_value"]
     sigma_meas = sigma_meas_for(anchor)
+    bad = malformed_error_reason(anchor)
+    if bad is not None:
+        return None, f"{bad} — fit_sigma not computed from a malformed error"
     if sigma_meas is None:
         return None, (
             "no usable measured 1σ error recorded (measured_error / "
@@ -376,7 +411,6 @@ def main():
             f"--slug {slug!r} must be kebab-case (lowercase, digits, hyphens)"
         )
     fragment_id = f"{FRAGMENT_ISSUE}-{slug}"
-
     n_candidates = n_computed = n_null = n_capped = n_would_cap = n_written = 0
     with ledger_edit(args.ledger, dry_run=args.dry_run) as ed:
         L = ed.ledger
@@ -481,6 +515,22 @@ def main():
             # exactly the hole F2's lint fix had to start catching. Refusing
             # --pr still happens in here (before any write, confined or not), so
             # a doomed run never gets as far as writing anything.
+            # Orphan-write guard (Red Team, QBP#862): an EXISTING fragment for this slug
+            # used to surface only inside write_fragment(), after ledger_edit had
+            # already written the ledger. Raised here, in the with-body, it aborts
+            # before ledger_edit's verify()/write(). (Only a run that changes
+            # something needs a fresh slug: a no-op re-run never writes.)
+            if not args.dry_run:
+                frag_path = fragment_path(
+                    FRAGMENT_ISSUE,
+                    slug,
+                    Path(args.ledger).resolve().parent / "changes.d",
+                )
+                if frag_path.exists():
+                    raise SystemExit(
+                        f"fragment {frag_path} already exists — refusing before any "
+                        f"ledger write (pick a fresh --slug)"
+                    )
             if not args.dry_run and not args.pr:
                 raise SystemExit(
                     "this run changed anchors, so it needs --pr <number> to write "
