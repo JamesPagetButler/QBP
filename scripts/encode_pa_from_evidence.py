@@ -330,6 +330,8 @@ ELAN_TOOL_ENV: Dict[str, Optional[str]] = {
     "ELAN_TOOLCHAIN": None,
     "LEAN_SYSROOT": None,
     "LEAN": None,
+    "NO_PROXY": None,  # a caller's NO_PROXY=* would bypass the dead-port proxy
+    "no_proxy": None,
     **{
         v: OFFLINE_PROXY
         for v in (

@@ -3872,7 +3872,8 @@ echo "tc-$me $tc $* | ELAN=${ELAN-unset} LOL=${LAKE_OVERRIDE_LEAN-unset}\
  EH=${ELAN_HOME-unset} ET=${ELAN_TOOLCHAIN-unset} LS=${LEAN_SYSROOT-unset}\
  LN=${LEAN-unset} HP=${HTTPS_PROXY-unset} HTP=${HTTP_PROXY-unset}\
  AP=${ALL_PROXY-unset} hp=${https_proxy-unset} htp=${http_proxy-unset}\
- ap=${all_proxy-unset}" >> "$QBP869_LOG"
+ ap=${all_proxy-unset} NP=${NO_PROXY-unset}\
+ np=${no_proxy-unset}" >> "$QBP869_LOG"
 case "$1" in
   --version) echo "Lake version 0.0.0-stub ($tc)"; exit 0 ;;
   translate-config) echo "stub lake: stop after translate-config" >&2; exit 3 ;;
@@ -3889,7 +3890,8 @@ MISSING_TC = "leanprover/lean4:v9.99.0"
 _DEAD = "http://127.0.0.1:9"
 ENV_OK = (
     "| ELAN= LOL=unset EH=unset ET=unset LS=unset LN=unset "
-    f"HP={_DEAD} HTP={_DEAD} AP={_DEAD} hp={_DEAD} htp={_DEAD} ap={_DEAD}"
+    f"HP={_DEAD} HTP={_DEAD} AP={_DEAD} hp={_DEAD} htp={_DEAD} ap={_DEAD} "
+    "NP=unset np=unset"
 )
 MISSING_TC_DIR = "leanprover--lean4---v9.99.0"
 
@@ -4101,6 +4103,8 @@ def test_869_toolchain_binary_and_opt_in_run_as_is(tmp_path, monkeypatch):
     monkeypatch.setenv("LAKE_OVERRIDE_LEAN", "1")
     monkeypatch.setenv("LEAN_SYSROOT", "/nowhere")
     monkeypatch.setenv("LEAN", "/nowhere/lean")
+    monkeypatch.setenv("NO_PROXY", "*")  # Gemini r4 nit: must not bypass the proxy
+    monkeypatch.setenv("no_proxy", "*")
     tcbin = _write_exe(
         tmp_path / "x" / "toolchains" / "mytc" / "bin" / "lake", STUB_TC_TOOL
     )
