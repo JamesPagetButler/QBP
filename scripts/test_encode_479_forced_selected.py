@@ -1,0 +1,226 @@
+"""Tests for scripts/encode_479_forced_selected.py (QBP#479 AC1 + AC3).
+
+Runs the encoder on a copy of the real ledger with every `alignment` stripped (the
+pre-encoding state), the real merged proposal and the real vendored schema, so the
+three-way agreement it checks is the live one.
+"""
+
+import json
+import shutil
+import sys
+
+import pytest
+
+sys.path.insert(0, "scripts")
+import encode_479_forced_selected as m  # noqa: E402
+from cth_ledger_edit import canonical_dump  # noqa: E402
+
+FROZEN = ("version", "changelog", "last_updated")
+
+
+def _pre_encoding_ledger_text():
+    doc = json.loads(m.LEDGER.read_text(encoding="utf-8"))
+    for a in doc["anchors"]:
+        a.pop("alignment", None)
+    return canonical_dump(doc)
+
+
+@pytest.fixture
+def env(tmp_path):
+    inv = tmp_path / "cth-inventory"
+    inv.mkdir()
+    ledger = inv / m.LEDGER.name
+    ledger.write_text(_pre_encoding_ledger_text(), encoding="utf-8")
+    proposal = tmp_path / m.PROPOSAL.name
+    shutil.copy(m.PROPOSAL, proposal)
+    schema = tmp_path / m.SCHEMA.name
+    shutil.copy(m.SCHEMA, schema)
+    return {
+        "ledger": ledger,
+        "proposal": proposal,
+        "schema": schema,
+        "changes": inv / "changes.d",
+    }
+
+
+def _argv(env, *extra):
+    return [
+        "--ledger",
+        str(env["ledger"]),
+        "--proposal",
+        str(env["proposal"]),
+        "--schema",
+        str(env["schema"]),
+        *extra,
+    ]
+
+
+def _targets():
+    app = m.parse_appendix_a(m.PROPOSAL.read_text(encoding="utf-8"))
+    return sorted(set(app) - set(m.HELD))
+
+
+def test_tags_every_target_touches_nothing_else_and_writes_one_fragment(env):
+    before = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    m.main(_argv(env, "--pr", "900"))
+    after = json.loads(env["ledger"].read_text(encoding="utf-8"))
+
+    targets = _targets()
+    assert len(targets) == sum(m.EXPECTED_COUNTS.values())
+    for k in FROZEN:
+        assert after[k] == before[k]
+    assert [k for k in after if after[k] != before[k]] == ["anchors"]
+    b = {a["id"]: a for a in before["anchors"]}
+    a_ = {a["id"]: a for a in after["anchors"]}
+    assert list(b) == list(a_)  # no record added, removed or reordered
+    changed = sorted(i for i in a_ if a_[i] != b[i])
+    assert changed == targets
+    for i in changed:
+        rest = {k: v for k, v in a_[i].items() if k != "alignment"}
+        assert json.dumps(rest) == json.dumps(b[i])  # only the new key; order kept
+        assert list(a_[i])[-1] == "alignment"
+    for i in m.HELD:
+        assert "alignment" not in a_.get(i, {})
+
+    frags = list(env["changes"].glob("*.json"))
+    assert len(frags) == 1
+    frag = json.loads(frags[0].read_text(encoding="utf-8"))
+    assert frag["issue"] == 479 and frag["pr"] == 900
+    assert frag["touched_ids"] == targets
+    assert frag["encoder"] == m.ENCODER
+
+
+def test_written_objects_are_exactly_the_section_6_shape(env):
+    m.main(_argv(env, "--pr", "900"))
+    after = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    app = m.parse_appendix_a(m.PROPOSAL.read_text(encoding="utf-8"))
+    keys = ["tag", "basis_kind", "free_parameters", "convention", "basis", "ruled_by"]
+    tagged = [a for a in after["anchors"] if "alignment" in a]
+    for a in tagged:
+        al = a["alignment"]
+        assert list(al) == keys
+        assert al["tag"] == app[a["id"]]["own"]
+        assert al["basis_kind"] in m.BASIS_KINDS
+        assert al["ruled_by"] is None
+        assert al["convention"] == a.get("measured_source")
+        assert al["basis"].startswith(app[a["id"]]["rule"] + ": ")
+        if al["tag"] == "FORCED":
+            assert al["free_parameters"] == []
+        # AC3 lives in the schema (Q5): never repeated in a record
+        assert m.AC3_NOTE not in json.dumps(al, ensure_ascii=False)
+    assert sum(1 for a in tagged if a["alignment"]["tag"] == "SELECTED") == (
+        m.EXPECTED_COUNTS.get("SELECTED", 0)
+    )
+
+
+def test_ledger_validates_against_the_bumped_schema(env):
+    jsonschema = pytest.importorskip("jsonschema")
+    m.main(_argv(env, "--pr", "900"))
+    schema = json.loads(env["schema"].read_text(encoding="utf-8"))
+    doc = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    v = jsonschema.Draft202012Validator(schema)
+    assert list(v.iter_errors(doc)) == []
+    # the schema enforces Q9 (basis_kind required) and "[] when FORCED"
+    bad = json.loads(json.dumps(doc))
+    tagged = next(a for a in bad["anchors"] if "alignment" in a)
+    del tagged["alignment"]["basis_kind"]
+    assert list(v.iter_errors(bad))
+    bad = json.loads(json.dumps(doc))
+    forced = next(
+        a for a in bad["anchors"] if a.get("alignment", {}).get("tag") == "FORCED"
+    )
+    forced["alignment"]["free_parameters"] = ["x"]
+    assert list(v.iter_errors(bad))
+
+
+def test_schema_selected_description_carries_the_ac3_sentence():
+    schema = json.loads(m.SCHEMA.read_text(encoding="utf-8"))
+    assert m.schema_carries_ac3(schema)
+
+
+def test_second_run_refuses_already_applied_with_no_write(env):
+    m.main(_argv(env, "--pr", "900"))
+    after_first = env["ledger"].read_bytes()
+    frags = sorted(env["changes"].glob("*.json"))
+    with pytest.raises(SystemExit, match="already applied"):
+        m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == after_first
+    assert sorted(env["changes"].glob("*.json")) == frags
+
+
+def test_refuses_to_overwrite_a_different_alignment(env):
+    doc = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    target = _targets()[0]
+    for a in doc["anchors"]:
+        if a["id"] == target:
+            a["alignment"] = {"tag": "UNDECIDED", "basis_kind": "unruled"}
+    env["ledger"].write_text(
+        json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="refusing to overwrite"):
+        m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == before
+    assert not env["changes"].exists()
+
+
+def test_refuses_when_the_schema_lacks_the_ac3_sentence(env):
+    schema = json.loads(env["schema"].read_text(encoding="utf-8"))
+    for br in schema["$defs"]["Alignment"]["properties"]["tag"]["oneOf"]:
+        br["description"] = br["description"].replace(m.AC3_NOTE, "")
+    env["schema"].write_text(json.dumps(schema), encoding="utf-8")
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="AC3"):
+        m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == before
+
+
+def test_refuses_when_the_proposal_text_changed(env):
+    env["proposal"].write_text(
+        env["proposal"].read_text(encoding="utf-8") + "\n", encoding="utf-8"
+    )
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="sha256"):
+        m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == before
+
+
+def test_refuses_when_the_lister_disagrees_with_appendix_a(env):
+    doc = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    app = m.parse_appendix_a(m.PROPOSAL.read_text(encoding="utf-8"))
+    target = next(i for i in _targets() if app[i]["own"] == "FORCED")
+    for a in doc["anchors"]:
+        if a["id"] == target:
+            a["independent"] = False  # R-FIT would now fire: SELECTED
+    env["ledger"].write_text(
+        json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="Appendix A says"):
+        m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == before
+
+
+def test_dry_run_writes_neither_ledger_nor_fragment(env):
+    before = env["ledger"].read_bytes()
+    m.main(_argv(env, "--dry-run"))
+    assert env["ledger"].read_bytes() == before
+    assert not env["changes"].exists()
+
+
+def test_without_pr_refuses_before_writing(env):
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="--pr"):
+        m.main(_argv(env))
+    assert env["ledger"].read_bytes() == before
+    assert not env["changes"].exists()
+
+
+def test_committed_ledger_is_exactly_the_encoder_output(env):
+    """Reproducibility: re-running the encoder on the pre-encoding ledger gives the
+    committed ledger byte for byte (once the encoding has been committed)."""
+    committed = m.LEDGER.read_text(encoding="utf-8")
+    if '"alignment"' not in committed:
+        pytest.skip("encoding not yet committed")
+    m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_text(encoding="utf-8") == committed

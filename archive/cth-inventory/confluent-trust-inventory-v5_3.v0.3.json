@@ -662,7 +662,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 5.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": "PDG 2024",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.2347,
@@ -693,7 +703,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 17.4
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": "PDG 2024",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.114,
@@ -724,7 +744,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 4.333333333
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": "PDG 2024",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.666667,
@@ -755,7 +785,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.6
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-theta"
+        ],
+        "convention": "PDG 2024 pole masses",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-theta)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 7.6,
@@ -787,7 +827,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.333333333
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "XPS/EELS literature",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 1.53,
@@ -819,7 +867,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 1.1
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Optical spectroscopy",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 46,
@@ -854,7 +910,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.2
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "REBCO literature",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 11,
@@ -886,7 +950,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "REBCO synthesis literature",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 76,
@@ -918,7 +990,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 5.4
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Neutron scattering",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 53,
@@ -948,7 +1028,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 39.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-TcJ-ratio"
+        ],
+        "convention": "Resistivity measurement",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-TcJ-ratio)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 6.7,
@@ -978,7 +1068,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 7.4
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Hc2 measurement",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 28,
@@ -1007,7 +1105,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 4.6
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Magnetoresistance",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1037,7 +1143,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "NIST ASD",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "testable_when": "EXP-11 (now), IR1 (2026), O5 (2028-2031), LISA (2035+)",
@@ -1154,7 +1268,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 2.28
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Derived from PDG 2024 couplings via 1-loop RGE",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1186,7 +1308,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Super-Kamiokande: tau_p > 2.4e34 yr",
+        "basis": "default: `provenance_kind: theory-external`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "testable_when": "Hyper-K (2027+), DUNE (2028+)",
@@ -1261,7 +1391,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.37
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": "2 x mean(1/alpha_unif) from PDG 2024",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.666667,
@@ -1292,7 +1432,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 2.778
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "quark-triplet choice (scan of 20)"
+        ],
+        "convention": "PDG 2024 quark masses",
+        "basis": "R-OVR: record `description`: “Post-hoc observation from scanning all 20 quark triplets”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.214,
@@ -1324,7 +1474,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 1.361702128
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "algebraic-ratio choice (closest of candidates)"
+        ],
+        "convention": "Planck 2020 (Minami & Komatsu)",
+        "basis": "R-OVR: record `description`: “No other parameter-free algebraic quantity from the crystallisation geometry is closer”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.76,
@@ -1355,7 +1515,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 21.333333333
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": "Planck+BAO 95% CL upper bound",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1504,7 +1674,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "ARPES + transport measurements, multiple groups",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1537,7 +1715,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Altland-Zirnbauer classification (established physics)",
+        "basis": "default: `provenance_kind: theory-external`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1615,7 +1801,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Multiple groups: Po et al. PRL 2018, Song et al. PRL 2019",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.5774,
@@ -1645,7 +1839,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.86
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "algebraic-ratio choice (closest of scanned)"
+        ],
+        "convention": "Bistritzer-MacDonald continuum model",
+        "basis": "R-OVR: record `notes`: “Scanned multiple algebraic ratios; 1/√3 was closest”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1676,7 +1880,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Phase diagrams of REBCO (Keimer et al.) and MATBG (Cao et al. 2018)",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1786,7 +1998,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "RIXS (Sinn et al. 2016), neutron scattering (Banerjee et al. 2017)",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1819,7 +2039,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Kitaev, Annals of Physics 321 (2006) 2-111",
+        "basis": "default: `provenance_kind: theory-external`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.5,
@@ -1851,7 +2079,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Kasahara et al. Nature 559, 227 (2018); Yokoi et al. Science 373, 568 (2021)",
+        "basis": "default: `provenance_kind: theory-external`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1881,7 +2117,15 @@
       "tier": 3,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "No direct measurement yet; galactic rotation curve fitting could constrain",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.07,
@@ -1911,7 +2155,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 1.999986
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Required for Starobinsky inflation to match Planck n_s, r",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": -0.556,
@@ -1942,7 +2194,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.028571429
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "DESI BAO 2024 (w₀w_a CDM fit)",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1960,7 +2220,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": "Lattice QCD: T_QCD ≈ 155 MeV (HotQCD, Budapest-Wuppertal)",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-10T00:00:00Z",
@@ -1994,7 +2262,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "marginal",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": "Webb et al. 2011 PRL; King et al. 2012 MNRAS; Milaković et al. 2021 MNRAS",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2024,7 +2300,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.285714286
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Jiang et al. 2025, ApJ 980, 93",
+        "basis": "default: `provenance_kind: experiment`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2054,7 +2338,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.285714286
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Williams et al. 2004 PRL; Hofmann & Müller 2018",
+        "basis": "default: `provenance_kind: experiment`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-10T00:00:00Z",
@@ -2117,7 +2409,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.2
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Alvey et al. 2020 EPJC 80:148; primordial D + He-4 + Planck η",
+        "basis": "default: `provenance_kind: experiment`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 1,
@@ -2147,7 +2447,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Sakr & Uzan 2025 A&A (Planck PR4 + DESI DR1 + BBN prior)",
+        "basis": "default: `provenance_kind: experiment`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2177,7 +2485,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Ubachs et al. 2016 review; 9 H₂ systems z=2-4.2; Alighanbari+ 2025 Nature (lab)",
+        "basis": "default: `provenance_kind: experiment`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -2195,7 +2511,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": "Local Distance Network 2026; Scolnic+ 2025 ApJL; SH0ES (Riess+) 2024",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2225,7 +2549,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.039215686
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Martins et al. 2025 (arXiv:2604.04870); PRyMordial BBN code",
+        "basis": "default: `provenance_kind: experiment`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -2284,7 +2616,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.4
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Planck Collaboration 2018 (6-parameter ΛCDM fit)",
+        "basis": "R-OVR: record `notes`: “It is not derived from QBP axioms — it is imported from ΛCDM”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -2299,7 +2639,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "incoherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "LUX-ZEPLIN 2024; ADMX 2023; MicroBooNE 2022; XENON1T 2018",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -2390,7 +2738,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": "Stelle 1977, 1978 (analytic proof); verified by QBP computation",
+        "basis": "R-OVR: record `measured_source`: “Stelle 1977, 1978 (analytic proof)”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2406,7 +2762,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "SPARC (Lelli+ 2016); de Blok+ 2008 THINGS; representative: NGC 3198, NGC 2403, DDO 154",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2422,7 +2786,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Clowe+ 2006; Postman+ 2012; multiple cluster surveys",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2438,7 +2810,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Clowe+ 2006 ApJ 648, L109",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2454,7 +2834,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Planck Collaboration 2018, A&A 641, A6",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2470,7 +2858,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Milgrom 1983; McGaugh+ 2016 PRL 117, 201101; SPARC radial acceleration relation",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2497,7 +2893,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Cassini (Bertotti+ 2003); PSR J0737-3039 (Kramer+ 2006); LIGO (Abbott+ 2016+)",
+        "basis": "default: `provenance_kind: experiment`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 3e-10,
@@ -2528,7 +2932,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 6.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Milgrom 1983; McGaugh+ 2016 PRL 117, 201101",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2591,7 +3003,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Minami & Komatsu 2020 PRL 125, 221301 (β=0.35°±0.14°, 99.2% CL); Diego-Palazuelos+ 2022 PRL 128, 091302 (β=0.30°±0.11°, Planck DR4); Eskilt & Komatsu 2022 PRD 106, 063503 (β=0.33°±0.10°, Planck+WMAP+ACT)",
+        "basis": "default: `provenance_kind: theory-external`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-14T00:00:00Z",
@@ -2664,7 +3084,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 1.222222222
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Computed from PDG 2024 lepton masses: m_e, m_μ, m_τ",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.8165,
@@ -2693,7 +3121,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.3125
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "PDG 2024 CKM global fit",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 69.3,
@@ -2769,7 +3205,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.65
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "algebra-identity",
+        "free_parameters": [],
+        "convention": "PDG 2024 global CKM fit; direct γ measurement 65.7±3.4° (Belle+LHCb)",
+        "basis": "R-THM: `lean_theorem: QBP.Foundations.CPPhase.cos_sq_delta_CP` (sorry 0, verified) forces the algebraic identity; whether its physical identification was derived or chosen is not on record — ruling: derived ⇒ FORCED, chosen among candidates ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-18T00:00:00Z",
@@ -2787,7 +3231,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": "Prabu, Miller-Jones et al. 2026, Nature Astronomy, DOI:10.1038/s41550-026-02828-3. Cygnus X-1 (~21 M☉ BH).",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-25T00:00:00Z",
@@ -2817,7 +3269,15 @@
       "provenance": "T",
       "status": "coherent",
       "provenance_kind": "theory-external",
-      "theory_citation": "Jido, Nagahiro & Hirenzaki 2011/2012 (Kyoto/Nara)"
+      "theory_citation": "Jido, Nagahiro & Hirenzaki 2011/2012 (Kyoto/Nara)",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": "Jido, Nagahiro, Hirenzaki, arXiv:1109.0394 (PRC 2012). Also: arXiv:1211.6774 (NPA 2012), arXiv:1208.0982.",
+        "basis": "R-OVR: record `description`: “At nuclear saturation density ρ₀, ~30% chiral condensate reduction produces ~100 MeV η′ mass reduction”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2833,7 +3293,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Nanova et al. (CBELSA/TAPS), PLB 727, 417 (2013), arXiv:1311.0122. Friedrich et al. (CBELSA/TAPS), EPJ A52, 297 (2016), arXiv:1608.06074. Nanova et al., PRC 94, 025205 (2016). V. Metag is co-author on both CBELSA/TAPS and the new GSI/Sekiya experiment.",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2849,7 +3317,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Multiple: Kolomeitsev+Kaiser+Weise 2003; Kaiser+de Homont+Weise 2008 (arXiv:0711.3154); Iritani et al. 2014 (arXiv:1401.4293); Birse 1994 (arXiv:nucl-th/9406029).",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 39.9,
@@ -2879,7 +3355,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.075
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "CBELSA/TAPS: Nanova et al. PLB 727 (2013), Friedrich et al. EPJA 52 (2016). AWAITING: Sekiya, Itahashi et al. GSI FRS+WASA spectroscopic measurement (PRL 136(14), 2026 — current data shows 'patterns consistent with formation', precision mass shift value expected from follow-up experiments).",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2897,7 +3381,15 @@
       "tier": 3,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": "PSR J0740+6620: 2.08±0.07 M☉ (lower bound). GW170817 merger: upper constraint ~2.3 M☉. Range: 2.0-2.4 M☉ depending on EOS.",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 2.2,
@@ -2928,7 +3420,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "PSR J0740+6620: 2.08±0.07 M☉ (lower bound). GW170817: upper constraint ~2.3 M☉. Central estimate: 2.2 ± 0.2 M☉.",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 3,
@@ -2945,7 +3445,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Indirect: lattice QCD crossover at T_c~155 MeV; NS core densities 4-8ρ₀",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.3333,
@@ -2973,7 +3481,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Standard QCD result; confirmed by lattice QCD at high T",
+        "basis": "default: `provenance_kind: theory-external`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.6667,
@@ -2990,7 +3506,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Indirect: NICER + GW170817 suggest peak 0.5-0.8 (Annala et al. 2023)",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -3022,7 +3546,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "EOS-dependent: APR gives ~0.04, SLy gives ~0.04, NL3 gives ~0.12 at ρ₀",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.333,
@@ -3037,7 +3569,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Magnetar surface fields: SGR 1806-20 ~2×10¹¹ T; internal fields uncertain",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.1111,
@@ -3065,7 +3605,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Standard nuclear physics; Lattimer et al. 1991",
+        "basis": "default: `provenance_kind: theory-external`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 3,
@@ -3083,7 +3631,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Indirect: NS cooling data (Yakovlev & Pethick 2004; Page et al. 2004; Potekhin et al. 2020). Bimodal thermal luminosity hints in Chandra data. The computation uses E_sym = 31.6±2.7 MeV, L = 58.9±16 MeV (Li & Han 2013).",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -3149,7 +3705,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.714285714
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "calibrated-input",
+        "free_parameters": [
+          "z_t = 0.7 (calibrated input)"
+        ],
+        "convention": "Planck 2018: Ω_Λ = 0.685 ± 0.007",
+        "basis": "R-OVR: record `notes`: “The transition redshift z_t = 0.7 is an INPUT (calibrated to the observed deceleration-acceleration transition), not a prediction”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -3245,7 +3811,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Awaiting bench prototype with 7-beam capability.",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-30T00:00:00Z",
@@ -3293,7 +3867,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.08
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Planck 2018: Ω_CDM h² = 0.1200, Ω_b h² = 0.02237",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-30T00:00:00Z",
@@ -3334,7 +3916,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Schlamminger, Chao, Lee, Shakarji, Possolo, Newell, Stirling, Cochran, Speake. Metrologia 63, 025012 (2026). DOI: 10.1088/1681-7575/ae570f",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 21,
@@ -3363,7 +3953,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Standard QCD, textbook result. Gross-Wilczek-Politzer 1973.",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.04,
@@ -3392,7 +3990,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "RG extrapolation with SM content: α_GUT ≈ 1/24 to 1/26 depending on threshold corrections",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-05-04T00:00:00Z",
@@ -3421,7 +4027,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Not directly measurable. Indirect: Λ_cosmo ≈ 10⁻¹²² M_Pl⁴ (Planck 2018).",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-05-10T00:00:00Z",
@@ -3454,7 +4068,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Derived from α₃(M_Z) = 0.1179 + G(NIST) via CCM normalization.",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 504000000000000000,
@@ -3471,7 +4093,15 @@
       "tier": 1,
       "provenance": "I",
       "status": "marginal",
-      "provenance_kind": "internal-compute"
+      "provenance_kind": "internal-compute",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Derived from: G(NIST) = 6.67387×10⁻¹¹, α₃(M_Z) = 0.1179 (PDG 2024), CCM normalization with N = 96, f₂ = 3f₀.",
+        "basis": "default: `provenance_kind: internal-compute`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 50.27,
@@ -3500,7 +4130,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.7
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "algebraic-expression choice (closest of candidates)"
+        ],
+        "convention": "Computed from f₂ = 3f₀ + α₃(M_Z) = 0.1179 + 1-loop RG.",
+        "basis": "R-OVR: record `description`: “The closest algebraic expression is 16π = 50.27 (2.9% off)”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-05-08T00:00:00Z",
@@ -3572,7 +4212,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "CCvS 2018, Lemma 4.5 and Proposition 4.6. gamma(-2) = 225*zeta(5)/4.",
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "DEFN-cayley-dickson-doubling",
@@ -3722,7 +4370,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: `provenance_kind: internal-compute`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "INSIGHT-cross-platform-per-feature-class",
@@ -3760,7 +4416,15 @@
       "last_tested_at": "2026-05-01T00:00:00Z",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "PSR J0952-0607 = 2.35 ± 0.17 M_☉",
+        "basis": "default: `provenance_kind: internal-compute`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "INSIGHT-gamma-needs-cross-platform",
@@ -3777,7 +4441,15 @@
       "notes": "\n[Session 17, cross-platform Γ test] Synthetic 7-platform test with platform-specific non-exponential bumps gives 6.7σ separation between QBP (universal Γ) and null (platform-specific Γ) medians. 100% of QBP trials below null 5%-threshold. Pipeline characterised; real-data extension awaits IBM/NIST/Lukin/PHAIDRA curves (not just T_decay summaries).\n[Session 21] Refined: cross-platform pooling works WITHIN a feature class, not ACROSS. The variance metric washes out when feature shapes vary between platforms. Right design: group by feature class (revival/oscillation, gaussian/Lorentzian, power-law) and test universality within each.",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: `provenance_kind: internal-compute`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "OBS-btfr-z-range-validity",
@@ -3824,7 +4496,15 @@
       "notes": "Caveats: (1) σ < 40 is itself an upper limit (MCMC ran into prior); (2) M_dyn has ±0.6 dex uncertainty from inclination degeneracy; (3) 3σ velocity-gradient detection is 'tentative' per Schouws+ 2025 themselves. The authors call for deeper ALMA or NIRSpec IFS follow-up. This anchor holds the literature-derived lower bound; the cube-level verdict will replace it when the data is fetched.",
       "provenance_kind": "experiment",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: `provenance_kind: experiment`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "OPEN-Q-parent-bh-retardation-derivation",
@@ -3914,7 +4594,15 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: `provenance_kind: derivation`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-a0-saturating-Fmax-7",
@@ -3956,7 +4644,15 @@
       "provenance_kind": "theory",
       "intake_note": "DOWNGRADED coherent->marginal by Oppenheimer: own Session-22 note records IFU best-fit F_max=13.4 vs claimed 7; coherent against 2x tension with own data is the self-deception pattern the rebuild kills. Reopens via OPEN-Q-parent-bh-retardation-derivation.",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-a0-saturating-matter-era",
@@ -3994,7 +4690,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "F_max (BTFR best-fit)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “Empirical fit to BTFR data”",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-a0-saturation-factor-fano",
@@ -4026,7 +4732,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "F_max (BTFR best-fit)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “The empirical best-fit a₀(z) saturation factor matches dim(Im 𝕆) = 7”",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-btfr-mass-correction",
@@ -4093,7 +4809,15 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: `provenance_kind: derivation`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-hypergraph-cmb-camb-rerun",
@@ -4188,7 +4912,15 @@
       "notes": "\n[Session 23, 2026-05-04] Literature search added: Schouws+ 2025 ALMA [OIII]88μm rotation on JADES-GS-z14-0 gives v_rot > 100 km/s (lower bound from σ<40 + v_rot/σ>2.5). Sits ABOVE saturating prediction (88) and BELOW linear prediction (118) — preliminary directional indication: linear marginally favoured. Decisive cube-level adjudication awaits actual ALMA cube fetch + pipeline run.",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: `provenance_kind: internal-compute`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-tov-mass-at-bump-peak",
@@ -4226,7 +4958,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: `provenance_kind: internal-compute`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PROOF-alpha-particle-quaternion",
@@ -5315,7 +6055,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [],
+        "convention": "Symbolic (sympy) + Lean profile_uniqueness theorem",
+        "basis": "R-FIT: record declares the fit (`independent: false`)",
+        "ruled_by": null
+      }
     },
     {
       "id": "FLAG-ngc2683-mass-discrepancy",
@@ -5350,7 +6098,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": "Literature inner-peak: Kuzio de Naray, Zagursky & McGaugh 2009 (arXiv:0908.0741); Vollmer et al. A&A 2016 (curve peaks ~215 km/s then declines)",
+        "basis": "default: `provenance_kind: experiment`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "FLAG-seam-dynamics-open",
@@ -5369,7 +6125,15 @@
       "notes": "|Stab|=168/7=24 is correct; the dynamics are not established. Open high-priority item (see QBP-Theory v3.1 sec 9).",
       "provenance_kind": "theory",
       "intake_batch": "509-C",
-      "intake_source": "v5_24 (QBP-web continued lineage)"
+      "intake_source": "v5_24 (QBP-web continued lineage)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: `provenance_kind: theory`; no fit, scan or calibration on the record's own fields, no kernel theorem for the number — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-buchholtz-rijke-cd-hott",
@@ -11799,7 +12563,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 3.222222222
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": "Kraemer, T., Mark, M., Waldburger, P., Danzl, J. G., Chin, C., Engeser, B., Lange, A. D., Pilch, K., Jaakkola, A., Nägerl, H.-C., Grimm, R., Nature 440, 315–318 (2006). doi:10.1038/nature04626",
+        "basis": "R-OVR: record `notes`: “The 0.96(3) is the zero-range universal prediction”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-gross-2009",
@@ -11826,7 +12598,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.285714286
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": "Gross, N., Shotan, Z., Kokkelmans, S., Khaykovich, L., Phys. Rev. Lett. 103, 163202 (2009). doi:10.1103/PhysRevLett.103.163202",
+        "basis": "R-OVR: record `description`: “consistent with the zero-range prediction 0.96(3)”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-pollack-2009",
@@ -11854,7 +12634,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.088181818
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": "Pollack, S. E., Dries, D., Hulet, R. G., Science 326, 1683–1685 (2009). doi:10.1126/science.1182840",
+        "basis": "R-OVR: record `notes`: “Universal prediction from zero-range three-body theory (Efimov 1970; Braaten & Hammer, Phys. Rep. 428, 259 (2006))”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-huang-2014",
@@ -11882,7 +12670,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 1.303076923
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": "Huang, B., Sidorenkov, L. A., Grimm, R., Hutson, J. M., Phys. Rev. Lett. 112, 190401 (2014). doi:10.1103/PhysRevLett.112.190401",
+        "basis": "R-OVR: record `description`: “No QBP prediction is recorded here.”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-li6-three-component-2009",
@@ -11923,7 +12719,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 3.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": "Ulmanis, J., Häfner, S., Pires, R., Kuhnle, E. D., Wang, Y., Greene, C. H., Weidemüller, M., Phys. Rev. Lett. 117, 153201 (2016). doi:10.1103/PhysRevLett.117.153201",
+        "basis": "R-OVR: record `description`: “against the mass-ratio-universal e^{π/s₀} ≈ 4.9 for this system”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-moretti-oppio-2019",
