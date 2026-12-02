@@ -138,6 +138,15 @@ def test_ac2_tier2_plus_docs_only_push_stays_tier2():
     assert add == [] and remove == [], (add, remove)
 
 
+def test_ac2_same_tier_push_by_bot_changes_nothing():
+    # Red Team on PR #868: with `>` mutated to `>=`, a same-tier push would send
+    # add+remove of the SAME label, which can strip it. Equal tier must be a no-op.
+    for t in (1, 2, 3):
+        lbl = ptl.TIER_LABELS[t]
+        add, remove, _ = ptl.decide([lbl], BOT, t, "synchronize")
+        assert add == [] and remove == [], (lbl, add, remove)
+
+
 def test_ac3_human_tier2_plus_ledger_push_unchanged():
     tier = ptl.classify(["scripts/writer.py", LEDGER])
     for actor in ["JamesPagetButler", "some-orchestrator", "dependabot[bot]"]:
@@ -309,6 +318,13 @@ def test_cli_ac3_human_label_no_edit():
     r, calls = run_cli(
         ["tier-2-review"], ["scripts/w.py", LEDGER], "synchronize", timeline=tl
     )
+    assert r.returncode == 0, r.stderr
+    assert _edits(calls) == [], calls
+
+
+def test_cli_same_tier_bot_label_no_edit():
+    tl = '{"event":"labeled","label":{"name":"tier-2-review"},"actor":{"login":"github-actions[bot]"}}'
+    r, calls = run_cli(["tier-2-review"], ["scripts/w.py"], "synchronize", timeline=tl)
     assert r.returncode == 0, r.stderr
     assert _edits(calls) == [], calls
 
