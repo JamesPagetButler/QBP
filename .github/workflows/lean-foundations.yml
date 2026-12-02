@@ -199,8 +199,9 @@ jobs:
           # Gemini r2 F4: the manifest too, when committed (on master it is gitignored, so the
           # lakefile pin is the one the compile job resolves).
           if [ -f proofs/lake-manifest.json ]; then
-            r="$(/usr/bin/python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1])); print(next(p["rev"] for p in m["packages"] if p["name"] == "mathlib"))' proofs/lake-manifest.json)"
-            [ "$r" = "$MATHLIB_REV" ] || { echo "::error::proofs/lake-manifest.json pins Mathlib to $r, the audit job pins $MATHLIB_REV"; exit 1; }
+            # QBP#837 AC1: exactly one mathlib entry, at $MATHLIB_REV (not "the first match")
+            /usr/bin/python3 -I scripts/check_mathlib_manifest.py proofs/lake-manifest.json "$MATHLIB_REV" \
+              || { echo "::error::proofs/lake-manifest.json does not pin Mathlib exactly once at $MATHLIB_REV"; exit 1; }
           else
             echo "proofs/lake-manifest.json is not committed: the lakefile pin is the one checked"
           fi
