@@ -407,9 +407,9 @@
       "kind": "dangling-derived-chain",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
       "paths": [
-        "PRED-willow-j -> EXT-method-tpd (empty prediction_chain)"
+        "PRED-willow-j -> REF-method-tpd (empty prediction_chain)"
       ],
-      "resolution": "terminates when issue #857 makes EXT-* terminal (by provenance_kind theory-external); the entry is then STALE and is removed",
+      "resolution": "terminates when issue #857 makes REF-* terminal (by kind, for pinned records whose status is not untested); the entry is then STALE and is removed",
       "added": "2026-12-02",
       "added_by": "qbp-implementor"
     }

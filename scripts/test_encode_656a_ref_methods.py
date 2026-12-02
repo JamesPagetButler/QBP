@@ -1,4 +1,4 @@
-"""Tests for scripts/encode_656a_ext_methods.py (QBP#656 section A).
+"""Tests for scripts/encode_656a_ref_methods.py (QBP#656 section A).
 
 Each test runs the encoder on temp COPIES of the real ledger and register, rebuilt into the
 PRE-edit state (so the suite still passes after the committed files have been edited).
@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import encode_656a_ext_methods as enc  # noqa: E402
+import encode_656a_ref_methods as enc  # noqa: E402
 
 SCRIPTS = Path(__file__).resolve().parent
 
@@ -22,34 +22,34 @@ METHODS = [
     "lambda", "xi", "ionic-radii", "tolerance",
 ]  # fmt: skip
 EXPECTED_CHAINS = {
-    "MEAS-sin2tw": ["PROOF-eigenratios", "INST-f0", "EXT-method-rge"],
-    "MEAS-alphas": ["PROOF-eigenratios", "INST-f0", "EXT-method-rge"],
+    "MEAS-sin2tw": ["PROOF-eigenratios", "INST-f0", "REF-method-rge"],
+    "MEAS-alphas": ["PROOF-eigenratios", "INST-f0", "REF-method-rge"],
     "MEAS-udd": [
         "MEAS-alpha",
-        "EXT-method-slater",
-        "EXT-method-ie",
-        "EXT-method-screening",
+        "REF-method-slater",
+        "REF-method-ie",
+        "REF-method-screening",
     ],
     "MEAS-delta": [
-        "MEAS-alpha", "EXT-method-slater", "EXT-method-ie", "EXT-method-electronegativity",
+        "MEAS-alpha", "REF-method-slater", "REF-method-ie", "REF-method-electronegativity",
     ],  # fmt: skip
     "MEAS-jd": [
-        "PROOF-cl6", "MEAS-udd", "MEAS-delta", "EXT-method-tpd", "EXT-method-teff",
-        "EXT-method-lambda", "EXT-method-xi",
+        "PROOF-cl6", "MEAS-udd", "MEAS-delta", "REF-method-tpd", "REF-method-teff",
+        "REF-method-lambda", "REF-method-xi",
     ],  # fmt: skip
     "MEAS-tolfac": [
-        "MEAS-alpha", "EXT-method-slater", "EXT-method-ionic-radii", "EXT-method-tolerance",
+        "MEAS-alpha", "REF-method-slater", "REF-method-ionic-radii", "REF-method-tolerance",
     ],  # fmt: skip
-    "FLAG-J": ["MEAS-udd", "MEAS-delta", "EXT-method-tpd", "EXT-method-teff"],
-    "FLAG-xi": ["MEAS-delta", "EXT-method-teff"],
-    "FLAG-postd-IE": ["MEAS-alpha", "EXT-method-slater"],
-    "PRED-willow-j": ["MEAS-udd", "MEAS-delta", "EXT-method-tpd"],
+    "FLAG-J": ["MEAS-udd", "MEAS-delta", "REF-method-tpd", "REF-method-teff"],
+    "FLAG-xi": ["MEAS-delta", "REF-method-teff"],
+    "FLAG-postd-IE": ["MEAS-alpha", "REF-method-slater"],
+    "PRED-willow-j": ["MEAS-udd", "MEAS-delta", "REF-method-tpd"],
 }
 EXPECTED_WEAKEST = {
-    "CHAIN-alpha-to-udd": "EXT-method-slater",
-    "CHAIN-alpha-to-tolerance": "EXT-method-ionic-radii",
-    "CHAIN-udd-to-J": "EXT-method-tpd",
-    "CHAIN-udd-to-Jd": "EXT-method-tpd",
+    "CHAIN-alpha-to-udd": "REF-method-slater",
+    "CHAIN-alpha-to-tolerance": "REF-method-ionic-radii",
+    "CHAIN-udd-to-J": "REF-method-tpd",
+    "CHAIN-udd-to-Jd": "REF-method-tpd",
 }
 UNPINNED = "unpinned (interpretation only; see citing text)"
 CORE_KEYS = [
@@ -110,10 +110,10 @@ def _audit(led, reg):
 
 
 def test_tables_match_spec():
-    assert list(enc.NEW_IDS) == [f"EXT-method-{m}" for m in METHODS]
+    assert list(enc.NEW_IDS) == [f"REF-method-{m}" for m in METHODS]
     assert {k: enc.NEW_CHAINS[k] for k in enc.OWNERS} == EXPECTED_CHAINS
     assert set(enc.OWNERS) == set(EXPECTED_CHAINS) and len(enc.OWNERS) == 10
-    assert {c: "EXT-method-" + o[6:] for c, o in enc.CHAINS.items()} == EXPECTED_WEAKEST
+    assert {c: "REF-method-" + o[6:] for c, o in enc.CHAINS.items()} == EXPECTED_WEAKEST
 
 
 def test_each_owner_chain_edit_exact(pristine):
@@ -133,13 +133,16 @@ def test_eleven_anchors_exact_no_value_fields(pristine):
     _run(led, reg)
     ids = _by_id(json.loads(led.read_text()))
     for m in METHODS:
-        a = ids[f"EXT-method-{m}"]
+        a = ids[f"REF-method-{m}"]
         assert list(a) == CORE_KEYS, m
+        want = "untested" if m in ("tpd", "teff", "lambda") else "coherent"
         assert (a["tier"], a["provenance_kind"], a["status"]) == (
             3,
             "theory-external",
-            "coherent",
+            want,
         )
+        # a record with no pinned reference must never ground a chain (qbp-oppenheimer)
+        assert (a["measured_source"] == UNPINNED) == (a["status"] == "untested"), m
         assert a["provenance"] == "T", m  # E would silently ground every chain
         assert a["prediction_chain"] == []
         assert not {"predicted_value", "measured_value", "measured_error", "predicted_unit",
@@ -147,12 +150,14 @@ def test_eleven_anchors_exact_no_value_fields(pristine):
         assert a["measured_source"] and "NOT a QBP derivation" in a["description"]
     # interpreted ids quote their citing text; pinned-vs-unpinned split
     for m in ("tpd", "teff", "lambda"):
-        assert ids[f"EXT-method-{m}"]["measured_source"] == UNPINNED
+        assert ids[f"REF-method-{m}"]["measured_source"] == UNPINNED
     for m in ("ie", "screening"):
-        assert ids[f"EXT-method-{m}"]["measured_source"] != UNPINNED
-        assert "INTERPRETED" in ids[f"EXT-method-{m}"]["notes"]
-    assert "Quoted:" in ids["EXT-method-tpd"]["notes"]
-    assert "Crossref metadata only" in ids["EXT-method-rge"]["notes"]
+        assert ids[f"REF-method-{m}"]["measured_source"] != UNPINNED
+        assert "INTERPRETED" in ids[f"REF-method-{m}"]["notes"]
+    for m in ("slater", "electronegativity", "ionic-radii", "tolerance"):
+        assert "mpirical" in ids[f"REF-method-{m}"]["description"], m
+    assert "Quoted:" in ids["REF-method-tpd"]["notes"]
+    assert "Crossref metadata only" in ids["REF-method-rge"]["notes"]
 
 
 def test_only_declared_records_change(pristine):
@@ -200,7 +205,7 @@ def test_register_change_exact(pristine):
         "id": "PRED-willow-j",
         "kind": "dangling-derived-chain",
         "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
-        "paths": ["PRED-willow-j -> EXT-method-tpd (empty prediction_chain)"],
+        "paths": ["PRED-willow-j -> REF-method-tpd (empty prediction_chain)"],
         "resolution": enc.REGISTER_ADD["resolution"],
         "added": "2026-12-02",
         "added_by": "qbp-implementor",
@@ -285,7 +290,7 @@ def test_dry_run_writes_nothing(pristine):
 def test_fragment_written(pristine):
     led, reg = pristine
     _run(led, reg, "--pr", "866")
-    frag = json.loads((led.parent / "changes.d" / "656-ext-methods.json").read_text())
+    frag = json.loads((led.parent / "changes.d" / "656-ref-methods.json").read_text())
     assert frag["pr"] == 866 and sorted(frag["touched_ids"]) == sorted(enc.TOUCHED)
     assert len(frag["touched_ids"]) == 25
 
@@ -307,7 +312,7 @@ def test_mutant_provenance_E_is_killed(pristine, monkeypatch):
     _run(led, reg)
     ids = _by_id(json.loads(led.read_text()))
     with pytest.raises(AssertionError):
-        assert ids["EXT-method-tpd"]["provenance"] == "T"
+        assert ids["REF-method-tpd"]["provenance"] == "T"
     p = _audit(led, reg)
     assert p.returncode != 0 and "STALE" in (p.stdout + p.stderr)
 
@@ -316,7 +321,7 @@ def test_mutant_wrong_target_is_killed(pristine, monkeypatch):
     """Mutant: MEAS-jd swaps teff for lambda at one position; the exact check notices."""
     led, reg = pristine
     bad = list(enc.NEW_CHAINS["MEAS-jd"])
-    bad[4] = "EXT-method-lambda"
+    bad[4] = "REF-method-lambda"
     monkeypatch.setitem(enc.NEW_CHAINS, "MEAS-jd", bad)
     _run(led, reg)
     ids = _by_id(json.loads(led.read_text()))
@@ -333,3 +338,17 @@ def test_mutant_register_entry_kept_fails_audit(pristine, monkeypatch):
     _run(led, reg)
     p = _audit(led, reg)
     assert p.returncode != 0 and "STALE" in (p.stdout + p.stderr)
+
+
+def test_mutant_coherent_on_unpinned_is_killed(pristine, monkeypatch):
+    """Mutant: an unpinned record minted `coherent`; the status/unpinned pairing notices."""
+    led, reg = pristine
+    mut = [
+        {**a, "status": "coherent"} if a["measured_source"] == UNPINNED else a
+        for a in enc.NEW_ANCHORS
+    ]
+    monkeypatch.setattr(enc, "NEW_ANCHORS", mut)
+    _run(led, reg)
+    a = _by_id(json.loads(led.read_text()))["REF-method-tpd"]
+    with pytest.raises(AssertionError):
+        assert (a["measured_source"] == UNPINNED) == (a["status"] == "untested")

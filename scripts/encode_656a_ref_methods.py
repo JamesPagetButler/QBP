@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""QBP#656 section A: mint 11 `EXT-method-*` anchors and re-point every `DERIV-<m>` citation.
+"""QBP#656 section A: mint 11 `REF-method-*` anchors and re-point every `DERIV-<m>` citation.
 
 Confined-writer edit of the CTH ledger
 `archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json` through `ledger_edit`
 (appends declared via `ed.append`, edits via `ed.record`, for both `anchors` and `chains`):
 
-  * 11 new anchors EXT-method-{rge,slater,ie,screening,electronegativity,tpd,teff,lambda,
+  * 11 new anchors REF-method-{rge,slater,ie,screening,electronegativity,tpd,teff,lambda,
     xi,ionic-radii,tolerance}: provenance T (NOT E: E would make them terminal and silently
-    ground the chains), provenance_kind theory-external, status coherent, tier 3, no
-    value/error fields, one external reference each in `measured_source` (tpd, teff, lambda:
+    ground the chains), provenance_kind theory-external, status coherent (untested for the three unpinned
+    ones: tpd, teff, lambda), tier 3, no value/error fields, one external reference each in `measured_source` (tpd, teff, lambda:
     'unpinned (interpretation only; see citing text)').
-  * 10 owner anchors: `DERIV-<m>` replaced by `EXT-method-<m>` in `prediction_chain`, same
+  * 10 owner anchors: `DERIV-<m>` replaced by `REF-method-<m>` in `prediction_chain`, same
     position (MEAS-sin2tw, MEAS-alphas, MEAS-udd, MEAS-delta, MEAS-jd, MEAS-tolfac, FLAG-J,
     FLAG-xi, FLAG-postd-IE, PRED-willow-j).
   * 4 `chains[]` records: `weakest_link_id` re-pointed (CHAIN-alpha-to-udd,
@@ -18,7 +18,7 @@ Confined-writer edit of the CTH ledger
 
 Register `docs/cth/root-audit-register.json`: the 11 `unresolved-id` entries DERIV-<m> are
 removed; ONE `dangling-derived-chain` entry for PRED-willow-j is added (its chain now ends
-in a non-terminal EXT-method-tpd until #857 makes EXT-* terminal by kind). Nothing else in
+in a non-terminal REF-method-tpd until #857 makes REF-* terminal by kind). Nothing else in
 the file moves.
 
 Fail closed: every owner/chain stored value must equal OLD, none of the 11 new ids may
@@ -28,7 +28,7 @@ refusal).
 
 version/changelog/last_updated are frozen (QBP#817): ONE fragment under changes.d/.
 
-Usage: python3 scripts/encode_656a_ext_methods.py [--dry-run] [--pr N]
+Usage: python3 scripts/encode_656a_ref_methods.py [--dry-run] [--pr N]
 """
 
 import argparse
@@ -44,7 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json"
 REGISTER = ROOT / "docs/cth/root-audit-register.json"
 FRAGMENT_ISSUE = 656
-FRAGMENT_SLUG = "ext-methods"
+FRAGMENT_SLUG = "ref-methods"
 DEFAULT_PR = 867
 ISSUE_URL = "https://github.com/JamesPagetButler/QBP/issues/656"
 
@@ -61,9 +61,9 @@ METHODS = (
     "ionic-radii",
     "tolerance",
 )
-NEW_IDS = tuple(f"EXT-method-{m}" for m in METHODS)
+NEW_IDS = tuple(f"REF-method-{m}" for m in METHODS)
 
-# owner anchor -> OLD prediction_chain (the NEW chain is OLD with DERIV-<m> -> EXT-method-<m>)
+# owner anchor -> OLD prediction_chain (the NEW chain is OLD with DERIV-<m> -> REF-method-<m>)
 OWNERS = {
     "MEAS-sin2tw": ["PROOF-eigenratios", "INST-f0", "DERIV-rge"],
     "MEAS-alphas": ["PROOF-eigenratios", "INST-f0", "DERIV-rge"],
@@ -103,10 +103,10 @@ REGISTER_ADD = {
     "id": "PRED-willow-j",
     "kind": "dangling-derived-chain",
     "issue": ISSUE_URL,
-    "paths": ["PRED-willow-j -> EXT-method-tpd (empty prediction_chain)"],
+    "paths": ["PRED-willow-j -> REF-method-tpd (empty prediction_chain)"],
     "resolution": (
-        "terminates when issue #857 makes EXT-* terminal (by provenance_kind "
-        "theory-external); the entry is then STALE and is removed"
+        "terminates when issue #857 makes REF-* terminal (by kind, for pinned records "
+        "whose status is not untested); the entry is then STALE and is removed"
     ),
     "added": "2026-12-02",
     "added_by": "qbp-implementor",
@@ -122,7 +122,7 @@ REGISTER_ADD = {
 NEW_ANCHORS = json.loads(r"""
 [
     {
-        "id": "EXT-method-rge",
+        "id": "REF-method-rge",
         "name": "Renormalization-group running of gauge couplings (external standard method)",
         "tier": 3,
         "provenance": "T",
@@ -134,31 +134,31 @@ NEW_ANCHORS = json.loads(r"""
         "notes": "Cited by MEAS-sin2tw and MEAS-alphas (description: 'from eigenvalue ratio and RGE running'). Cited for 1- and 2-loop running of gauge couplings; loop order not stated in the ledger text. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year); full text not read, so that a given formula appears in the paper is not checked."
     },
     {
-        "id": "EXT-method-slater",
+        "id": "REF-method-slater",
         "name": "Slater's rules for effective nuclear charge (external standard method)",
         "tier": 3,
         "provenance": "T",
         "provenance_kind": "theory-external",
         "status": "coherent",
-        "description": "Slater's empirical shielding rules giving screening constants and Z_eff for atomic orbitals. Standard external method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
+        "description": "Slater's semi-empirical shielding rules (fitted to atomic data) giving screening constants and Z_eff for atomic orbitals. Empirical (semi-empirical) standard method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
         "measured_source": "Slater, J. C., 'Atomic Shielding Constants', Phys. Rev. 36, 57-64 (1930), doi:10.1103/PhysRev.36.57",
         "prediction_chain": [],
         "notes": "Cited by MEAS-udd, MEAS-delta, MEAS-tolfac, FLAG-postd-IE. The ledger records a corrected sigma_3d = 1.30 (FLAG-postd-IE), i.e. a modification of the 1930 rules; the modification is QBP-side text, not part of this reference. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year); full text not read, so that a given formula appears in the paper is not checked."
     },
     {
-        "id": "EXT-method-ie",
+        "id": "REF-method-ie",
         "name": "Ionisation energy from effective nuclear charge (external standard method)",
         "tier": 3,
         "provenance": "T",
         "provenance_kind": "theory-external",
         "status": "coherent",
         "description": "Hydrogen-like estimate of atomic ionisation energy from Z_eff and effective principal quantum number n*, as in the Slater scheme. Standard external method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
-        "measured_source": "Slater, J. C., 'Atomic Shielding Constants', Phys. Rev. 36, 57-64 (1930), doi:10.1103/PhysRev.36.57 (energy formula with n*, same paper as EXT-method-slater)",
+        "measured_source": "Slater, J. C., 'Atomic Shielding Constants', Phys. Rev. 36, 57-64 (1930), doi:10.1103/PhysRev.36.57 (energy formula with n*, same paper as REF-method-slater)",
         "prediction_chain": [],
-        "notes": "The id was INTERPRETED from the citing anchors' text. Quoted: CHAIN-alpha-to-udd name 'alpha_em -> Slater screening -> Z_eff -> IE -> U_dd' (chains[]); MEAS-udd and MEAS-delta (prediction_chain) cite DERIV-ie directly after DERIV-slater. The quoted chain ties IE to Slater's Z_eff, so the Slater 1930 reference is kept (it gives the energy in terms of Z_eff and n*). Shares its reference with EXT-method-slater; consider merging the two. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year); full text not read, so that a given formula appears in the paper is not checked."
+        "notes": "The id was INTERPRETED from the citing anchors' text. Quoted: CHAIN-alpha-to-udd name 'alpha_em -> Slater screening -> Z_eff -> IE -> U_dd' (chains[]); MEAS-udd and MEAS-delta (prediction_chain) cite DERIV-ie directly after DERIV-slater. The quoted chain ties IE to Slater's Z_eff, so the Slater 1930 reference is kept (it gives the energy in terms of Z_eff and n*). Shares its reference with REF-method-slater; consider merging the two. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year); full text not read, so that a given formula appears in the paper is not checked."
     },
     {
-        "id": "EXT-method-screening",
+        "id": "REF-method-screening",
         "name": "Local dielectric screening, Clausius-Mossotti (external standard method)",
         "tier": 3,
         "provenance": "T",
@@ -167,58 +167,58 @@ NEW_ANCHORS = json.loads(r"""
         "description": "Clausius-Mossotti local-field relation used to screen the on-site Coulomb repulsion by the surrounding polarisable oxygen ions. Standard external method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
         "measured_source": "Jackson, J. D., Classical Electrodynamics, 3rd ed. (Wiley, 1999), ISBN 9780471309321 (Clausius-Mossotti relation; chapter/section NOT verified)",
         "prediction_chain": [],
-        "notes": "The id was INTERPRETED from the citing anchors' text. Quoted: MEAS-udd description 'U_dd from IE difference + local O screening (Clausius-Mossotti).' The text names Clausius-Mossotti, so the interpretation is dielectric (Clausius-Mossotti) screening, not Slater screening (that is EXT-method-slater); the Jackson reference is kept for that relation. Reference checked at book title/publisher level only (Open Library, ISBN); the chapter/section is NOT verified."
+        "notes": "The id was INTERPRETED from the citing anchors' text. Quoted: MEAS-udd description 'U_dd from IE difference + local O screening (Clausius-Mossotti).' The text names Clausius-Mossotti, so the interpretation is dielectric (Clausius-Mossotti) screening, not Slater screening (that is REF-method-slater); the Jackson reference is kept for that relation. Reference checked at book title/publisher level only (Open Library, ISBN); the chapter/section is NOT verified."
     },
     {
-        "id": "EXT-method-electronegativity",
+        "id": "REF-method-electronegativity",
         "name": "Mulliken electronegativity (external standard method)",
         "tier": 3,
         "provenance": "T",
         "provenance_kind": "theory-external",
         "status": "coherent",
-        "description": "Mulliken electronegativity scale, chi = (IE + EA)/2, used for the charge-transfer gap estimate. Standard external method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
+        "description": "Mulliken electronegativity scale, built from measured ionization potentials and electron affinities, chi = (IE + EA)/2, used for the charge-transfer gap estimate. Empirical (semi-empirical) standard method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
         "measured_source": "Mulliken, R. S., 'A New Electroaffinity Scale; Together with Data on Valence States and on Valence Ionization Potentials and Electron Affinities', J. Chem. Phys. 2, 782-793 (1934), doi:10.1063/1.1749394",
         "prediction_chain": [],
         "notes": "Cited by MEAS-delta ('Delta from Mulliken electronegativity / sqrt(z) for coordination'). The sqrt(z) coordination factor is QBP-side text, not in the reference. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year); full text not read, so that a given formula appears in the paper is not checked."
     },
     {
-        "id": "EXT-method-tpd",
+        "id": "REF-method-tpd",
         "name": "Hopping integral t_pd (external standard model parameter, reference unpinned)",
         "tier": 3,
         "provenance": "T",
         "provenance_kind": "theory-external",
-        "status": "coherent",
+        "status": "untested",
         "description": "The hopping amplitude t_pd named in the ledger chain U_dd + Delta + t_pd -> t_eff -> J. Standard external method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
         "measured_source": "unpinned (interpretation only; see citing text)",
         "prediction_chain": [],
         "notes": "The id was INTERPRETED from the citing anchors' text and is left unpinned. Quoted: CHAIN-udd-to-J name 'U_dd + Delta + t_pd -> t_eff -> J (superexchange)'; CHAIN-udd-to-J notes 'Either t_pd correction is wrong or perturbative formula breaks down.'; CHAIN-udd-to-Jd name 'U_dd + Delta + t_pd -> GL parameters -> Jd'. The text gives only the symbol t_pd, and names neither a model nor how it is computed, so no paper (e.g. Emery, Phys. Rev. Lett. 58, 2794, 1987, the three-band model) is pinned."
     },
     {
-        "id": "EXT-method-teff",
+        "id": "REF-method-teff",
         "name": "Effective hopping t_eff for superexchange (external standard method, reference unpinned)",
         "tier": 3,
         "provenance": "T",
         "provenance_kind": "theory-external",
-        "status": "coherent",
+        "status": "untested",
         "description": "The effective hopping t_eff entering the superexchange J = 4 t_eff^2 / U, as named in FLAG-J. Standard external method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
         "measured_source": "unpinned (interpretation only; see citing text)",
         "prediction_chain": [],
         "notes": "The id was INTERPRETED from the citing anchors' text and is left unpinned. Quoted: FLAG-J description 'J from superexchange 4t_eff^2/U. 4th-order perturbation theory may be insufficient.'; FLAG-xi description 'xi from hbar*v_F/(pi*Delta). Uses t_eff which is off.'; CHAIN-udd-to-J name 'U_dd + Delta + t_pd -> t_eff -> J (superexchange)'. The text uses t_eff in a 4th-order superexchange formula and does not name the Zhang-Rice singlet reduction (Phys. Rev. B 37, 3759, 1988), so that paper is not pinned."
     },
     {
-        "id": "EXT-method-lambda",
+        "id": "REF-method-lambda",
         "name": "Penetration depth lambda in Ginzburg-Landau theory (external standard method, reference unpinned)",
         "tier": 3,
         "provenance": "T",
         "provenance_kind": "theory-external",
-        "status": "coherent",
+        "status": "untested",
         "description": "The superconducting penetration depth lambda used as an input to the Ginzburg-Landau depairing current, as named in MEAS-jd. Standard external method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
         "measured_source": "unpinned (interpretation only; see citing text)",
         "prediction_chain": [],
         "notes": "The id was INTERPRETED from the citing anchors' text and is left unpinned. Quoted: MEAS-jd description 'Jd from GL theory using Phi_0, lambda, xi. Error cancellation in GL formula.'; CHAIN-udd-to-Jd name 'U_dd + Delta + t_pd -> GL parameters -> Jd'. The text names GL theory and the symbol lambda only, not the London equations or how lambda was obtained, so London & London (Proc. R. Soc. A 149, 71, 1935) is not pinned."
     },
     {
-        "id": "EXT-method-xi",
+        "id": "REF-method-xi",
         "name": "BCS coherence length (external standard method)",
         "tier": 3,
         "provenance": "T",
@@ -230,25 +230,25 @@ NEW_ANCHORS = json.loads(r"""
         "notes": "Formula xi = hbar*v_F/(pi*Delta) quoted in FLAG-xi matches the BCS zero-temperature coherence length; used also by MEAS-jd. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year); full text not read, so that a given formula appears in the paper is not checked."
     },
     {
-        "id": "EXT-method-ionic-radii",
+        "id": "REF-method-ionic-radii",
         "name": "Shannon effective ionic radii (external standard data set)",
         "tier": 3,
         "provenance": "T",
         "provenance_kind": "theory-external",
         "status": "coherent",
-        "description": "Shannon's tabulated effective ionic radii by oxidation state and coordination number, used as input to the tolerance factor. Standard external method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
+        "description": "Shannon's empirical compilation of effective ionic radii (from crystal structures) by oxidation state and coordination number, used as input to the tolerance factor. Empirical (semi-empirical) standard method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
         "measured_source": "Shannon, R. D., 'Revised effective ionic radii and systematic studies of interatomic distances in halides and chalcogenides', Acta Cryst. A32, 751-767 (1976), doi:10.1107/S0567739476001551",
         "prediction_chain": [],
         "notes": "Cited by MEAS-tolfac only. Ledger does not say the Shannon table specifically; it is the standard set. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year); full text not read, so that a given formula appears in the paper is not checked."
     },
     {
-        "id": "EXT-method-tolerance",
+        "id": "REF-method-tolerance",
         "name": "Goldschmidt tolerance factor (external standard method)",
         "tier": 3,
         "provenance": "T",
         "provenance_kind": "theory-external",
         "status": "coherent",
-        "description": "Goldschmidt tolerance factor t = (r_A + r_O) / (sqrt(2)(r_B + r_O)) for perovskite-type structural stability. Standard external method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
+        "description": "Goldschmidt tolerance factor, an empirical stability criterion, t = (r_A + r_O) / (sqrt(2)(r_B + r_O)) for perovskite-type structural stability. Empirical (semi-empirical) standard method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
         "measured_source": "Goldschmidt, V. M., 'Die Gesetze der Krystallochemie', Naturwissenschaften 14, 477-485 (1926), doi:10.1007/BF01507527",
         "prediction_chain": [],
         "notes": "MEAS-tolfac description: 'Goldschmidt tolerance factor + ionic radius window'. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year); full text not read, so that a given formula appears in the paper is not checked."
@@ -258,7 +258,7 @@ NEW_ANCHORS = json.loads(r"""
 
 
 def _swap(chain):
-    return [("EXT-method-" + c[6:]) if c in OLD_TOKENS else c for c in chain]
+    return [("REF-method-" + c[6:]) if c in OLD_TOKENS else c for c in chain]
 
 
 NEW_CHAINS = {o: _swap(c) for o, c in OWNERS.items()}
@@ -312,7 +312,7 @@ def apply_ledger(ed) -> None:
                 f"{cid}: ledger is not in the pre-edit state (stale or already edited): "
                 f"weakest_link_id {c.get('weakest_link_id')!r}, expected {old_wl!r}"
             )
-        c["weakest_link_id"] = "EXT-method-" + old_wl[6:]
+        c["weakest_link_id"] = "REF-method-" + old_wl[6:]
     for oid in OWNERS:
         ed.record("anchors", oid)["prediction_chain"] = list(NEW_CHAINS[oid])
     for rec in NEW_ANCHORS:
@@ -369,21 +369,21 @@ def edit_register(path: Path, dry_run: bool) -> int:
 
 
 NOTE = (
-    "QBP#656 section A (qbp-oppenheimer ruling: external methods become EXT-method-* "
-    "anchors). 11 new anchors EXT-method-{rge,slater,ie,screening,electronegativity,tpd,"
+    "QBP#656 section A (qbp-oppenheimer ruling: external methods become REF-method-* "
+    "anchors). 11 new anchors REF-method-{rge,slater,ie,screening,electronegativity,tpd,"
     "teff,lambda,xi,ionic-radii,tolerance}: provenance T, provenance_kind theory-external, "
-    "status coherent, tier 3, no value/error fields, one external reference each (checked "
+    "status coherent (untested for the unpinned tpd, teff, lambda), tier 3, no value/error fields, one external reference each (checked "
     "against Crossref metadata only; Jackson against Open Library at book level, chapter not "
     "verified). The ids ie, screening, tpd, teff, lambda were INTERPRETED from the citing "
     "anchors' text, which each record quotes; ie and screening keep their reference, tpd, "
     "teff and lambda are unpinned (measured_source 'unpinned (interpretation only; see "
     "citing text)') because the quoted text names nothing the candidate paper contains. 10 "
-    "owner anchors re-pointed DERIV-<m> -> EXT-method-<m> in prediction_chain (MEAS-sin2tw, "
+    "owner anchors re-pointed DERIV-<m> -> REF-method-<m> in prediction_chain (MEAS-sin2tw, "
     "MEAS-alphas, MEAS-udd, MEAS-delta, MEAS-jd, MEAS-tolfac, FLAG-J, FLAG-xi, "
     "FLAG-postd-IE, PRED-willow-j) and 4 chains[] weakest_link_id re-pointed "
     "(CHAIN-alpha-to-udd, CHAIN-alpha-to-tolerance, CHAIN-udd-to-J, CHAIN-udd-to-Jd). "
     "Register: 11 unresolved-id entries removed, 1 dangling-derived-chain entry added "
-    "(PRED-willow-j, until #857 makes EXT-* terminal). Encoding: qbp-implementor writer "
+    "(PRED-willow-j, until #857 makes REF-* terminal). Encoding: qbp-implementor writer "
     "lane."
 )
 
@@ -404,7 +404,7 @@ def main(argv=None) -> None:
         issue=FRAGMENT_ISSUE,
         slug=FRAGMENT_SLUG,
         pr=args.pr,
-        encoder="scripts/encode_656a_ext_methods.py",
+        encoder="scripts/encode_656a_ref_methods.py",
         note=NOTE,
         touched_ids=list(TOUCHED),
         changes_dir=Path(args.ledger).resolve().parent / "changes.d",
