@@ -510,6 +510,10 @@ def test_committed_r_meas_basis_says_no_predicted_number_qbp872_item1():
     for a in meas:
         assert "no predicted-side field" not in a["alignment"]["basis"]
         assert "no predicted number" in a["alignment"]["basis"]
+        # Gemini t3 (PR #863): R-MEAS tests neither provenance_kind nor the chain
+        assert "external measurement only" not in a["alignment"]["basis"]
+        assert "a measured value with no predicted number" in a["alignment"]["basis"]
+        assert a.get("prediction_chain")  # why "external" overclaimed
 
 
 # --- --reencode (QBP#872): text only, never a tag ------------------------------

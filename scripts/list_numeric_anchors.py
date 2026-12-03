@@ -20,16 +20,19 @@ and never another record — AC4 ruling Q4, PR #769: the stored `alignment.tag` 
           `inputs[]` id or an `INST-` anchor)                -> SELECTED (the record itself cites
                                                                 the fitted input; dof = inputs named)
   R-EXT   prediction_chain == [], provenance_kind in {experiment, theory-external}, and NO
-          predicted number (a `predicted_unit` is NOT tested and may be present; the chain
-          is empty by this rule — QBP#872)                   -> FORCED (external datum; no QBP
+          predicted number (no numeric `predicted_value` or other PREDICTED_SIDE_FIELDS
+          entry; a `predicted_unit` is NOT tested and may be present; the chain is empty
+          by this rule — QBP#872)                            -> FORCED (external datum; no QBP
                                                                 number in the record at all).
           A record with a predicted-side number and an empty chain falls through: an empty
           chain is absence of a RECORDED dof, not evidence of none (Red Team S1). Where the
           predicted number is the external theory's own, the record says so and R-OVR cites it.
   R-MEAS  has measured_value and NO predicted number (no numeric `predicted_value` or other
           PREDICTED_SIDE_FIELDS entry; a `predicted_unit` or `prediction_chain` is NOT tested
-          and may be present — QBP#872 item 1)               -> FORCED (external measurement only;
-                                                                no QBP-side number to be forced/selected)
+          and may be present; provenance_kind is NOT tested — QBP#872)
+                                                             -> FORCED (a measured value with no
+                                                                predicted number; no QBP-side number
+                                                                to be forced/selected)
   R-THM   provenance_kind == proof, lean_theorem, sorry_count 0, verification.result verified
                                                              -> UNDECIDED (the algebraic identity is
                                                                 forced by the theorem; whether the
@@ -481,7 +484,8 @@ def classify(
         reason = (
             "record carries `measured_value` and no predicted number (no `predicted_value` "
             "or other predicted-side number; a `predicted_unit` or `prediction_chain` may be "
-            "present) — external measurement only; no QBP-side number to be forced or selected"
+            "present) — a measured value with no predicted number; no QBP-side number to be "
+            "forced or selected"
         )
     elif (
         pk == "proof"

@@ -109,7 +109,10 @@ ENCODER = "scripts/encode_479_forced_selected.py"
 #     deliberately for QBP#872 (second fold into PR #863): R-EXT reason text (no
 #     predicted number; a predicted_unit may be present) on §2 and the 9 R-EXT rows,
 #     plus the §3 prose marked as at 6.19.0 (qbp-architecture Red Team delta r2 nit).
-PROPOSAL_SHA256 = "bd7f45c9bae914608a7e18359338338a5179b7b1dacb3d211c8c8b47a6ccc22e"
+#   10d52888853643b38c41bba5936a28c6bd6fc1521ec49dc32afeced55e01d552  v0.3.3, bumped
+#     deliberately for Gemini t3 on PR #863 (QBP#872): R-MEAS reason tail "a measured
+#     value with no predicted number" (§2 + 5 rows), §0 headline labelled as at 6.19.0.
+PROPOSAL_SHA256 = "10d52888853643b38c41bba5936a28c6bd6fc1521ec49dc32afeced55e01d552"
 APPENDIX_ROWS = 97
 
 AC3_NOTE = "G₂-trivial: zero independent evidential weight."
@@ -196,6 +199,7 @@ RULED_BY: Dict[str, str] = {}
 
 # --reencode may move `ruled_by` from exactly this URL to null on exactly these
 # records (QBP#872, PR #863 second fold), and nowhere else.
+# Closed, one-shot migration entry for PR #863 / issue #872: do NOT extend it for other retags.
 RULED_BY_TO_NULL: Dict[str, str] = {
     "REF-efimov-pollack-2009": RULING_7356630321,
 }
@@ -468,7 +472,7 @@ def main(argv=None) -> int:
         f"its ruled_by is null. QBP#872 items 1-2: the R-MEAS and R-EXT bases say "
         f"what the rules test (no predicted number), and OBS-alpha-invsqrt3 shares "
         f"OBS-cmb-314's free-parameter string; Appendix A pin "
-        f"{PROPOSAL_SHA256[:12]} (proposal v0.3.2). Held for ruling (changed since "
+        f"{PROPOSAL_SHA256[:12]} (proposal v0.3.3). Held for ruling (changed since "
         f"ledger 6.19.0): "
         f"{', '.join(sorted(HELD)) or 'none'}."
     )

@@ -2226,7 +2226,7 @@
         "basis_kind": "measurement-only",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — external measurement only; no QBP-side number to be forced or selected",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
         "ruled_by": null
       }
     },
@@ -2268,7 +2268,7 @@
         "basis_kind": "measurement-only",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — external measurement only; no QBP-side number to be forced or selected",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
         "ruled_by": null
       }
     },
@@ -2517,7 +2517,7 @@
         "basis_kind": "measurement-only",
         "free_parameters": [],
         "convention": "The tension is 4-6σ depending on methodology",
-        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — external measurement only; no QBP-side number to be forced or selected",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
         "ruled_by": null
       }
     },
@@ -3237,7 +3237,7 @@
         "basis_kind": "measurement-only",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — external measurement only; no QBP-side number to be forced or selected",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
         "ruled_by": null
       }
     },
@@ -3387,7 +3387,7 @@
         "basis_kind": "measurement-only",
         "free_parameters": [],
         "convention": "Range: 2.0-2.4 M☉ depending on EOS.",
-        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — external measurement only; no QBP-side number to be forced or selected",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
         "ruled_by": null
       }
     },
