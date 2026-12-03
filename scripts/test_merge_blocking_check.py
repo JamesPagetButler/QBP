@@ -1724,6 +1724,56 @@ def test_r12_gh_api_in_a_changed_action_or_workflow_is_power():
         ), cmd
 
 
+def test_r13_needs_outputs_in_run_is_lane():
+    assert _r12_lane("      - run: echo ${{ needs.build.outputs.cmd }}\n")
+    assert _r12_lane("      - run: ${{needs.build.outputs.cmd}}\n")
+    assert _r12_lane("      - run: echo ${{ needs['build'].outputs.cmd }}\n")
+    assert _r12_lane("      - run: echo '${{ toJSON(needs) }}'\n")
+
+
+def test_r13_needs_outputs_in_env_with_or_if_is_lane():
+    assert _r12_lane(
+        "      - run: echo $X\n        env:\n          X: ${{ needs.b.outputs.x }}\n"
+    )
+    assert _r12_lane(
+        "      - run: echo\n", extra="    env:\n      X: ${{ needs.b.outputs.x }}\n"
+    )
+    assert _r12_lane(
+        f"      - uses: someorg/act@{SHA40}\n        with:\n          a: ${{{{ needs.b.outputs.x }}}}\n"
+    )
+    # a bare `if:` is an expression too (no ${{ }} needed)
+    assert _r12_lane("      - run: echo\n        if: needs.b.outputs.go == 'y'\n")
+    # GitHub expressions are case-insensitive
+    assert _r12_lane("      - run: echo ${{ NEEDS.b.Outputs.x }}\n")
+
+
+def test_r13_needs_result_stays_exempt():
+    assert not _r12_lane(
+        "      - run: echo\n",
+        extra="    if: ${{ contains(needs.*.result, 'failure') }}\n",
+    )
+    assert not _r12_lane(
+        "      - run: echo $R\n        env:\n          R: ${{ needs.changes.result }}\n"
+    )
+    # the seed job itself reads needs.*.result and needs.<id>.result only
+    text = open(os.path.join(REPO, LEAN_WF), encoding="utf-8").read()
+    import yaml
+
+    job = yaml.safe_load(text)["jobs"]["report-master-red"]
+    assert "needs." in str(job) and not c._needs_data_leak(job)
+
+
+def test_r13_download_artifact_and_cache_are_lane():
+    for act in (
+        "actions/download-artifact",
+        "Actions/Download-Artifact",
+        "dawidd6/action-download-artifact",
+        "actions/cache",
+        "actions/cache/restore",
+    ):
+        assert _r12_lane(f"      - uses: {act}@{SHA40}\n      - run: echo\n"), act
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0

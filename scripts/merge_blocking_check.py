@@ -265,19 +265,55 @@ def _permissions_power(text: str, exempt_jobs=frozenset()) -> bool:
 #    immutable remote action); no `./` local action, no `docker://`, no
 #    `actions/checkout` anywhere in the job (without a checkout, `run:` cannot
 #    execute repo files), and no job `container` / `services` (mutable images).
+#  - r13 (Gemini t2 r3): no data from an UNPINNED upstream job may reach the
+#    exempt job: no `needs` reference in any expression (`${{ … }}`, or a bare
+#    job / step `if:`) other than `needs.<id>.result` / `needs.*.result`
+#    (so `needs.x.outputs.y`, `needs['x']`, `toJSON(needs)` are refused), and
+#    no `*download-artifact*` or `actions/cache` action (any owner for the
+#    former, any ref).
 #    A step that fetches and runs repo content itself (`curl …/raw/… | bash`,
-#    `git clone`) cannot be seen structurally: that is a REVIEWER duty for
-#    every allowlist entry;
+#    `git clone`), or that otherwise pulls in data an unpinned job produced,
+#    cannot always be seen structurally: that is a REVIEWER duty for every
+#    allowlist entry;
 #  - the pin covers the WHOLE job mapping (steps, permissions, env, if, needs,
-#    runs-on, container, defaults …) plus the workflow-level `on` (triggers),
-#    `permissions`, `concurrency`, `env` and `defaults`, which also shape when
-#    and how the job runs (e.g. pull_request_target, BASH_ENV) — r11.
+#    runs-on, container, defaults …) plus every top-level workflow key except
+#    `jobs` (on, permissions, concurrency, env, defaults, name, run-name …),
+#    which also shape when and how the job runs (pull_request_target, BASH_ENV).
 _PIN_RE = re.compile(r"sha256:[0-9a-f]{64}\Z")
 # owner starts alphanumeric (so `./…` never matches), optional path, 40-hex sha
 _PINNED_USES_RE = re.compile(
     r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}\Z"
 )
 CHECKOUT_ACTION = "actions/checkout"
+CACHE_ACTION = "actions/cache"
+# r13: an expression, and the only `needs` forms an exempt job may use in one
+_EXPR_RE = re.compile(r"\$\{\{(.*?)\}\}", re.S)
+_NEEDS_RESULT_RE = re.compile(
+    r"\bneeds\s*\.\s*(?:\*|[A-Za-z_][A-Za-z0-9_-]*)\s*\.\s*result\b", re.I
+)
+_NEEDS_RE = re.compile(r"\bneeds\b", re.I)
+
+
+def _needs_data_leak(job: dict) -> bool:
+    """True if any expression in the job reads `needs` other than a
+    `.result` (an unpinned upstream job's outputs would reach this one)."""
+    exprs = []
+    stack = [job]
+    while stack:
+        n = stack.pop()
+        if isinstance(n, dict):
+            for k, v in n.items():
+                if str(k) == "if" and isinstance(v, str):
+                    exprs.append(v)  # `if:` is an expression even without ${{ }}
+                stack.append(k)
+                stack.append(v)
+        elif isinstance(n, list):
+            stack.extend(n)
+        elif isinstance(n, str):
+            exprs.extend(_EXPR_RE.findall(n))
+    return any(_NEEDS_RE.search(_NEEDS_RESULT_RE.sub("", e)) for e in exprs)
+
+
 _SCOPE_NAME_RE = re.compile(r"[a-z][a-z-]*\Z")
 _ALLOW_ENTRY_KEYS = frozenset({"workflow", "job", "scopes", "reason", "pin"})
 
@@ -416,6 +452,8 @@ def _steps_bounded(job: dict) -> bool:
     see the rule above `_PIN_RE`.  Anything else → False (no exemption)."""
     if "container" in job or "services" in job:
         return False
+    if _needs_data_leak(job):
+        return False
     steps = job.get("steps")
     if not isinstance(steps, list) or not steps:
         return False
@@ -429,8 +467,13 @@ def _steps_bounded(job: dict) -> bool:
         u = st["uses"]
         if not isinstance(u, str) or not _PINNED_USES_RE.match(u):
             return False  # local ./ action, docker://, or a mutable ref
-        if "/".join(u.split("@", 1)[0].split("/")[:2]).lower() == CHECKOUT_ACTION:
+        repo = "/".join(u.split("@", 1)[0].split("/")[:2]).lower()
+        if repo == CHECKOUT_ACTION:
             return False  # a checkout puts repo files in reach of `run:`
+        if "download-artifact" in repo:
+            return False  # an artifact an unpinned job uploaded
+        if repo == CACHE_ACTION:
+            return False  # a cache an unpinned job may have written
     return True
 
 
