@@ -22,6 +22,10 @@ def check(manifest: object, rev: str) -> tuple[bool, str]:
     if len(entries) != 1:
         return False, f"expected exactly one mathlib entry, found {len(entries)}"
     got = entries[0].get("rev")
+    if not isinstance(rev, str) or not rev:
+        return False, "expected rev is empty or not a string"
+    if not isinstance(got, str) or not got:
+        return False, "the mathlib entry has no usable rev"
     if got != rev:
         return False, f"manifest pins Mathlib to {got!r}, expected {rev!r}"
     return True, "ok"

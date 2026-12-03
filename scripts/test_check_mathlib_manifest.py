@@ -118,3 +118,39 @@ def test_gen_empty_allowlist_string_still_means_none(tmp_path):
         "",
     )
     assert r.returncode == 0, r.stderr
+
+
+def test_empty_or_non_string_rev_fails_closed():
+    ok, _ = cm.check({"packages": [{"name": "mathlib", "rev": ""}]}, "")
+    assert not ok
+    for bad in (None, 123, ["x"]):
+        assert not cm.check({"packages": [{"name": "mathlib", "rev": bad}]}, REV)[0]
+        assert not cm.check({"packages": [pkg("mathlib", REV)]}, bad)[0]
+    assert not cm.check({"packages": [{"name": "mathlib"}]}, REV)[0]
+
+
+def test_name_case_and_whitespace_do_not_match():
+    assert not cm.check({"packages": [pkg("Mathlib", REV)]}, REV)[0]
+    assert not cm.check({"packages": [pkg("mathlib ", REV)]}, REV)[0]
+
+
+def test_gen_leaves_no_probe_file_and_valid_run_still_works(tmp_path):
+    out = tmp_path / "o"
+    r = gen(
+        "--modules",
+        "A",
+        "--out-dir",
+        str(out),
+        "--allowlist",
+        "",
+        "--vacuity-allowlist",
+        "",
+    )
+    assert r.returncode == 0, r.stderr
+    assert not [p for p in out.iterdir() if p.name.startswith(".") or "probe" in p.name]
+
+
+def test_gen_topo_without_out_dir_is_not_an_error():
+    r = gen("--proofs", str(HERE.parent / "proofs"), "--topo")
+    assert r.returncode == 0, r.stderr
+    assert "--out-dir is required" not in r.stderr

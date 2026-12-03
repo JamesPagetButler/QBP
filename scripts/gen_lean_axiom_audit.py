@@ -44,6 +44,7 @@ import json
 import os
 import secrets
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -217,9 +218,9 @@ def main() -> int:
     if a.out_dir:
         try:
             Path(a.out_dir).mkdir(parents=True, exist_ok=True)
-            probe = Path(a.out_dir) / ".write-probe"
-            probe.write_text("", encoding="utf-8")
-            probe.unlink()
+            # a unique anonymous file: nothing is left behind, even if the process dies
+            with tempfile.TemporaryFile(dir=a.out_dir):
+                pass
         except OSError as e:
             return die(f"--out-dir {a.out_dir!r} is not writable: {e}")
     proofs = Path(a.proofs)

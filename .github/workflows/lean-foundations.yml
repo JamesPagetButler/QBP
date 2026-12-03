@@ -56,6 +56,8 @@ jobs:
               - 'scripts/gen_lean_axiom_audit.py'
               - 'scripts/check_lean_axiom_audit.py'
               - 'scripts/test_lean_axiom_audit.py'
+              - 'scripts/check_mathlib_manifest.py'
+              - 'scripts/test_check_mathlib_manifest.py'
               - 'scripts/lean_axiom_allowlist.json'
               - 'scripts/lean_vacuity_allowlist.json'
               - 'scripts/LeanAxiomAudit.lean'
@@ -98,6 +100,10 @@ jobs:
         run: python3 scripts/check_layer_imports.py
       - name: Self-test the layer-import gate (adversarial build-invisibility plant)
         run: python3 scripts/test_check_layer_imports.py
+      - name: "Install pytest (#837 manifest-check and generator-CLI tests; no prover tools)"
+        run: pip install --no-cache-dir pytest==9.2.0
+      - name: "Self-test the Mathlib-manifest check and the audit generator's CLI guards (#837)"
+        run: python3 -m pytest -q -p no:cacheprovider scripts/test_check_mathlib_manifest.py
 
 
   lake-build:
@@ -201,7 +207,7 @@ jobs:
           if [ -f proofs/lake-manifest.json ]; then
             # QBP#837 AC1: exactly one mathlib entry, at $MATHLIB_REV (not "the first match")
             /usr/bin/python3 -I scripts/check_mathlib_manifest.py proofs/lake-manifest.json "$MATHLIB_REV" \
-              || { echo "::error::proofs/lake-manifest.json does not pin Mathlib exactly once at $MATHLIB_REV"; exit 1; }
+              || { echo "::error::proofs/lake-manifest.json check failed (see the line above): it must pin Mathlib exactly once at $MATHLIB_REV"; exit 1; }
           else
             echo "proofs/lake-manifest.json is not committed: the lakefile pin is the one checked"
           fi
