@@ -352,3 +352,92 @@ def test_mutant_coherent_on_unpinned_is_killed(pristine, monkeypatch):
     a = _by_id(json.loads(led.read_text()))["REF-method-tpd"]
     with pytest.raises(AssertionError):
         assert (a["measured_source"] == UNPINNED) == (a["status"] == "untested")
+
+
+# --- the COMMITTED files (Red Team, PR #867: nothing tested the records as committed) ----
+def _master_blob(rel):
+    r = subprocess.run(
+        ["git", "-C", str(enc.ROOT), "show", f"origin/master:{rel}"],
+        capture_output=True,
+        text=True,
+    )
+    if r.returncode != 0:
+        pytest.skip(f"origin/master unavailable ({rel}): {r.stderr.strip()[:120]}")
+    return r.stdout
+
+
+def _check_committed(led_path, reg_path, frag_path, tmp_path):
+    """Replay the encoder on origin/master copies; the worktree files must equal it."""
+    rel_l = enc.LEDGER.relative_to(enc.ROOT).as_posix()
+    rel_r = enc.REGISTER.relative_to(enc.ROOT).as_posix()
+    m_led = _master_blob(rel_l)
+    d = tmp_path / "replay"
+    d.mkdir(parents=True)
+    led, reg = d / "ledger.json", d / "register.json"
+    led.write_text(m_led)
+    reg.write_text(_master_blob(rel_r))
+    _run(led, reg)  # default --pr, same as the committed fragment
+    got_l, got_r = Path(led_path).read_text(), Path(reg_path).read_text()
+    assert got_l == led.read_text(), "committed ledger != encoder output on master"
+    assert got_r == reg.read_text(), "committed register != encoder output on master"
+    frag = d / "changes.d" / "656-ref-methods.json"
+    assert Path(frag_path).read_text() == frag.read_text(), "fragment differs"
+    # direct assertions on the committed 11 records
+    ids = _by_id(json.loads(got_l))
+    for m in METHODS:
+        a = ids[f"REF-method-{m}"]
+        assert a["provenance"] == "T", m
+        assert a["provenance_kind"] == "theory-external", m
+        assert not [k for k in a if k.startswith(("predicted_", "measured_value"))
+                    or k in ("measured_error", "value", "error")], m  # fmt: skip
+        assert "measured_error_pct" not in a and "measured_error" not in a
+        want = "untested" if m in ("tpd", "teff", "lambda") else "coherent"
+        assert a["status"] == want, m
+    import list_numeric_anchors as lna
+
+    n_new = len(lna.list_numeric_anchors(json.loads(got_l)))
+    n_master = len(lna.list_numeric_anchors(json.loads(m_led)))
+    assert n_new == n_master, f"numeric anchors {n_master} -> {n_new}"
+
+
+def test_committed_files_equal_encoder_output_on_master(tmp_path):
+    _check_committed(
+        enc.LEDGER,
+        enc.REGISTER,
+        enc.LEDGER.parent / "changes.d" / "656-ref-methods.json",
+        tmp_path,
+    )
+
+
+@pytest.fixture()
+def scratch_committed(tmp_path):
+    led, reg = tmp_path / "led.json", tmp_path / "reg.json"
+    frag = tmp_path / "frag.json"
+    shutil.copy(enc.LEDGER, led)
+    shutil.copy(enc.REGISTER, reg)
+    shutil.copy(enc.LEDGER.parent / "changes.d" / "656-ref-methods.json", frag)
+    return led, reg, frag
+
+
+def _mutate(led, fn):
+    data = json.loads(led.read_text())
+    fn(_by_id(data)["REF-method-xi"])
+    _w(led, data)
+
+
+@pytest.mark.parametrize(
+    "mut",
+    [
+        lambda a: a.__setitem__("provenance", "E"),
+        lambda a: a.__setitem__("measured_value", 1.0),
+        lambda a: a.__setitem__("status", "untested"),
+        lambda a: a.__setitem__("provenance_kind", "theory"),
+    ],
+    ids=["provenance-E", "measured-value-added", "status", "kind"],
+)
+def test_committed_state_mutants_are_killed(scratch_committed, tmp_path, mut):
+    led, reg, frag = scratch_committed
+    _check_committed(led, reg, frag, tmp_path / "ok")  # un-mutated scratch copy passes
+    _mutate(led, mut)
+    with pytest.raises(AssertionError):
+        _check_committed(led, reg, frag, tmp_path / "bad")
