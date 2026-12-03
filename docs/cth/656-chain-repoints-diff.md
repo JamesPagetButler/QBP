@@ -22,7 +22,7 @@ Terminals below are computed from `root_audit`'s own logic (`collect`, `is_termi
 | cascade | PRED-tov-mass-at-bump-peak | PROOF-3gen, PROOF-cd-algebra-finrank-2n (2 PROOF) | **PROOF-stabiliser-order-24 (unencoded id)**, also one of the 13 unresolved ids registered in section A | the TOV integration result (2.194 solar masses) the owner claims |
 | cascade | INSIGHT-eos-integration-shifts-tov-by-30pct | PROOF-3gen, PROOF-cd-algebra-finrank-2n (2 PROOF) | **PROOF-stabiliser-order-24 (unencoded id)**, same | the 30 percent TOV shift the owner claims |
 
-**Cascades.** Both left the gated-dangling list when the sound-speed re-point (row 1) landed (a scratch run on that re-point alone cleared them). Their walks also reach PROOF-cd-algebra-finrank-2n and still cite the unencoded `PROOF-stabiliser-order-24`, which section A's pending encode will supply. Their own text claims a TOV integration result, which these grounds do not support.
+**Cascades.** Both left the gated-dangling list when the sound-speed re-point (row 1) landed (a scratch run on that re-point alone cleared them). Their walks also reach PROOF-cd-algebra-finrank-2n and still cite `PROOF-stabiliser-order-24`, one of issue #656 section A's unresolved ids, which no open PR encodes; it stays registered. Their own text claims a TOV integration result, which these grounds do not support.
 
 The reported-only entry that clears is `OBS-jades-gs-z14-0-vrot-lower-100` (via `PRED-a0-saturating-Fmax-7 -> PROOF-fano`, now re-pointed).
 
