@@ -33,12 +33,13 @@ and never another record — AC4 ruling Q4, PR #769: the stored `alignment.tag` 
                                                              -> FORCED (a measured value with no
                                                                 predicted number; no QBP-side number
                                                                 to be forced/selected)
-  R-THM   provenance_kind == proof, lean_theorem, sorry_count 0, verification.result verified
-                                                             -> UNDECIDED (the algebraic identity is
+  R-THM   lean_theorem, sorry_count 0, verification.result verified (any provenance_kind;
+          PR #863 issuecomment-7388468463)                   -> UNDECIDED (the algebraic identity is
                                                                 forced by the theorem; whether the
                                                                 physical identification was derived
                                                                 or chosen is not on record)
-  default                                                    -> UNDECIDED (ruling needed: a Lean
+  default no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; it reads no text and no
+          kernel theorem                                     -> UNDECIDED (ruling needed: a Lean
                                                                 derivation of the number from the
                                                                 chain => FORCED; a named selection
                                                                 step => SELECTED)
@@ -89,7 +90,7 @@ import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(HERE)
@@ -131,13 +132,15 @@ RANK_TAG = {v: k for k, v in TAG_RANK.items()}
 G2_TRIVIAL_NOTE = "G₂-trivial: zero independent evidential weight."
 ORIENTATION_RE = re.compile(r"furey|baez|orientation|fano", re.IGNORECASE)
 
-# Record-cited overrides. Each entry: (tag, field, verbatim quote, free-parameter name or
-# None, basis). The quote MUST be a substring of the named field of the live record;
+# Record-cited overrides. Each entry: (tag, field, verbatim quote, free-parameter name, a
+# tuple of names when the quote names more than one, or None, basis). The quote MUST be a
+# substring of the named field of the live record;
 # `verify_overrides` raises otherwise. Adding a row here = citing the record, not deciding
 # physics. Records that DISCLAIM a prediction ("IDENTIFICATION not prediction", "does not
 # PREDICT") are deliberately NOT overridden: the identification is the open claim, so they
 # stay UNDECIDED uniformly (Red Team S3).
-OVERRIDES: Dict[str, Tuple[str, str, str, Optional[str], str]] = {
+OverrideParam = Union[None, str, Tuple[str, ...]]
+OVERRIDES: Dict[str, Tuple[str, str, str, OverrideParam, str]] = {
     "OBS-cbt-koide": (
         "SELECTED",
         "description",
@@ -199,6 +202,32 @@ OVERRIDES: Dict[str, Tuple[str, str, str, Optional[str], str]] = {
         "measured_error is the statistical error of the first",
         "first of two reported ratios (22.5 vs 21.1)",
         "candidate-scan",
+    ),
+    # qbp-oppenheimer per-record rulings, PR #863 issuecomment-7388468463 (fix round 4, on
+    # the Red Team r3 check-6 finding): each record names its own selection step, and
+    # "a named selection step => SELECTED" is the lister's own default-rule ruling. Each
+    # was UNDECIDED / default. The tag is read from the record's quote: no ruled_by.
+    "OBS-desi-4thirds": (
+        "SELECTED",
+        "description",
+        "4/3 was selected because it matches DESI, not predicted in advance",
+        "redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)",
+        "candidate-scan",
+    ),
+    "MEAS-mult-threshold": (
+        "SELECTED",
+        "description",
+        "One-parameter fit chi2=0.006, all other models chi2>7",
+        "the one fitted parameter of the threshold fit (unnamed in the record)",
+        "fitted-input",
+    ),
+    "PRED-w-not-minus-1": (
+        "SELECTED",
+        "notes",
+        "z_t and (A+B)^2 = Omega_DE were set from the same data families this fit uses",
+        # z_t: one string with PRED-lambda-as-cross-term's (QBP#872 item 2 discipline)
+        ("z_t = 0.7 (calibrated input)", "(A+B)^2 = Omega_DE (calibrated input)"),
+        "calibrated-input",
     ),
     "PROOF-stelle-no-linear": (
         "FORCED",
@@ -303,13 +332,20 @@ def free_input_nodes(ledger: Dict[str, Any]) -> Dict[str, str]:
     return nodes
 
 
-def free_parameter_nodes(ledger: Dict[str, Any]) -> Dict[str, str]:
-    """id -> parameter name for every node that introduces a free parameter (closure side):
-    the free inputs plus every R-OVR SELECTED anchor (its quoted parameter)."""
-    nodes = free_input_nodes(ledger)
+def override_params(param: OverrideParam) -> List[str]:
+    """The free-parameter names an OVERRIDES entry carries: [] / [name] / the tuple's names."""
+    if not param:
+        return []
+    return [param] if isinstance(param, str) else list(param)
+
+
+def free_parameter_nodes(ledger: Dict[str, Any]) -> Dict[str, List[str]]:
+    """id -> parameter names for every node that introduces a free parameter (closure side):
+    the free inputs plus every R-OVR SELECTED anchor (its quoted parameters)."""
+    nodes = {k: [v] for k, v in free_input_nodes(ledger).items()}
     for aid, (tag, _field, _quote, param, _basis) in OVERRIDES.items():
         if tag == "SELECTED" and param:
-            nodes[aid] = param
+            nodes[aid] = override_params(param)
     return nodes
 
 
@@ -462,8 +498,7 @@ def classify(
         tag, field, quote, param, basis = OVERRIDES[aid]
         rule = "R-OVR"
         reason = f"record `{field}`: “{quote}”"
-        if param:
-            own_params = [param]
+        own_params = override_params(param)
     elif any(c in free_nodes for c in chain):
         tag, rule, basis = "SELECTED", "R-FREE", "fitted-input"
         own_params = sorted({free_nodes[c] for c in chain if c in free_nodes})
@@ -488,8 +523,9 @@ def classify(
             "forced or selected"
         )
     elif (
-        pk == "proof"
-        and anchor.get("lean_theorem")
+        # PR #863 issuecomment-7388468463: any verified kernel theorem, whatever the
+        # provenance_kind (was `pk == "proof"`); the tag stays UNDECIDED.
+        anchor.get("lean_theorem")
         and anchor.get("sorry_count") == 0
         and ver.get("result") == "verified"
     ):
@@ -501,9 +537,11 @@ def classify(
         )
     else:
         tag, rule, basis = "UNDECIDED", "default", "unruled"
+        # PR #863 issuecomment-7388468463: say only what the rule tests (the
+        # fall-through); it reads no text and no kernel theorem.
         reason = (
-            f"`provenance_kind: {pk}`; no fit, scan or calibration on the record's own "
-            "fields, no kernel theorem for the number — ruling: Lean derivation from the "
+            "no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule "
+            "reads no text and no kernel theorem — ruling: Lean derivation from the "
             "chain ⇒ FORCED, a named selection step ⇒ SELECTED"
         )
 
@@ -566,7 +604,7 @@ def annotate_effective(
                 params |= set(own[c]["free_params_own"])
             elif c in free_nodes:
                 contrib.append(("SELECTED", c))
-                params.add(free_nodes[c])
+                params.update(free_nodes[c])
             elif c not in resolv:
                 contrib.append(("UNDECIDED", c))
                 dangling.append(c)

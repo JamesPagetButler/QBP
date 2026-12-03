@@ -45,6 +45,14 @@ reads it (pin bumped, see PROPOSAL_SHA256), so the Appendix A cross-check has no
 exception left. Its `ruled_by` is null: the lister reads the tag from the record
 (an R-OVR quote), and the ruling stays cited in the OVERRIDES entry (QBP#872).
 
+Three more ruled tag changes, same path (fix round 4, PR #863
+issuecomment-7388468463): OBS-desi-4thirds, MEAS-mult-threshold and
+PRED-w-not-minus-1 go UNDECIDED -> SELECTED through lister OVERRIDES entries that
+quote each record's own selection step; Appendix A rows 14 and 30 read them (pin
+bumped) and the PRED-w-not-minus-1 ADDITION pins the new reading. `ruled_by` stays
+null on all three. The ledger is regenerated from the pre-encoding ledger by the
+normal path (as in fix round 3); --reencode still refuses any tag change.
+
 One string mapping (ruling R3, qbp-oppenheimer, PR #863 issuecomment-7354433395):
 the lister's R-THM basis "algebra-identity (mapping unruled)" is written as
 `basis_kind: unruled`. Nobody has ruled that the identity grounds the physical
@@ -112,7 +120,10 @@ ENCODER = "scripts/encode_479_forced_selected.py"
 #   10d52888853643b38c41bba5936a28c6bd6fc1521ec49dc32afeced55e01d552  v0.3.3, bumped
 #     deliberately for Gemini t3 on PR #863 (QBP#872): R-MEAS reason tail "a measured
 #     value with no predicted number" (§2 + 5 rows), §0 headline labelled as at 6.19.0.
-PROPOSAL_SHA256 = "10d52888853643b38c41bba5936a28c6bd6fc1521ec49dc32afeced55e01d552"
+#   34018acedf7a55bfc5ffd8d2f815b9dd0feabfe32d3d1f89a35b0f0f23266696  v0.3.4, bumped deliberately for fix round 4 on PR #863 (Red Team r3
+#     check 6; rulings issuecomment-7388468463): `default` reason says only what the
+#     rule tests, R-THM on any verified theorem, three records SELECTED by R-OVR.
+PROPOSAL_SHA256 = "34018acedf7a55bfc5ffd8d2f815b9dd0feabfe32d3d1f89a35b0f0f23266696"
 APPENDIX_ROWS = 97
 
 AC3_NOTE = "G₂-trivial: zero independent evidential weight."
@@ -223,10 +234,11 @@ ADDITIONS = {
     # R5 (qbp-oppenheimer, PR #863 issuecomment-7354433395): PR #821 (issue #791
     # AC3) gave this anchor a numeric `evidence_ref[]`, so it meets the §1
     # inclusion rule after Appendix A was generated (ledger 6.19.0). In scope.
-    # Its own fields show no fit, scan or calibration: own UNDECIDED / unruled
-    # (the lister's default). Its effective SELECTED (z_t, via
-    # PRED-lambda-as-cross-term) is derived, never stored.
-    "PRED-w-not-minus-1": ("UNDECIDED", "unruled", "default"),
+    # Fix round 4 (PR #863 issuecomment-7388468463): its own `notes` say z_t and
+    # (A+B)^2 = Omega_DE "were set from the same data families this fit uses",
+    # so the lister's OVERRIDES read it SELECTED / calibrated-input (was
+    # UNDECIDED / unruled / default).
+    "PRED-w-not-minus-1": ("SELECTED", "calibrated-input", "R-OVR"),
 }
 
 # Drift check (ledger 6.19.0 -> this branch's base): anchors whose record or tag
@@ -237,7 +249,7 @@ HELD: dict = (
 
 # Expected own-tag counts over the targets, from the drift check. A run that
 # would write any other split refuses.
-EXPECTED_COUNTS = {"FORCED": 21, "SELECTED": 16, "UNDECIDED": 61}
+EXPECTED_COUNTS = {"FORCED": 21, "SELECTED": 19, "UNDECIDED": 58}
 
 
 class RefuseError(SystemExit):
@@ -462,7 +474,7 @@ def main(argv=None) -> int:
         f"(PR #769, c06d7c5) plus {', '.join(sorted(ADDITIONS)) or 'none'} "
         f"(ruling R5, PR #863 issuecomment-7354433395): own tags FORCED "
         f"{counts['FORCED']} / SELECTED {counts['SELECTED']} / UNDECIDED "
-        f"{counts['UNDECIDED']}. Own basis only (Q4); the R-THM row is "
+        f"{counts['UNDECIDED']}. Own basis only (Q4); the R-THM rows are "
         f"basis_kind unruled (ruling R3). The effective tag and the free-choice "
         f"count are derived by scripts/list_numeric_anchors.py, never stored (Q6). "
         f"AC3: the G₂-trivial sentence is in the SELECTED enum description (Q5), "
@@ -471,8 +483,13 @@ def main(argv=None) -> int:
         f"OVERRIDES since QBP#872 item 3, so its tag is read from the record and "
         f"its ruled_by is null. QBP#872 items 1-2: the R-MEAS and R-EXT bases say "
         f"what the rules test (no predicted number), and OBS-alpha-invsqrt3 shares "
-        f"OBS-cmb-314's free-parameter string; Appendix A pin "
-        f"{PROPOSAL_SHA256[:12]} (proposal v0.3.3). Held for ruling (changed since "
+        f"OBS-cmb-314's free-parameter string. Fix round 4 (PR #863 "
+        f"issuecomment-7388468463): the default basis says only what the rule "
+        f"tests, R-THM reads any verified kernel theorem (PRED-a0-redshift-linear "
+        f"and PRED-btfr-mass-correction, still UNDECIDED), and OBS-desi-4thirds, "
+        f"MEAS-mult-threshold and PRED-w-not-minus-1 are SELECTED by R-OVR quotes "
+        f"of their own fields, ruled_by null; Appendix A pin "
+        f"{PROPOSAL_SHA256[:12]} (proposal v0.3.4). Held for ruling (changed since "
         f"ledger 6.19.0): "
         f"{', '.join(sorted(HELD)) or 'none'}."
     )

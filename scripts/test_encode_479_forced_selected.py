@@ -256,18 +256,24 @@ def test_ruling_r3_r_thm_row_is_unruled_with_the_lister_text_kept(env):
     assert "physical identification" in al["basis"]
 
 
-def test_ruling_r5_addition_is_tagged_undecided_unruled(env):
+def test_ruling_r5_addition_is_selected_calibrated_input_fix4(env):
+    """R5 put PRED-w-not-minus-1 in scope; fix round 4 (PR #863
+    issuecomment-7388468463) reads it SELECTED from its own `notes`."""
     m.main(_argv(env, "--pr", "900"))
     after = json.loads(env["ledger"].read_text(encoding="utf-8"))
     a = next(x for x in after["anchors"] if x["id"] == "PRED-w-not-minus-1")
     al = a["alignment"]
     assert (al["tag"], al["basis_kind"], al["free_parameters"]) == (
-        "UNDECIDED",
-        "unruled",
-        [],
+        "SELECTED",
+        "calibrated-input",
+        ["z_t = 0.7 (calibrated input)", "(A+B)^2 = Omega_DE (calibrated input)"],
     )
     assert al["convention"] is None
-    assert al["basis"].startswith("default: ")
+    assert al["ruled_by"] is None
+    assert al["basis"] == (
+        "R-OVR: record `notes`: “z_t and (A+B)^2 = Omega_DE were set from the same "
+        "data families this fit uses”"
+    )
     assert len([x for x in after["anchors"] if "alignment" in x]) == 98
 
 
@@ -485,6 +491,9 @@ def test_committed_free_parameter_strings_are_one_set_qbp872_item2():
         for p in a["alignment"]["free_parameters"]
     }
     assert got == {
+        "(A+B)^2 = Omega_DE (calibrated input)",
+        "redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)",
+        "the one fitted parameter of the threshold fit (unnamed in the record)",
         "F_max (BTFR best-fit)",
         "INST-TcJ-ratio",
         "INST-f0",
@@ -669,3 +678,109 @@ def test_reencode_refuses_without_a_stored_alignment(env):
     with pytest.raises(SystemExit, match="needs a stored alignment"):
         m.main(_argv(env, "--pr", "900", "--reencode"))
     assert env["ledger"].read_bytes() == before
+
+
+# --- fix round 4 (PR #863 Red Team r3 check 6; rulings issuecomment-7388468463) --
+
+FIX4_SELECTED = {
+    # id: (field, verbatim quote, basis_kind)
+    "OBS-desi-4thirds": (
+        "description",
+        "4/3 was selected because it matches DESI, not predicted in advance",
+        "candidate-scan",
+    ),
+    "MEAS-mult-threshold": (
+        "description",
+        "One-parameter fit chi2=0.006, all other models chi2>7",
+        "fitted-input",
+    ),
+    "PRED-w-not-minus-1": (
+        "notes",
+        "z_t and (A+B)^2 = Omega_DE were set from the same data families this fit uses",
+        "calibrated-input",
+    ),
+}
+
+
+def _committed():
+    return json.loads(m.LEDGER.read_text(encoding="utf-8"))
+
+
+def test_committed_basis_never_claims_no_kernel_theorem_or_no_fit_fix4():
+    """(1) No stored basis asserts what no rule tests (Red Team r3 check 6)."""
+    doc = _committed()
+    tagged = [a for a in doc["anchors"] if "alignment" in a]
+    assert len(tagged) == 98
+    for a in tagged:
+        b = a["alignment"]["basis"]
+        # the new text says the rule "reads ... no kernel theorem"; the overclaim was
+        # asserting there is none for the number
+        assert "no kernel theorem for the number" not in b, a["id"]
+        assert "no fit, scan or calibration" not in b, a["id"]
+    dflt = [a for a in tagged if a["alignment"]["basis"].startswith("default: ")]
+    assert len(dflt) == 55
+    for a in dflt:
+        assert a["alignment"]["basis"].startswith(
+            "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; "
+            "this rule reads no text and no kernel theorem"
+        ), a["id"]
+
+
+def test_committed_verified_theorem_is_never_default_fix4():
+    """(2) A record with a verified kernel theorem (sorry 0) is never `default`."""
+    doc = _committed()
+    thm = [
+        a
+        for a in doc["anchors"]
+        if "alignment" in a
+        and a.get("lean_theorem")
+        and a.get("sorry_count") == 0
+        and (a.get("verification") or {}).get("result") == "verified"
+    ]
+    assert {a["id"] for a in thm} >= {
+        "PRED-a0-redshift-linear",
+        "PRED-btfr-mass-correction",
+        "PRED-ckm-cp-phase-arctan-sqrt7",
+    }
+    for a in thm:
+        assert not a["alignment"]["basis"].startswith("default: "), a["id"]
+    for aid in ("PRED-a0-redshift-linear", "PRED-btfr-mass-correction"):
+        al = next(x["alignment"] for x in thm if x["id"] == aid)
+        assert al["basis"].startswith("R-THM: "), aid
+        assert (al["tag"], al["basis_kind"]) == ("UNDECIDED", "unruled"), aid
+
+
+def test_committed_fix4_records_are_selected_on_their_own_quote():
+    """(3) The three ruled records are SELECTED, the quote verbatim in the field."""
+    by = {a["id"]: a for a in _committed()["anchors"]}
+    for aid, (field, quote, kind) in FIX4_SELECTED.items():
+        a = by[aid]
+        al = a["alignment"]
+        assert quote in a[field], aid
+        assert (al["tag"], al["basis_kind"]) == ("SELECTED", kind), aid
+        assert al["basis"] == f"R-OVR: record `{field}`: “{quote}”", aid
+        assert al["free_parameters"], aid
+        assert al["ruled_by"] is None, aid
+    counts = {}
+    for a in by.values():
+        if "alignment" in a:
+            t = a["alignment"]["tag"]
+            counts[t] = counts.get(t, 0) + 1
+    assert counts == {"FORCED": 21, "SELECTED": 19, "UNDECIDED": 58}
+
+
+def test_reencode_still_refuses_the_fix4_tag_changes(env):
+    """The three tag changes came by the normal path from the pre-encoding ledger;
+    --reencode stays text-only and refuses them (REENCODABLE_KEYS unwidened)."""
+    doc = _encoded(env)
+    for a in doc["anchors"]:
+        if a["id"] in FIX4_SELECTED:
+            a["alignment"].update(
+                tag="UNDECIDED", basis_kind="unruled", free_parameters=[]
+            )
+    _write(env, doc)
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match=r"would change \['basis_kind', 'tag'\]"):
+        m.main(_argv(env, "--pr", "900", "--reencode"))
+    assert env["ledger"].read_bytes() == before
+    assert m.REENCODABLE_KEYS == frozenset({"basis", "free_parameters"})

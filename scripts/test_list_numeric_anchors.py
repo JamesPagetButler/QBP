@@ -582,10 +582,18 @@ def test_rule_ext_reason_says_what_it_tests_qbp872():
 
 def test_free_parameter_strings_are_normalised_qbp872_item2():
     """QBP#872 item 2: no near-duplicate free-parameter strings in OVERRIDES."""
-    params = {p for (_t, _f, _q, p, _b) in M.OVERRIDES.values() if p}
+    params = {
+        p
+        for (_t, _f, _q, ps, _b) in M.OVERRIDES.values()
+        for p in M.override_params(ps)
+    }
     _check(
         params
         == {
+            # fix round 4 (PR #863 issuecomment-7388468463)
+            "redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)",
+            "the one fitted parameter of the threshold fit (unnamed in the record)",
+            "(A+B)^2 = Omega_DE (calibrated input)",
             "quark-triplet choice (scan of 20)",
             "algebraic-ratio choice (closest of candidates)",
             "algebraic-expression choice (closest of candidates)",
@@ -620,12 +628,101 @@ def test_pollack_reads_selected_candidate_scan_qbp872_item3():
     )
     s = M.summarize(rows)
     _check(
-        s["tags"] == {"FORCED": 21, "SELECTED": 16, "UNDECIDED": 61},
+        s["tags"] == {"FORCED": 21, "SELECTED": 19, "UNDECIDED": 58},
         f"own totals {s['tags']}",
     )
 
 
-def test_rule_thm_needs_proof_kind_lean_zero_sorry_verified():
+FIX4_OVERRIDES = {
+    # PR #863 issuecomment-7388468463: (field, verbatim quote, basis, own params)
+    "OBS-desi-4thirds": (
+        "description",
+        "4/3 was selected because it matches DESI, not predicted in advance",
+        "candidate-scan",
+        ["redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)"],
+    ),
+    "MEAS-mult-threshold": (
+        "description",
+        "One-parameter fit chi2=0.006, all other models chi2>7",
+        "fitted-input",
+        ["the one fitted parameter of the threshold fit (unnamed in the record)"],
+    ),
+    "PRED-w-not-minus-1": (
+        "notes",
+        "z_t and (A+B)^2 = Omega_DE were set from the same data families this fit uses",
+        "calibrated-input",
+        ["z_t = 0.7 (calibrated input)", "(A+B)^2 = Omega_DE (calibrated input)"],
+    ),
+}
+
+
+def test_fix4_three_records_read_selected_by_their_own_quote():
+    """Fix round 4 (PR #863 issuecomment-7388468463): a named selection step in the
+    record's own field => SELECTED via R-OVR; the quote is verbatim in that field."""
+    real = M.load_ledger(M.DEFAULT_LEDGER)
+    by_id = {a["id"]: a for a in real["anchors"]}
+    r = {x["id"]: x for x in M.classify_all(real)}
+    for aid, (field, quote, basis, params) in FIX4_OVERRIDES.items():
+        _check(quote in by_id[aid][field], f"{aid}: quote verbatim in `{field}`")
+        _check(
+            M.OVERRIDES[aid][:3] == ("SELECTED", field, quote),
+            f"{aid}: OVERRIDES entry",
+        )
+        _check(
+            (r[aid]["tag"], r[aid]["basis"], r[aid]["rule"])
+            == ("SELECTED", basis, "R-OVR"),
+            f"{aid} reads {(r[aid]['tag'], r[aid]['basis'], r[aid]['rule'])}",
+        )
+        _check(r[aid]["free_params_own"] == params, f"{aid}: own params")
+        _check(r[aid]["reason"] == f"record `{field}`: “{quote}”", f"{aid}: reason")
+
+
+def test_override_with_a_tuple_of_params_names_each_once():
+    """An OVERRIDES entry may name several parameters (PRED-w-not-minus-1); each is
+    one own parameter and one closure parameter for a dependent."""
+    _check(
+        M.override_params(None) == []
+        and M.override_params("a") == ["a"]
+        and M.override_params(("a", "b")) == ["a", "b"],
+        "override_params shapes",
+    )
+    real = M.load_ledger(M.DEFAULT_LEDGER)
+    r = {x["id"]: x for x in M.classify_all(real)}["PRED-w-not-minus-1"]
+    _check(r["dof"] == 2, f"PRED-w-not-minus-1 dof {r['dof']}")
+    nodes = M.free_parameter_nodes(real)
+    _check(
+        nodes["PRED-w-not-minus-1"]
+        == ["z_t = 0.7 (calibrated input)", "(A+B)^2 = Omega_DE (calibrated input)"],
+        "closure-side names",
+    )
+
+
+def test_default_reason_says_only_what_the_rule_tests_fix4():
+    """Fix round 4 (Red Team r3 check 6): the fall-through tests no text and no
+    kernel theorem, so its reason asserts neither."""
+    rows = M.classify_all(M.load_ledger(M.DEFAULT_LEDGER))
+    dflt = [x for x in rows if x["rule"] == "default"]
+    _check(len(dflt) == 55, f"{len(dflt)} default rows")
+    for x in dflt:
+        _check("no kernel theorem for the number" not in x["reason"], x["id"])
+        _check("no fit, scan or calibration" not in x["reason"], x["id"])
+        _check(
+            x["reason"].startswith(
+                "no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; "
+                "this rule reads no text and no kernel theorem"
+            ),
+            x["id"],
+        )
+        _check(
+            x["reason"].endswith(
+                "ruling: Lean derivation from the chain ⇒ FORCED, a named selection "
+                "step ⇒ SELECTED"
+            ),
+            f"{x['id']}: ruling tail kept",
+        )
+
+
+def test_rule_thm_needs_lean_zero_sorry_verified_any_kind_fix4():
     good = _anchor(
         "PRED-t",
         predicted_value=69.3,
@@ -635,14 +732,25 @@ def test_rule_thm_needs_proof_kind_lean_zero_sorry_verified():
         verification={"result": "verified"},
     )
     bad_sorry = dict(good, id="PRED-u", sorry_count=1)
-    bad_kind = dict(good, id="PRED-v", provenance_kind="theory")
+    # fix round 4 (PR #863 issuecomment-7388468463): any provenance_kind
+    deriv = dict(good, id="PRED-v", provenance_kind="derivation")
+    theory = dict(good, id="PRED-x", provenance_kind="theory")
     bad_ver = dict(good, id="PRED-w", verification={"result": "pending"})
-    r = _rows(_ledger([good, bad_sorry, bad_kind, bad_ver]))
-    _check(
-        r["PRED-t"]["rule"] == "R-THM" and r["PRED-t"]["tag"] == "UNDECIDED", "R-THM"
-    )
-    for aid in ("PRED-u", "PRED-v", "PRED-w"):
+    bad_thm = dict(good, id="PRED-y")
+    bad_thm.pop("lean_theorem")
+    r = _rows(_ledger([good, bad_sorry, deriv, theory, bad_ver, bad_thm]))
+    for aid in ("PRED-t", "PRED-v", "PRED-x"):
+        _check(
+            r[aid]["rule"] == "R-THM" and r[aid]["tag"] == "UNDECIDED", f"{aid} R-THM"
+        )
+    for aid in ("PRED-u", "PRED-w", "PRED-y"):
         _check(r[aid]["rule"] == "default", f"{aid} must fall to default")
+    real = {x["id"]: x for x in M.classify_all(M.load_ledger(M.DEFAULT_LEDGER))}
+    for aid in ("PRED-a0-redshift-linear", "PRED-btfr-mass-correction"):
+        _check(
+            (real[aid]["rule"], real[aid]["tag"]) == ("R-THM", "UNDECIDED"),
+            f"{aid}: verified derivation theorem reads R-THM",
+        )
 
 
 # ── overrides ────────────────────────────────────────────────────────────────
