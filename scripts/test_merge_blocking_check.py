@@ -1467,6 +1467,13 @@ def test_r10_changed_steps_break_the_pin():
             "permissions:\n  contents: read\n",
             "env:\n  BASH_ENV: ./x.sh\npermissions:\n  contents: read\n",
         ),
+        # r12 N2: a workflow-level defaults edit, behaviourally
+        t.replace(
+            "permissions:\n  contents: read\n",
+            "defaults:\n  run:\n    shell: python {0}\npermissions:\n  contents: read\n",
+        ),
+        # r12 N1: any other top-level key (run-name today, anything tomorrow)
+        t.replace("name: N\n", "name: N\nrun-name: x\n"),
     ):
         assert edit != t
         assert c.job_pin(edit, "a") != entry["pin"], edit
@@ -1633,6 +1640,88 @@ def test_r11_exempt_grant_unseen_by_the_text_line_is_power():
     assert c.job_pin(t, "a") == entry["pin"]
     assert _r10_lane(t, [entry])
     assert not _r10_lane(_r10_wf(), [_r10_entry(_r10_wf())])
+
+
+SHA40 = "0123456789abcdef0123456789abcdef01234567"
+
+
+def _r12_job(steps, extra=""):
+    return (
+        "  a:\n"
+        "    runs-on: ubuntu-latest\n" + extra + "    permissions:\n"
+        "      issues: write\n"
+        "    steps:\n" + steps
+    )
+
+
+def _r12_lane(steps, extra=""):
+    t = _r10_wf(jobs=_r12_job(steps, extra))
+    return _r10_lane(t, [_r10_entry(t)])
+
+
+def test_r12_local_action_is_lane():
+    assert _r12_lane("      - uses: ./.github/actions/x\n")
+    assert _r12_lane(f"      - uses: ./.github/actions/x@{SHA40}\n")
+    assert _r12_lane(f"      - uses: docker://alpine@sha256:{SHA40}{SHA40[:24]}\n")
+    assert _r12_lane("      - run: echo\n", extra="    container: node:20\n")
+    assert _r12_lane(
+        "      - run: echo\n", extra="    services:\n      s:\n        image: x\n"
+    )
+
+
+def test_r12_checkout_plus_script_is_lane():
+    assert _r12_lane(
+        f"      - uses: actions/checkout@{SHA40}\n      - run: ./tools/report.sh\n"
+    )
+    assert _r12_lane(f"      - uses: Actions/Checkout@{SHA40}\n      - run: echo\n")
+
+
+def test_r12_mutable_ref_is_lane():
+    for ref in ("v1", "main", "v1.2.3", SHA40[:7], SHA40.upper()):
+        assert _r12_lane(f"      - uses: someorg/act@{ref}\n      - run: echo\n"), ref
+
+
+def test_r12_sha_pinned_remote_action_stays_exempt():
+    assert not _r12_lane(f"      - uses: someorg/act@{SHA40}\n      - run: echo\n")
+    assert not _r12_lane(f"      - uses: someorg/mono/sub/act@{SHA40}\n")
+    # the seed job is inline run: only (no checkout) — still exempt
+    text = open(os.path.join(REPO, LEAN_WF), encoding="utf-8").read()
+    import yaml
+
+    job = yaml.safe_load(text)["jobs"]["report-master-red"]
+    assert c._steps_bounded(job), job
+
+
+def test_r12_gh_api_in_a_changed_action_or_workflow_is_power():
+    # arch B1 probe: the PR edits only the called file
+    for cmd in (
+        "gh api -X POST repos/o/r/issues/838/labels -f labels[]=merge-authorized",
+        "gh api repos/o/r/issues/838 -f state=closed",
+        "gh  api \\\n  repos/o/r/pulls/1",
+    ):
+        head = _head_with(
+            ".github/actions/x/action.yml",
+            "runs:\n  using: composite\n  steps:\n    - run: echo\n",
+        )
+        try:
+            with open(os.path.join(head, ".github/actions/x/run.sh"), "w") as fh:
+                fh.write(cmd + "\n")
+            old, c._HEAD_ROOT = c._HEAD_ROOT, head
+            try:
+                assert c.touches_lane([".github/actions/x/run.sh"]), cmd
+            finally:
+                c._HEAD_ROOT = old
+        finally:
+            import shutil
+
+            shutil.rmtree(head)
+        assert (
+            _power_rc(
+                ".github/workflows/new.yml",
+                f"name: N\njobs:\n  a:\n    steps:\n      - run: {cmd.splitlines()[0]}\n",
+            ).returncode
+            == 1
+        ), cmd
 
 
 if __name__ == "__main__":

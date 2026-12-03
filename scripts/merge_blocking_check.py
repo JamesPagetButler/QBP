@@ -173,6 +173,13 @@ NON_MERGE_WRITE_SCOPES = frozenset({"security-events"})
 _WF_POWER_RE = re.compile(
     r"\bwrite-all\b"
     r"|\bgh\s+pr\s+(?:merge|edit|close)\b|\bgh\s+issue\s+(?:close|reopen|edit)\b"
+    # r12 (PR #838 arch B1): ANY gh-api call (the `api` subcommand), not only
+    # `-X POST|PATCH|…`:
+    # `-f` / `-F` / `--input` switch gh-api to POST implicitly and a call can
+    # span lines, so a method/path regex is easy to evade.  Today every
+    # gh-api call in .github/ sits in a LANE_WORKFLOWS file (already lane), so this
+    # adds no false positive; a future read-only use costs one beekeeper HVR.
+    r"|\bgh\s+api\b"
     # case-insensitive (H1): GitHub expression contexts/properties are
     r"|(?i:\bsecrets\b(?!\.GITHUB_TOKEN\b|\[\s*['\"]GITHUB_TOKEN['\"]\s*\]))"
 )
@@ -253,11 +260,24 @@ def _permissions_power(text: str, exempt_jobs=frozenset()) -> bool:
 #    keys, no duplicate keys anywhere (GitHub's parser and PyYAML may disagree
 #    on those), a single mapping document;
 #  - a job that calls a reusable workflow (`uses:`) is never exempt;
+#  - r12 (arch B1): the pin bounds only code it can SEE, so every step must be
+#    an inline `run:` or a `uses:` of `owner/repo[/path]@<40-hex sha>` (an
+#    immutable remote action); no `./` local action, no `docker://`, no
+#    `actions/checkout` anywhere in the job (without a checkout, `run:` cannot
+#    execute repo files), and no job `container` / `services` (mutable images).
+#    A step that fetches and runs repo content itself (`curl …/raw/… | bash`,
+#    `git clone`) cannot be seen structurally: that is a REVIEWER duty for
+#    every allowlist entry;
 #  - the pin covers the WHOLE job mapping (steps, permissions, env, if, needs,
 #    runs-on, container, defaults …) plus the workflow-level `on` (triggers),
 #    `permissions`, `concurrency`, `env` and `defaults`, which also shape when
 #    and how the job runs (e.g. pull_request_target, BASH_ENV) — r11.
 _PIN_RE = re.compile(r"sha256:[0-9a-f]{64}\Z")
+# owner starts alphanumeric (so `./…` never matches), optional path, 40-hex sha
+_PINNED_USES_RE = re.compile(
+    r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}\Z"
+)
+CHECKOUT_ACTION = "actions/checkout"
 _SCOPE_NAME_RE = re.compile(r"[a-z][a-z-]*\Z")
 _ALLOW_ENTRY_KEYS = frozenset({"workflow", "job", "scopes", "reason", "pin"})
 
@@ -359,15 +379,17 @@ def _canon(node):
 
 
 def job_pin(text: str, job_id: str):
-    """`sha256:<hex>` over the canonical JSON of {job, and the workflow-level
-    on (triggers), permissions, concurrency, env and defaults}, or None when the
-    job cannot be pinned (strict load fails, no such job, job not a mapping, or
-    the triggers are spelled both `on` and as YAML 1.1's `True`).  The helper
-    the allowlist's `pin` comes from.
+    """`sha256:<hex>` over the canonical JSON of {the job, and EVERY top-level
+    key of the workflow except `jobs`}, or None when the job cannot be pinned
+    (strict load fails, no such job, job not a mapping, or the triggers are
+    spelled both `on` and as YAML 1.1's `True`).  The helper the allowlist's
+    `pin` comes from.
 
     r11 (Gemini t2 r1 on PR #838): the triggers are pinned — a new
     `pull_request_target` / `workflow_run` trigger would run the same steps,
-    with the same grant, in a new context."""
+    with the same grant, in a new context.  r12 (arch N1): every top-level key
+    but `jobs` is pinned (on, permissions, concurrency, env, defaults, name,
+    run-name and any future key), not a named list."""
     doc = _strict_doc(text)
     if doc is None:
         return None
@@ -377,14 +399,9 @@ def job_pin(text: str, job_id: str):
     # PyYAML (YAML 1.1) reads an unquoted `on` key as True
     if "on" in doc and True in doc:
         return None
-    payload = {
-        "job": jobs[job_id],
-        "workflow-on": doc["on"] if "on" in doc else doc.get(True),
-        "workflow-permissions": doc.get("permissions"),
-        "workflow-concurrency": doc.get("concurrency"),
-        "workflow-env": doc.get("env"),
-        "workflow-defaults": doc.get("defaults"),
-    }
+    # a bare `on` (True) and a quoted "on" pin the same
+    workflow = {("on" if k is True else k): v for k, v in doc.items() if k != "jobs"}
+    payload = {"job": jobs[job_id], "workflow": workflow}
     try:
         blob = json.dumps(
             _canon(payload), sort_keys=True, separators=(",", ":"), ensure_ascii=False
@@ -392,6 +409,29 @@ def job_pin(text: str, job_id: str):
     except (ValueError, RecursionError):
         return None
     return "sha256:" + hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _steps_bounded(job: dict) -> bool:
+    """r12 (arch B1): True iff everything the job executes is inside its pin —
+    see the rule above `_PIN_RE`.  Anything else → False (no exemption)."""
+    if "container" in job or "services" in job:
+        return False
+    steps = job.get("steps")
+    if not isinstance(steps, list) or not steps:
+        return False
+    for st in steps:
+        if not isinstance(st, dict) or ("run" in st) == ("uses" in st):
+            return False
+        if "run" in st:
+            if not isinstance(st["run"], str):
+                return False
+            continue
+        u = st["uses"]
+        if not isinstance(u, str) or not _PINNED_USES_RE.match(u):
+            return False  # local ./ action, docker://, or a mutable ref
+        if "/".join(u.split("@", 1)[0].split("/")[:2]).lower() == CHECKOUT_ACTION:
+            return False  # a checkout puts repo files in reach of `run:`
+    return True
 
 
 def _allowlisted_jobs(path: str, text: str) -> dict:
@@ -410,6 +450,8 @@ def _allowlisted_jobs(path: str, text: str) -> dict:
     for job, (scopes, pin) in mine.items():
         j = doc["jobs"].get(job)
         if not isinstance(j, dict) or "uses" in j:
+            continue
+        if not _steps_bounded(j):
             continue
         perms = j.get("permissions")
         if not isinstance(perms, dict):
