@@ -64,7 +64,7 @@ Each interpreted record's `notes` quotes the citing text verbatim, with the anch
 
 ## Register `docs/cth/root-audit-register.json`
 
-Removed (11, kind `unresolved-id`): DERIV-rge, DERIV-slater, DERIV-ie, DERIV-screening, DERIV-electronegativity, DERIV-tpd, DERIV-teff, DERIV-lambda, DERIV-xi, DERIV-ionic-radii, DERIV-tolerance. Added (1, appended last): `PRED-willow-j`, kind `dangling-derived-chain`, paths `["PRED-willow-j -> REF-method-tpd (empty prediction_chain)"]`, added 2026-12-02 by qbp-implementor; it goes STALE (and must be removed) when issue #857 makes EXT-* terminal. No other key or entry moves.
+Removed (11, kind `unresolved-id`): DERIV-rge, DERIV-slater, DERIV-ie, DERIV-screening, DERIV-electronegativity, DERIV-tpd, DERIV-teff, DERIV-lambda, DERIV-xi, DERIV-ionic-radii, DERIV-tolerance. Added (1, appended last): `PRED-willow-j`, kind `dangling-derived-chain`, paths `["PRED-willow-j -> REF-method-tpd (empty prediction_chain)"]`, added 2026-12-02 by qbp-implementor; it stays registered until `REF-method-tpd` is pinned (a reference named from the citing text) and its status is not `untested`, AND issue #857 makes REF terminal for such records; issue #857 alone never clears it (fail-closed: terminal only for pinned, non-untested records). No other key or entry moves.
 
 ## Policy
 

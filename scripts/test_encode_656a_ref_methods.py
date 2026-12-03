@@ -201,6 +201,11 @@ def test_register_change_exact(pristine):
     assert after["chain_debt"][:-1] == [
         e for e in before["chain_debt"] if e["id"] not in gone
     ]
+    assert (
+        "stays registered until REF-method-tpd is pinned"
+        in enc.REGISTER_ADD["resolution"]
+    )
+    assert "issue #857 alone never clears it" in enc.REGISTER_ADD["resolution"]
     assert after["chain_debt"][-1] == {
         "id": "PRED-willow-j",
         "kind": "dangling-derived-chain",
@@ -305,7 +310,8 @@ def test_audit_passes_after_edit(pristine):
 
 def test_mutant_provenance_E_is_killed(pristine, monkeypatch):
     """Mutant: records minted with provenance E ground every chain; both the provenance
-    assertion and the audit (PRED-willow-j entry would be STALE) notice."""
+    assertion and the audit (the PRED-willow-j entry would be STALE, since E grounds the chain) notice.
+    """
     led, reg = pristine
     mut = [{**a, "provenance": "E"} for a in enc.NEW_ANCHORS]
     monkeypatch.setattr(enc, "NEW_ANCHORS", mut)
@@ -381,7 +387,8 @@ def _check_committed(led_path, reg_path, frag_path, tmp_path):
     NOT be required to equal encoder(base): any later ledger PR would break it. Instead
     each declared record (11 minted anchors, 10 owner anchors, 4 chains) must equal the
     replay, the declared register delta must hold (11 DERIV entries absent; the
-    PRED-willow-j entry, if still present, equals the replay's; #857 removes it by design),
+    PRED-willow-j entry, if still present, equals the replay's; it clears only once
+    REF-method-tpd is pinned and not untested AND #857 makes REF terminal for such records),
     and no DERIV-<method> id may be cited anywhere.
     """
     rel_l = enc.LEDGER.relative_to(enc.ROOT).as_posix()

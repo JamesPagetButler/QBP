@@ -18,7 +18,9 @@ Confined-writer edit of the CTH ledger
 
 Register `docs/cth/root-audit-register.json`: the 11 `unresolved-id` entries DERIV-<m> are
 removed; ONE `dangling-derived-chain` entry for PRED-willow-j is added (its chain now ends
-in a non-terminal REF-method-tpd until #857 makes REF-* terminal by kind). Nothing else in
+in a non-terminal REF-method-tpd, which is unpinned and untested; the entry stays until
+REF-method-tpd is pinned and no longer untested AND #857 makes REF terminal for such
+records). Nothing else in
 the file moves.
 
 Fail closed: every owner/chain stored value must equal OLD, none of the 11 new ids may
@@ -105,8 +107,10 @@ REGISTER_ADD = {
     "issue": ISSUE_URL,
     "paths": ["PRED-willow-j -> REF-method-tpd (empty prediction_chain)"],
     "resolution": (
-        "terminates when issue #857 makes REF-* terminal (by kind, for pinned records "
-        "whose status is not untested); the entry is then STALE and is removed"
+        "stays registered until REF-method-tpd is pinned (a reference named from the "
+        "citing text) and its status is not untested, AND issue #857 makes REF terminal "
+        "for such records; issue #857 alone never clears it (fail-closed rule: terminal "
+        "only for pinned, non-untested records)"
     ),
     "added": "2026-12-02",
     "added_by": "qbp-implementor",
@@ -383,7 +387,7 @@ NOTE = (
     "FLAG-postd-IE, PRED-willow-j) and 4 chains[] weakest_link_id re-pointed "
     "(CHAIN-alpha-to-udd, CHAIN-alpha-to-tolerance, CHAIN-udd-to-J, CHAIN-udd-to-Jd). "
     "Register: 11 unresolved-id entries removed, 1 dangling-derived-chain entry added "
-    "(PRED-willow-j, until #857 makes REF-* terminal). Encoding: qbp-implementor writer "
+    "(PRED-willow-j; stays until REF-method-tpd is pinned and not untested AND #857 makes REF terminal for such records). Encoding: qbp-implementor writer "
     "lane."
 )
 
