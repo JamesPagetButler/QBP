@@ -400,13 +400,16 @@ def test_ruled_retag_pollack_is_selected_candidate_scan(env):
     al = a["alignment"]
     assert (al["tag"], al["basis_kind"]) == ("SELECTED", "candidate-scan")
     assert al["free_parameters"] == ["first of two reported ratios (22.5 vs 21.1)"]
-    assert al["ruled_by"] == m.RULING_7356630321
+    # QBP#872: the tag is the lister's own R-OVR reading of the record, so ruled_by
+    # is null (schema: "moved the tag off the lister's reading"); the ruling stays
+    # cited in the lister's OVERRIDES entry.
+    assert al["ruled_by"] is None
     # QBP#872 item 3: the lister's own R-OVR reading, not an encoder exception
     assert al["basis"] == (
         "R-OVR: record `notes`: “measured_error is the statistical error of the first”"
     )
     assert al["convention"] == m.convention_of("REF-efimov-pollack-2009")
-    assert sum(1 for x in doc["anchors"] if x.get("alignment", {}).get("ruled_by")) == 1
+    assert not any(x.get("alignment", {}).get("ruled_by") for x in doc["anchors"])
 
 
 def test_ruled_caveats_q27_and_hubble_stay_forced(env):
@@ -511,6 +514,20 @@ def test_committed_r_meas_basis_says_no_predicted_number_qbp872_item1():
 
 # --- --reencode (QBP#872): text only, never a tag ------------------------------
 
+R_EXT_IDS = sorted(
+    [
+        "EXT-dm-null-detection",
+        "OBS-rotation-anomaly",
+        "OBS-lensing-anomaly",
+        "OBS-bullet-offset",
+        "OBS-cmb-potential-depth",
+        "OBS-a0-threshold",
+        "OBS-cbelsa-eta-prime-potential",
+        "REF-chiral-condensate-nuclear-density",
+        "OBS-nist-big-G-2026",
+    ]
+)
+
 
 def _old_text(doc):
     """The pre-#872 stored text on an encoded ledger."""
@@ -525,10 +542,16 @@ def _old_text(doc):
             )
         if a["id"] == "OBS-alpha-invsqrt3":
             al["free_parameters"] = ["algebraic-ratio choice (closest of scanned)"]
+        if al["basis"].startswith("R-EXT: "):
+            al["basis"] = al["basis"].replace(
+                al["basis"][al["basis"].index(", no predicted number") :],
+                ", no predicted-side field — external datum; no QBP number in the record",
+            )
         if a["id"] == "REF-efimov-pollack-2009":
             al["basis"] = (
                 "RULED: record `notes`: “measured_error is the statistical error of the first”"
             )
+            al["ruled_by"] = m.RULING_7356630321
 
 
 def _write(env, doc):
@@ -548,19 +571,27 @@ def test_reencode_rewrites_only_text_and_reproduces_the_encoding(env):
     b = {a["id"]: a.get("alignment") for a in before["anchors"]}
     a_ = {a["id"]: a.get("alignment") for a in after["anchors"]}
     changed = sorted(i for i in a_ if a_[i] != b[i])
-    assert changed == [
-        "MEAS-hubble-tension",
-        "OBS-alpha-dipole",
-        "OBS-alpha-invsqrt3",
-        "OBS-jet-efficiency-10pct",
-        "PARTIAL-qgp",
-        "Q27-TOV-limit-from-Fano",
-        "REF-efimov-pollack-2009",
-    ]
+    assert changed == sorted(
+        [
+            "MEAS-hubble-tension",
+            "OBS-alpha-dipole",
+            "OBS-alpha-invsqrt3",
+            "OBS-jet-efficiency-10pct",
+            "PARTIAL-qgp",
+            "Q27-TOV-limit-from-Fano",
+            "REF-efimov-pollack-2009",
+        ]
+        + R_EXT_IDS
+    )
     for i in a_:
         if a_[i] is not None:
-            for k in ("tag", "basis_kind", "convention", "ruled_by"):
+            for k in ("tag", "basis_kind", "convention"):
                 assert a_[i][k] == b[i][k], (i, k)
+    # ruled_by moves on exactly one record, from the ruling's URL to null
+    moved = sorted(i for i in a_ if a_[i] and a_[i]["ruled_by"] != b[i]["ruled_by"])
+    assert moved == ["REF-efimov-pollack-2009"]
+    assert b[moved[0]]["ruled_by"] == m.RULING_7356630321
+    assert a_[moved[0]]["ruled_by"] is None
     # one PR, one fragment (QBP#817): --reencode adds none
     assert sorted(env["changes"].glob("*.json")) == frags
     with pytest.raises(SystemExit, match="already applied"):
@@ -578,6 +609,55 @@ def test_reencode_refuses_to_change_a_stored_tag(env):
     with pytest.raises(SystemExit, match=r"would change \['tag'\]"):
         m.main(_argv(env, "--pr", "900", "--reencode"))
     assert env["ledger"].read_bytes() == before
+
+
+def test_reencode_refuses_ruled_by_to_null_on_any_other_record(env):
+    doc = _encoded(env)
+    for a in doc["anchors"]:
+        if a["id"] == "OBS-cbt-koide":
+            a["alignment"]["ruled_by"] = m.RULING_7356630321
+    _write(env, doc)
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match=r"would change \['ruled_by'\]"):
+        m.main(_argv(env, "--pr", "900", "--reencode"))
+    assert env["ledger"].read_bytes() == before
+
+
+def test_no_ruled_by_where_the_tag_is_the_listers_reading_qbp872(env):
+    """Schema `ruled_by`: the URL of a ruling that moved the tag OFF the lister's
+    reading. A record whose stored tag equals the lister's reading carries null."""
+    for doc in (json.loads(m.LEDGER.read_text(encoding="utf-8")), _encoded(env)):
+        reading = {r["id"]: r["tag"] for r in m.lna.classify_all(doc)}
+        for a in doc["anchors"]:
+            al = a.get("alignment")
+            if al and al["tag"] == reading[a["id"]]:
+                assert al["ruled_by"] is None, a["id"]
+            # Red Team delta r2 (b): an R-OVR basis is a record read; never ruled_by
+            if al and al["basis"].startswith("R-OVR: "):
+                assert al["ruled_by"] is None, a["id"]
+
+
+def test_pollack_override_keeps_the_ruling_citation_qbp872():
+    import inspect
+
+    src = inspect.getsource(m.lna)
+    i = src.index('"REF-efimov-pollack-2009": (')
+    assert "issuecomment-7356630321" in src[i - 600 : i]
+
+
+def test_committed_r_ext_basis_says_no_predicted_number_qbp872():
+    doc = json.loads(m.LEDGER.read_text(encoding="utf-8"))
+    ext = [
+        a
+        for a in doc["anchors"]
+        if a.get("alignment", {}).get("basis", "").startswith("R-EXT")
+    ]
+    assert sorted(a["id"] for a in ext) == R_EXT_IDS
+    for a in ext:
+        assert "predicted_unit" in a  # why the old wording overclaimed
+        assert a["prediction_chain"] == []
+        assert "no predicted-side field" not in a["alignment"]["basis"]
+        assert "no predicted number" in a["alignment"]["basis"]
 
 
 def test_reencode_refuses_without_a_stored_alignment(env):

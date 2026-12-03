@@ -2645,7 +2645,7 @@
         "basis_kind": "external-datum",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
         "ruled_by": null
       }
     },
@@ -2768,7 +2768,7 @@
         "basis_kind": "external-datum",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
         "ruled_by": null
       }
     },
@@ -2792,7 +2792,7 @@
         "basis_kind": "external-datum",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
         "ruled_by": null
       }
     },
@@ -2816,7 +2816,7 @@
         "basis_kind": "external-datum",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
         "ruled_by": null
       }
     },
@@ -2840,7 +2840,7 @@
         "basis_kind": "external-datum",
         "free_parameters": [],
         "convention": "Modified gravity changes the Boltzmann equation predictions, so the '5×' number could shift",
-        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
         "ruled_by": null
       }
     },
@@ -2864,7 +2864,7 @@
         "basis_kind": "external-datum",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
         "ruled_by": null
       }
     },
@@ -3299,7 +3299,7 @@
         "basis_kind": "external-datum",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
         "ruled_by": null
       }
     },
@@ -3323,7 +3323,7 @@
         "basis_kind": "external-datum",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
         "ruled_by": null
       }
     },
@@ -3930,7 +3930,7 @@
         "basis_kind": "external-datum",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted-side field — external datum; no QBP number in the record",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
         "ruled_by": null
       }
     },
@@ -12654,7 +12654,7 @@
         ],
         "convention": "the same group reanalysed exactly these positions with finite-range corrections",
         "basis": "R-OVR: record `notes`: “measured_error is the statistical error of the first”",
-        "ruled_by": "https://github.com/JamesPagetButler/QBP/pull/863#issuecomment-7356630321"
+        "ruled_by": null
       }
     },
     {

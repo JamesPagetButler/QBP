@@ -533,6 +533,53 @@ def test_rule_meas_reason_says_what_it_tests_qbp872_item1():
         _check(x["reason"] == r["reason"], f"{x['id']}: same R-MEAS reason")
 
 
+def test_rule_ext_reason_says_what_it_tests_qbp872():
+    """QBP#872 (second fold): R-EXT tests for no predicted NUMBER. A record with a
+    `predicted_unit` (a string) and an empty chain still fires it, so the reason
+    must not claim 'no predicted-side field' (the old wording)."""
+    led = _ledger(
+        [
+            _anchor(
+                "OBS-u",
+                measured_value=3.0,
+                measured_error=0.5,
+                provenance_kind="experiment",
+                predicted_unit="ratio (a QBP expectation)",
+            )
+        ]
+    )
+    r = _rows(led)["OBS-u"]
+    _check(r["rule"] == "R-EXT" and r["tag"] == "FORCED", "predicted_unit, empty chain")
+    _check("no predicted-side field" not in r["reason"], "old overclaiming wording")
+    _check("no predicted number" in r["reason"], "says what the rule tests")
+    _check("`predicted_value`" in r["reason"], "names predicted_value")
+    _check("`predicted_unit`" in r["reason"], "says a predicted_unit may be present")
+    _check("NO\n          predicted-side field" not in (M.__doc__ or ""), "docstring")
+    real = M.load_ledger(M.DEFAULT_LEDGER)
+    by_id = {a["id"]: a for a in real["anchors"]}
+    ext = [x for x in M.classify_all(real) if x["rule"] == "R-EXT"]
+    _check(
+        sorted(x["id"] for x in ext)
+        == sorted(
+            [
+                "EXT-dm-null-detection",
+                "OBS-rotation-anomaly",
+                "OBS-lensing-anomaly",
+                "OBS-bullet-offset",
+                "OBS-cmb-potential-depth",
+                "OBS-a0-threshold",
+                "OBS-cbelsa-eta-prime-potential",
+                "REF-chiral-condensate-nuclear-density",
+                "OBS-nist-big-G-2026",
+            ]
+        ),
+        f"the 9 R-EXT rows, got {sorted(x['id'] for x in ext)}",
+    )
+    for x in ext:
+        _check("predicted_unit" in by_id[x["id"]], f"{x['id']}: carries predicted_unit")
+        _check("no predicted number" in x["reason"], f"{x['id']}: new R-EXT reason")
+
+
 def test_free_parameter_strings_are_normalised_qbp872_item2():
     """QBP#872 item 2: no near-duplicate free-parameter strings in OVERRIDES."""
     params = {p for (_t, _f, _q, p, _b) in M.OVERRIDES.values() if p}

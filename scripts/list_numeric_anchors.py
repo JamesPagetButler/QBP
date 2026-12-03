@@ -20,7 +20,8 @@ and never another record — AC4 ruling Q4, PR #769: the stored `alignment.tag` 
           `inputs[]` id or an `INST-` anchor)                -> SELECTED (the record itself cites
                                                                 the fitted input; dof = inputs named)
   R-EXT   prediction_chain == [], provenance_kind in {experiment, theory-external}, and NO
-          predicted-side field                               -> FORCED (external datum; no QBP
+          predicted number (a `predicted_unit` is NOT tested and may be present; the chain
+          is empty by this rule — QBP#872)                   -> FORCED (external datum; no QBP
                                                                 number in the record at all).
           A record with a predicted-side number and an empty chain falls through: an empty
           chain is absence of a RECORDED dof, not evidence of none (Red Team S1). Where the
@@ -471,8 +472,9 @@ def classify(
     elif not chain and pk in ("experiment", "theory-external") and not has_pred:
         tag, rule, basis = "FORCED", "R-EXT", "external-datum"
         reason = (
-            f"`prediction_chain: []`, `provenance_kind: {pk}`, no predicted-side field — "
-            "external datum; no QBP number in the record"
+            f"`prediction_chain: []`, `provenance_kind: {pk}`, no predicted number (no "
+            "`predicted_value` or other predicted-side number; a `predicted_unit` may be "
+            "present) — external datum; no QBP number in the record"
         )
     elif "measured_value" in nf and not has_pred:
         tag, rule, basis = "FORCED", "R-MEAS", "measurement-only"
