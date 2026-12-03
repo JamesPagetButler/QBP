@@ -145,7 +145,7 @@
         "free_parameters": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "The record's OWN free parameters, or the imposed targets / selections that fix the number (ids or short names); [] when FORCED." },
         "convention":      { "type": ["string", "null"], "description": "Model- or scheme-dependence caveat on how the number is aligned (Q9), e.g. a model-dependent fit; null when there is none. The citation is NOT copied here: it stays single-sourced in the record's `measured_source`." },
         "basis":           { "type": "string", "minLength": 1, "description": "The rule, record field or theorem the tag rests on." },
-        "ruled_by":        { "type": ["string", "null"], "description": "Issue/comment URL of the ruling that moved the tag off UNDECIDED; null when the tag is read from the record's own fields." }
+        "ruled_by":        { "type": ["string", "null"], "description": "Issue/comment URL of the ruling that moved the tag off the lister's reading; null when the tag is read from the record's own fields." }
       },
       "additionalProperties": true,
       "allOf": [
