@@ -1774,6 +1774,25 @@ def test_r13_download_artifact_and_cache_are_lane():
         assert _r12_lane(f"      - uses: {act}@{SHA40}\n      - run: echo\n"), act
 
 
+def test_r14_quoted_braces_cannot_hide_needs_outputs():
+    # a non-greedy ${{ … }} span ends at the quoted '}}' and missed the leak
+    assert _r12_lane("      - run: echo ${{ '}}' || needs.a.outputs.b }}\n")
+    assert _r12_lane(
+        "      - run: echo $X\n        env:\n          X: ${{ '}}' || needs.a.outputs.b }}\n"
+    )
+    # the seed still reads exempt (only needs.*.result / needs.<id>.result)
+    text = open(os.path.join(REPO, LEAN_WF), encoding="utf-8").read()
+    import yaml
+
+    job = yaml.safe_load(text)["jobs"]["report-master-red"]
+    assert not c._needs_data_leak(job)
+    old, c._HEAD_ROOT = c._HEAD_ROOT, REPO
+    try:
+        assert not c.touches_lane([LEAN_WF])
+    finally:
+        c._HEAD_ROOT = old
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0

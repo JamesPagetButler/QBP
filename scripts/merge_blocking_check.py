@@ -286,8 +286,7 @@ _PINNED_USES_RE = re.compile(
 )
 CHECKOUT_ACTION = "actions/checkout"
 CACHE_ACTION = "actions/cache"
-# r13: an expression, and the only `needs` forms an exempt job may use in one
-_EXPR_RE = re.compile(r"\$\{\{(.*?)\}\}", re.S)
+# r13: the only `needs` forms an exempt job may use
 _NEEDS_RESULT_RE = re.compile(
     r"\bneeds\s*\.\s*(?:\*|[A-Za-z_][A-Za-z0-9_-]*)\s*\.\s*result\b", re.I
 )
@@ -295,23 +294,28 @@ _NEEDS_RE = re.compile(r"\bneeds\b", re.I)
 
 
 def _needs_data_leak(job: dict) -> bool:
-    """True if any expression in the job reads `needs` other than a
-    `.result` (an unpinned upstream job's outputs would reach this one)."""
-    exprs = []
+    """True if ANY string in the job (every value, and every key except the
+    job's own `needs:` key) still names `needs` once the allowed
+    `needs.<id>.result` / `needs.*.result` forms are removed — an unpinned
+    upstream job's outputs could otherwise reach this one.
+
+    r14 (Gemini t2 r4): not limited to `${{ … }}` spans — a non-greedy span
+    match ends early on a quoted `'}}'` literal and missed the leak; scanning
+    every string fails closed (a plain-text word `needs` also refuses)."""
+    strings = []
     stack = [job]
     while stack:
         n = stack.pop()
         if isinstance(n, dict):
             for k, v in n.items():
-                if str(k) == "if" and isinstance(v, str):
-                    exprs.append(v)  # `if:` is an expression even without ${{ }}
-                stack.append(k)
+                if str(k) != "needs":
+                    strings.append(str(k))
                 stack.append(v)
         elif isinstance(n, list):
             stack.extend(n)
         elif isinstance(n, str):
-            exprs.extend(_EXPR_RE.findall(n))
-    return any(_NEEDS_RE.search(_NEEDS_RESULT_RE.sub("", e)) for e in exprs)
+            strings.append(n)
+    return any(_NEEDS_RE.search(_NEEDS_RESULT_RE.sub("", x)) for x in strings)
 
 
 _SCOPE_NAME_RE = re.compile(r"[a-z][a-z-]*\Z")
