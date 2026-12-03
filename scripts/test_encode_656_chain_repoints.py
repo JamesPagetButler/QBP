@@ -81,6 +81,10 @@ def pristine(tmp_path):
     r = json.loads(reg.read_text())
     have = {e["id"] for e in r["chain_debt"]}
     template = r["chain_debt"][0]
+    for e in r["chain_debt"]:  # committed register already rewritten: restore old text
+        for f, (old_v, new_v) in enc.REGISTER_REWRITE.get(e["id"], {}).items():
+            if e.get(f) == new_v:
+                e[f] = old_v
     for rid in enc.REGISTER_REMOVE:
         if rid not in have:  # committed register already edited: re-add a stub entry
             r["chain_debt"].append({**template, "id": rid})
@@ -157,13 +161,59 @@ def test_register_removal_exact_and_nothing_else(pristine):
         e["id"] for e in after["chain_debt"]
     }
     assert gone == set(enc.REGISTER_REMOVE) and len(gone) == 13
-    assert after["chain_debt"] == [
-        e for e in before["chain_debt"] if e["id"] not in gone
+    survivors = [e for e in before["chain_debt"] if e["id"] not in gone]
+    assert [e["id"] for e in after["chain_debt"]] == [e["id"] for e in survivors]
+    for o, n in zip(survivors, after["chain_debt"]):
+        if o["id"] in enc.REGISTER_REWRITE:  # only the declared fields differ
+            diff = {k for k in set(o) | set(n) if o.get(k) != n.get(k)}
+            assert diff == set(enc.REGISTER_REWRITE[o["id"]])
+        else:
+            assert o == n
+    # byte-level: apart from the rewritten entry, pure whole-entry deletions
+    keep = [l for l in reg.read_text().splitlines() if "REF-spectral" not in l]
+    it = iter(before_text.splitlines())
+    assert all(
+        any(line == x for x in it)
+        for line in keep
+        if line.strip()
+        not in (
+            '"resolution": '
+            + json.dumps(
+                enc.REGISTER_REWRITE[enc.ROW7]["resolution"][1], ensure_ascii=False
+            )
+            + ",",
+            '"added_by": '
+            + json.dumps(
+                enc.REGISTER_REWRITE[enc.ROW7]["added_by"][1], ensure_ascii=False
+            ),
+        )
+    )
+
+
+def test_surviving_register_entry_rewritten_exactly(pristine):
+    led, reg = pristine
+    _run(led, reg)
+    e = {x["id"]: x for x in json.loads(reg.read_text())["chain_debt"]}[enc.ROW7]
+    assert e["paths"] == [
+        "DERIV-crystallisation-spectral-moments -> REF-spectral-action-principle "
+        "(REF not terminal until issue #857)"
     ]
-    # byte-level: the new file is the old file minus whole entries (pure deletions)
-    old_lines, new_lines = before_text.splitlines(), reg.read_text().splitlines()
-    it = iter(old_lines)
-    assert all(line in it for line in new_lines)
+    assert e["added"] == "2026-09-11" and e["kind"] == "dangling-derived-chain"
+    assert e["added_by"].startswith("#654 D6 first run; ")
+    assert "stays registered until issue #857" in e["resolution"]
+
+
+def test_stale_register_text_refused(pristine):
+    led, reg = pristine
+    r = json.loads(reg.read_text())
+    for e in r["chain_debt"]:
+        if e["id"] == enc.ROW7:
+            e["paths"] = ["something else"]
+    _w(reg, r)
+    lt = led.read_text()
+    with pytest.raises(SystemExit, match="pre-edit state"):
+        _run(led, reg)
+    assert led.read_text() == lt
 
 
 def test_new_ref_anchor_exact(pristine):

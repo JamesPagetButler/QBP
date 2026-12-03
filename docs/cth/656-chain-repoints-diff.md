@@ -9,8 +9,8 @@ Ledger `archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json`; encoder
 | Rows | Owner(s) | Chain now ends on | What that ground is | What stays ungrounded |
 |---|---|---|---|---|
 | 1-2 | PRED-conformal-sound-speed-1-over-3, PRED-magnetar-energy-fraction-1-over-3 | PROOF-3gen | dim Im(H) = 3 | the identification with a conformal sound speed / magnetar energy fraction of 1/3 |
-| 3-6 | DERIV-sterngerlach-qbp, DERIV-angle-dependent-qbp, DERIV-general3d-qbp, DERIV-measurement-ansatz-basic | DERIV-born -> AXIOM-1 (a root) | derived principle resting on AXIOM-1 (its Hurwitz-uniqueness text is re-checked once #589 lands); not a PROOF | the measurement-ansatz physics |
-| 7 | DERIV-crystallisation-spectral-moments | PROOF-spectral-action-moment-scaling and REF-spectral-action-principle | the moment-scaling theorem, conditional on the spectral action model, which is named as an external reference (oppenheimer Q2) | the model premise; the owner stays on the register until #857 makes REF terminal |
+| 3-6 | DERIV-sterngerlach-qbp, DERIV-angle-dependent-qbp, DERIV-general3d-qbp, DERIV-measurement-ansatz-basic | DERIV-born -> AXIOM-1 (a root) | the DERIV-born re-points ground through AXIOM-1. DERIV-born's text still reads "the unique multiplicative positive-definite norm on H (Hurwitz)". PR #591 retired the Hurwitz axiom on the Lean side (2026-08-23, d03a602); issue #589 is still open on whether the paper's argument uses uniqueness at all. These four re-points are re-checked when issue #589 closes. Not a PROOF | the measurement-ansatz physics |
+| 7 | DERIV-crystallisation-spectral-moments | PROOF-spectral-action-moment-scaling and REF-spectral-action-principle | the moment-scaling theorem, conditional on the spectral action model, which is named as an external reference (oppenheimer Q2) | the model premise; the owner stays on the register until issue #857 makes REF terminal |
 | 8 | INSIGHT-locale-condensed-chain | PROOF-spatial-first-link-condensed-locale | the spatial first link | the pointless case (recorded as an open dependency in notes, not ground) |
 | 9-10 | PRED-cosmic-birefringence, PRED-a0-saturating-Fmax-7 | PROOF-fano-genesis | imaginary units square to -1 (Fano genesis) | the birefringence and a0 physical readings |
 | 11-12 | PROOF-iron-56-double-octet, PROOF-silicon-28-fano-ladder | PROOF-cd-algebra-finrank-2n | dim of the Cayley-Dickson algebras (7 x 8 = 56, 7 x 4 = 28) | the nuclear identification |
@@ -204,7 +204,7 @@ AXIOM-1's kill (question 1) fires on a proven flow (existence of the flow is unp
 | 12 | PRED-tov-mass-at-bump-peak | cascade (clears on the sound-speed re-point) |
 | 13 | INSIGHT-eos-integration-shifts-tov-by-30pct | cascade (clears on the sound-speed re-point) |
 
-`DERIV-crystallisation-spectral-moments` (row 7) is **not** removed: its chain now ends on a REF, which `is_terminal` does not accept, so the audit still reports it dangling (the audit demands it stay registered).
+`DERIV-crystallisation-spectral-moments` (row 7) is **not** removed (its entry's `paths`, `resolution` and `added_by` are rewritten to say why: "-> REF-spectral-action-principle (REF not terminal until issue #857)"): its chain now ends on a REF, which `is_terminal` does not accept, so the audit still reports it dangling (the audit demands it stay registered).
 
 ## `root_audit.py` before / after
 

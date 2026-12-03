@@ -164,6 +164,28 @@ OWNERS = tuple(o for o, _, _ in ROWS.values())
 # Row 7's owner stays registered: its chain now ends on a REF, which is not yet a terminator
 # (issue #857), so the audit still reports it dangling.
 REGISTER_KEEP = ("DERIV-crystallisation-spectral-moments",)
+ROW7 = "DERIV-crystallisation-spectral-moments"
+# existing entry that stays: (field -> (old value, new value)); old values are pre-checked
+REGISTER_REWRITE = {
+    ROW7: {
+        "paths": (
+            [f"{ROW7} (empty chain)"],
+            [
+                f"{ROW7} -> REF-spectral-action-principle (REF not terminal until issue #857)"
+            ],
+        ),
+        "resolution": (
+            "supply the derivation chain to {root | PROOF | MEAS | experimental anchor} or KILL the claim",
+            "chain now grounds on PROOF-spectral-action-moment-scaling and the external model "
+            "REF-spectral-action-principle; stays registered until issue #857 makes REF "
+            "terminal for pinned records whose status is not untested",
+        ),
+        "added_by": (
+            "#654 D6 first run",
+            "#654 D6 first run; path text updated by the QBP#656 section-B PR",
+        ),
+    }
+}
 REGISTER_REMOVE = tuple(o for o in OWNERS if o not in REGISTER_KEEP) + CASCADE
 
 # anchors minted by this encoder (appended via ed.append; same shape as the REF-method-*
@@ -209,7 +231,8 @@ NOTE = (
     "open dependency; PROOF-fano -> PROOF-fano-genesis x2, PROOF-cd-algebra-finrank-2n x2). "
     "13 chain_debt register entries removed (11 owners plus the cascade "
     "PRED-tov-mass-at-bump-peak and INSIGHT-eos-integration-shifts-tov-by-30pct); the row-7 "
-    "owner stays registered, dangling at the REF until issue #857 makes REF terminal. Text "
+    "owner stays registered, dangling at the REF until issue #857 makes REF terminal, and its "
+    "paths / resolution / added_by text is refreshed to say so. Text "
     "edits: AC3 verifier date wording on 6 anchors (build run 2026-09-24 America/New_York; "
     "verified_at is the UTC date); AC7 PROOF-42zd name and description now state what "
     "countZeroDivisors counts (42 of 1176 unordered pairs); AC10 two stale sentences of "
@@ -278,16 +301,33 @@ def edit_register(path: Path, dry_run: bool) -> int:
     kept = [e for e in reg["chain_debt"] if e["id"] not in set(REGISTER_REMOVE)]
     if len(kept) != len(have) - len(REGISTER_REMOVE):
         raise SystemExit("register confinement: unexpected removal count")
+    for e in kept:
+        for field, (old_v, new_v) in REGISTER_REWRITE.get(e["id"], {}).items():
+            if e.get(field) != old_v:
+                raise SystemExit(
+                    f"register {e['id']}.{field}: not in the pre-edit state (stale or "
+                    f"already edited): {e.get(field)!r}"
+                )
+    missing_rw = [i for i in REGISTER_REWRITE if i not in {e["id"] for e in kept}]
+    if missing_rw:
+        raise SystemExit(f"register is not in the pre-edit state: lacks {missing_rw}")
+    kept = [
+        {**e, **{f: v[1] for f, v in REGISTER_REWRITE.get(e["id"], {}).items()}}
+        for e in kept
+    ]
     new = dict(reg)
     new["chain_debt"] = kept
     out = json.dumps(new, ensure_ascii=False, indent=2) + "\n"
-    # confinement: only chain_debt differs, and only by removals (order preserved)
+    # confinement: only chain_debt differs, and only by removals plus REGISTER_REWRITE (order preserved)
     chk = json.loads(out)
     if {k: v for k, v in chk.items() if k != "chain_debt"} != {
         k: v for k, v in reg.items() if k != "chain_debt"
     } or list(chk) != list(reg):
         raise SystemExit("register confinement: a key other than chain_debt changed")
-    if [e for e in reg["chain_debt"] if e["id"] not in set(REGISTER_REMOVE)] != kept:
+    orig = [e for e in reg["chain_debt"] if e["id"] not in set(REGISTER_REMOVE)]
+    if [e["id"] for e in orig] != [e["id"] for e in kept] or any(
+        o != k for o, k in zip(orig, kept) if o["id"] not in REGISTER_REWRITE
+    ):
         raise SystemExit("register confinement: surviving entries changed")
     if not dry_run:
         path.write_text(out, encoding="utf-8")
