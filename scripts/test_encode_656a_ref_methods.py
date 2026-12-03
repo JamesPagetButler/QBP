@@ -355,49 +355,76 @@ def test_mutant_coherent_on_unpinned_is_killed(pristine, monkeypatch):
 
 
 # --- the COMMITTED files (Red Team, PR #867: nothing tested the records as committed) ----
-def _master_blob(rel):
+# Replay base: this PR's merge base on master (git merge-base origin/master HEAD at the
+# fix round). Pinned, not origin/master, so the replay is reproducible forever.
+BASE_SHA = "ce1e9b9823512c75af5e51688d248d3ea4393c7c"
+
+
+def _base_blob(rel):
     r = subprocess.run(
-        ["git", "-C", str(enc.ROOT), "show", f"origin/master:{rel}"],
+        ["git", "-C", str(enc.ROOT), "show", f"{BASE_SHA}:{rel}"],
         capture_output=True,
         text=True,
     )
-    if r.returncode != 0:
-        pytest.skip(f"origin/master unavailable ({rel}): {r.stderr.strip()[:120]}")
+    if r.returncode != 0:  # fail, never skip: a skipped guard is no guard
+        pytest.fail(
+            f"replay base commit {BASE_SHA} is unavailable ({rel}): "
+            f"{r.stderr.strip()[:160]}. Fetch full history (fetch-depth: 0)."
+        )
     return r.stdout
 
 
 def _check_committed(led_path, reg_path, frag_path, tmp_path):
-    """Replay the encoder on origin/master copies; the worktree files must equal it."""
+    """Replay the encoder on the BASE_SHA copies and compare ONLY what it declares.
+
+    The test runs on master forever once wired into CI, so the whole committed ledger may
+    NOT be required to equal encoder(base): any later ledger PR would break it. Instead
+    each declared record (11 minted anchors, 10 owner anchors, 4 chains) must equal the
+    replay, the declared register delta must hold (11 DERIV entries absent; the
+    PRED-willow-j entry, if still present, equals the replay's; #857 removes it by design),
+    and no DERIV-<method> id may be cited anywhere.
+    """
     rel_l = enc.LEDGER.relative_to(enc.ROOT).as_posix()
     rel_r = enc.REGISTER.relative_to(enc.ROOT).as_posix()
-    m_led = _master_blob(rel_l)
+    m_led = _base_blob(rel_l)
     d = tmp_path / "replay"
     d.mkdir(parents=True)
     led, reg = d / "ledger.json", d / "register.json"
     led.write_text(m_led)
-    reg.write_text(_master_blob(rel_r))
-    _run(led, reg)  # default --pr, same as the committed fragment
-    got_l, got_r = Path(led_path).read_text(), Path(reg_path).read_text()
-    assert got_l == led.read_text(), "committed ledger != encoder output on master"
-    assert got_r == reg.read_text(), "committed register != encoder output on master"
+    reg.write_text(_base_blob(rel_r))
+    _run(led, reg)  # default --pr
+    rep, got = json.loads(led.read_text()), json.loads(Path(led_path).read_text())
+    ra, ga = _by_id(rep), _by_id(got)
+    for rid in list(enc.NEW_IDS) + list(enc.OWNERS):
+        assert rid in ga, f"{rid} missing from the committed ledger"
+        assert ga[rid] == ra[rid], f"committed {rid} != encoder output"
+    rc, gc = _by_id(rep, "chains"), _by_id(got, "chains")
+    for cid in enc.CHAINS:
+        assert gc[cid] == rc[cid], f"committed {cid} != encoder output"
+    assert not enc._tokens_in({k: v for k, v in got.items() if isinstance(v, list)})
+    rr = {e["id"]: e for e in json.loads(reg.read_text())["chain_debt"]}
+    gr = {e["id"]: e for e in json.loads(Path(reg_path).read_text())["chain_debt"]}
+    assert not set(enc.REGISTER_REMOVE) & set(gr), "a DERIV register entry is back"
+    if "PRED-willow-j" in gr:
+        assert gr["PRED-willow-j"] == rr["PRED-willow-j"]
+    # the fragment, when still present, is the replay's
     frag = d / "changes.d" / "656-ref-methods.json"
-    assert Path(frag_path).read_text() == frag.read_text(), "fragment differs"
+    if Path(frag_path).exists():
+        assert Path(frag_path).read_text() == frag.read_text(), "fragment differs"
     # direct assertions on the committed 11 records
-    ids = _by_id(json.loads(got_l))
-    for m in METHODS:
-        a = ids[f"REF-method-{m}"]
-        assert a["provenance"] == "T", m
-        assert a["provenance_kind"] == "theory-external", m
-        assert not [k for k in a if k.startswith(("predicted_", "measured_value"))
-                    or k in ("measured_error", "value", "error")], m  # fmt: skip
-        assert "measured_error_pct" not in a and "measured_error" not in a
-        want = "untested" if m in ("tpd", "teff", "lambda") else "coherent"
-        assert a["status"] == want, m
     import list_numeric_anchors as lna
 
-    n_new = len(lna.list_numeric_anchors(json.loads(got_l)))
-    n_master = len(lna.list_numeric_anchors(json.loads(m_led)))
-    assert n_new == n_master, f"numeric anchors {n_master} -> {n_new}"
+    for m in METHODS:
+        a = ga[f"REF-method-{m}"]
+        assert a["provenance"] == "T", m
+        assert a["provenance_kind"] == "theory-external", m
+        assert not lna.numeric_fields(a), m
+        assert not [k for k in a if k.startswith(("predicted_", "measured_value"))
+                    or k in ("measured_error", "value", "error")], m  # fmt: skip
+        want = "untested" if m in ("tpd", "teff", "lambda") else "coherent"
+        assert a["status"] == want, m
+    nums = {x["id"] for x in lna.list_numeric_anchors(got)}
+    assert not nums & set(enc.NEW_IDS)
 
 
 def test_committed_files_equal_encoder_output_on_master(tmp_path):
@@ -428,12 +455,19 @@ def _mutate(led, fn):
 @pytest.mark.parametrize(
     "mut",
     [
+        lambda a: a.__setitem__("description", a["description"] + " (edited)"),
         lambda a: a.__setitem__("provenance", "E"),
         lambda a: a.__setitem__("measured_value", 1.0),
         lambda a: a.__setitem__("status", "untested"),
         lambda a: a.__setitem__("provenance_kind", "theory"),
     ],
-    ids=["provenance-E", "measured-value-added", "status", "kind"],
+    ids=[
+        "wrong-value-description",
+        "provenance-E",
+        "measured-value-added",
+        "status",
+        "kind",
+    ],
 )
 def test_committed_state_mutants_are_killed(scratch_committed, tmp_path, mut):
     led, reg, frag = scratch_committed
