@@ -123,7 +123,9 @@ ENCODER = "scripts/encode_479_forced_selected.py"
 #   34018acedf7a55bfc5ffd8d2f815b9dd0feabfe32d3d1f89a35b0f0f23266696  v0.3.4, bumped deliberately for fix round 4 on PR #863 (Red Team r3
 #     check 6; rulings issuecomment-7388468463): `default` reason says only what the
 #     rule tests, R-THM on any verified theorem, three records SELECTED by R-OVR.
-PROPOSAL_SHA256 = "34018acedf7a55bfc5ffd8d2f815b9dd0feabfe32d3d1f89a35b0f0f23266696"
+#   0f9b3f65554337c4facdbc613cea028c7c0dcee83c88695274ba7917ffe2dba2  v0.3.5, bumped deliberately for fix round 4b on PR #863 (Gemini t3 LOW
+#     item 4): `default` reason "inspects no record text and no theorem metadata".
+PROPOSAL_SHA256 = "0f9b3f65554337c4facdbc613cea028c7c0dcee83c88695274ba7917ffe2dba2"
 APPENDIX_ROWS = 97
 
 AC3_NOTE = "G₂-trivial: zero independent evidential weight."
@@ -489,7 +491,7 @@ def main(argv=None) -> int:
         f"and PRED-btfr-mass-correction, still UNDECIDED), and OBS-desi-4thirds, "
         f"MEAS-mult-threshold and PRED-w-not-minus-1 are SELECTED by R-OVR quotes "
         f"of their own fields, ruled_by null; Appendix A pin "
-        f"{PROPOSAL_SHA256[:12]} (proposal v0.3.4). Held for ruling (changed since "
+        f"{PROPOSAL_SHA256[:12]} (proposal v0.3.5). Held for ruling (changed since "
         f"ledger 6.19.0): "
         f"{', '.join(sorted(HELD)) or 'none'}."
     )

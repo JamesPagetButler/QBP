@@ -697,6 +697,69 @@ def test_override_with_a_tuple_of_params_names_each_once():
     )
 
 
+def test_override_params_rejects_empty_or_blank_names_fix4b():
+    """Gemini t3 LOW (PR #863): a malformed OVERRIDES parameter raises, never
+    silently counts as zero parameters."""
+    for bad in ((), ("",), ("a", "  "), ("a", None), "", "   "):
+        try:
+            M.override_params(bad)  # type: ignore[arg-type]
+        except ValueError:
+            continue
+        raise AssertionError(f"override_params({bad!r}) did not raise")
+    _check(M.override_params(None) == [], "None is the FORCED no-parameter case")
+    _check(M.override_params((" a ",)) == [" a "], "a non-blank name passes as written")
+
+
+def test_effective_params_from_a_two_param_override_node_dedupe_fix4b():
+    """Gemini t3 LOW (PR #863): a downstream anchor whose chain reaches a
+    non-numeric 2-param R-OVR node and a free input sharing one of its parameter
+    strings gets both parameters once each (dof 2, not 3 and not a tuple). The
+    input is reached one step removed (via NODE-mid), so R-FREE (direct only)
+    does not fire and the own tag stays UNDECIDED."""
+    ovr = _anchor("NODE-two-param", description="QUOTE: set from data")
+    mid = _anchor("NODE-mid", prediction_chain=["P-shared"])
+    inp = {"id": "P-shared", "status": "measurable"}
+    down = _anchor(
+        "PRED-down",
+        predicted_value=1.0,
+        prediction_chain=["NODE-two-param", "NODE-mid"],
+    )
+    led = _ledger([ovr, mid, down], inputs=[inp])
+    saved = dict(M.OVERRIDES)
+    M.OVERRIDES["NODE-two-param"] = (
+        "SELECTED",
+        "description",
+        "QUOTE: set from data",
+        ("P-shared", "P-other"),
+        "calibrated-input",
+    )
+    try:
+        _check(M.numeric_fields(ovr) == {}, "the override node is non-numeric")
+        _check(
+            M.free_parameter_nodes(led)["NODE-two-param"] == ["P-shared", "P-other"],
+            "closure-side names of the 2-param node",
+        )
+        rows = {r["id"]: r for r in M.classify_all(led)}
+        r = rows["PRED-down"]
+        _check(r["tag"] == "UNDECIDED", f"own tag {r['tag']} (R-FREE is direct only)")
+        _check(r["tag_effective"] == "SELECTED", "effective SELECTED")
+        _check(
+            r["free_params"] == ["P-other", "P-shared"],
+            f"both params, shared once: {r['free_params']}",
+        )
+        _check(r["dof"] == 2, f"dof {r['dof']}")
+        s = M.summarize(list(rows.values()))
+        _check(
+            s["distinct_free_parameters"]
+            == {"P-other": ["PRED-down"], "P-shared": ["PRED-down"]},
+            f"free-choice params {s['distinct_free_parameters']}",
+        )
+        _check(s["free_choice_count"] == 1, "one effective-SELECTED row")
+    finally:
+        M.OVERRIDES.clear()
+        M.OVERRIDES.update(saved)
+
+
 def test_default_reason_says_only_what_the_rule_tests_fix4():
     """Fix round 4 (Red Team r3 check 6): the fall-through tests no text and no
     kernel theorem, so its reason asserts neither."""
@@ -709,7 +772,7 @@ def test_default_reason_says_only_what_the_rule_tests_fix4():
         _check(
             x["reason"].startswith(
                 "no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; "
-                "this rule reads no text and no kernel theorem"
+                "this rule inspects no record text and no theorem metadata"
             ),
             x["id"],
         )

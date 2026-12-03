@@ -38,8 +38,8 @@ and never another record — AC4 ruling Q4, PR #769: the stored `alignment.tag` 
                                                                 forced by the theorem; whether the
                                                                 physical identification was derived
                                                                 or chosen is not on record)
-  default no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; it reads no text and no
-          kernel theorem                                     -> UNDECIDED (ruling needed: a Lean
+  default no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; it inspects no record
+          text and no theorem metadata                       -> UNDECIDED (ruling needed: a Lean
                                                                 derivation of the number from the
                                                                 chain => FORCED; a named selection
                                                                 step => SELECTED)
@@ -333,10 +333,21 @@ def free_input_nodes(ledger: Dict[str, Any]) -> Dict[str, str]:
 
 
 def override_params(param: OverrideParam) -> List[str]:
-    """The free-parameter names an OVERRIDES entry carries: [] / [name] / the tuple's names."""
-    if not param:
+    """The free-parameter names an OVERRIDES entry carries: [] / [name] / the tuple's names.
+
+    None means "no parameter" (a FORCED entry). A name must be a non-blank string, and a
+    tuple must hold at least one; anything else is a malformed table entry and raises
+    ValueError rather than silently counting zero parameters (Gemini t3 LOW, PR #863).
+    """
+    if param is None:
         return []
-    return [param] if isinstance(param, str) else list(param)
+    names = [param] if isinstance(param, str) else list(param)
+    if not names:
+        raise ValueError("override parameter tuple is empty")
+    for p in names:
+        if not isinstance(p, str) or not p.strip():
+            raise ValueError(f"override parameter name is empty or blank: {p!r}")
+    return names
 
 
 def free_parameter_nodes(ledger: Dict[str, Any]) -> Dict[str, List[str]]:
@@ -538,11 +549,11 @@ def classify(
     else:
         tag, rule, basis = "UNDECIDED", "default", "unruled"
         # PR #863 issuecomment-7388468463: say only what the rule tests (the
-        # fall-through); it reads no text and no kernel theorem.
+        # fall-through); it inspects no record text and no theorem metadata.
         reason = (
             "no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule "
-            "reads no text and no kernel theorem — ruling: Lean derivation from the "
-            "chain ⇒ FORCED, a named selection step ⇒ SELECTED"
+            "inspects no record text and no theorem metadata — ruling: Lean derivation "
+            "from the chain ⇒ FORCED, a named selection step ⇒ SELECTED"
         )
 
     if tag == "FORCED":
@@ -590,7 +601,8 @@ def annotate_effective(
     """
     by_id = {a["id"]: a for a in ledger.get("anchors", [])}
     resolv = resolvable_ids(ledger)
-    free_nodes = free_parameter_nodes(ledger)
+    # Dict[str, List[str]] (closure side); not classify()'s Dict[str, str] free_nodes
+    free_param_nodes = free_parameter_nodes(ledger)
     own = {r["id"]: r for r in rows}
     out: List[Dict[str, Any]] = []
     for r in rows:
@@ -602,9 +614,9 @@ def annotate_effective(
             if c in own:
                 contrib.append((own[c]["tag"], c))
                 params |= set(own[c]["free_params_own"])
-            elif c in free_nodes:
+            elif c in free_param_nodes:
                 contrib.append(("SELECTED", c))
-                params.update(free_nodes[c])
+                params.update(free_param_nodes[c])
             elif c not in resolv:
                 contrib.append(("UNDECIDED", c))
                 dangling.append(c)

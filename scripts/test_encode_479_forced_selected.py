@@ -722,7 +722,7 @@ def test_committed_basis_never_claims_no_kernel_theorem_or_no_fit_fix4():
     for a in dflt:
         assert a["alignment"]["basis"].startswith(
             "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; "
-            "this rule reads no text and no kernel theorem"
+            "this rule inspects no record text and no theorem metadata"
         ), a["id"]
 
 

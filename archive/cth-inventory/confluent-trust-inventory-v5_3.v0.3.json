@@ -833,7 +833,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -873,7 +873,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -916,7 +916,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -956,7 +956,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -996,7 +996,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -1074,7 +1074,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -1111,7 +1111,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -1149,7 +1149,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -1316,7 +1316,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -1682,7 +1682,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -1723,7 +1723,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -1809,7 +1809,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -1888,7 +1888,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2006,7 +2006,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2047,7 +2047,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2087,7 +2087,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2125,7 +2125,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2163,7 +2163,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2310,7 +2310,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2348,7 +2348,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2419,7 +2419,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2457,7 +2457,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2495,7 +2495,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2559,7 +2559,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2903,7 +2903,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -2942,7 +2942,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3013,7 +3013,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3094,7 +3094,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3131,7 +3131,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3365,7 +3365,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3430,7 +3430,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3455,7 +3455,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3491,7 +3491,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3516,7 +3516,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3556,7 +3556,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3579,7 +3579,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3615,7 +3615,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3641,7 +3641,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3832,7 +3832,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3888,7 +3888,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -3974,7 +3974,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4011,7 +4011,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4048,7 +4048,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4089,7 +4089,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4114,7 +4114,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4233,7 +4233,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4391,7 +4391,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4437,7 +4437,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4462,7 +4462,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4517,7 +4517,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4665,7 +4665,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4933,7 +4933,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -4979,7 +4979,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -6122,7 +6122,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
@@ -6149,7 +6149,7 @@
         "basis_kind": "unruled",
         "free_parameters": [],
         "convention": null,
-        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule reads no text and no kernel theorem — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
       }
     },
