@@ -495,6 +495,89 @@ def test_rule_meas_needs_measured_and_no_predicted_side():
     _check(r["Q-o"]["rule"] == "default", "no measured_value => not R-MEAS")
 
 
+def test_rule_meas_reason_says_what_it_tests_qbp872_item1():
+    """QBP#872 item 1: R-MEAS tests for no predicted NUMBER. A record with a
+    `predicted_unit` (a string) and a non-empty `prediction_chain` still fires it,
+    so the reason must not claim 'no predicted-side field' (the old wording)."""
+    led = _ledger(
+        [
+            _anchor(
+                "Q-u",
+                measured_value=0.1,
+                measured_error=0.03,
+                predicted_unit="qualitative: a QBP expectation",
+                prediction_chain=["X"],
+            )
+        ]
+    )
+    r = _rows(led)["Q-u"]
+    _check(r["rule"] == "R-MEAS" and r["tag"] == "FORCED", "predicted_unit + chain")
+    _check("no predicted-side field" not in r["reason"], "old overclaiming wording")
+    _check("no predicted number" in r["reason"], "says what the rule tests")
+    _check("`predicted_value`" in r["reason"], "names predicted_value")
+    _check(
+        "`predicted_unit`" in r["reason"] and "`prediction_chain`" in r["reason"],
+        "says a predicted_unit / prediction_chain may be present",
+    )
+    # the docstring rule text agrees
+    _check("NO predicted-side field" not in (M.__doc__ or ""), "docstring wording")
+    # every real R-MEAS row carries a predicted_unit and a chain (why the old text
+    # overclaimed), and reads the new reason
+    real = M.load_ledger(M.DEFAULT_LEDGER)
+    by_id = {a["id"]: a for a in real["anchors"]}
+    meas = [x for x in M.classify_all(real) if x["rule"] == "R-MEAS"]
+    _check(len(meas) == 5, f"5 R-MEAS rows, got {len(meas)}")
+    for x in meas:
+        a = by_id[x["id"]]
+        _check("predicted_unit" in a and bool(a.get("prediction_chain")), x["id"])
+        _check(x["reason"] == r["reason"], f"{x['id']}: same R-MEAS reason")
+
+
+def test_free_parameter_strings_are_normalised_qbp872_item2():
+    """QBP#872 item 2: no near-duplicate free-parameter strings in OVERRIDES."""
+    params = {p for (_t, _f, _q, p, _b) in M.OVERRIDES.values() if p}
+    _check(
+        params
+        == {
+            "quark-triplet choice (scan of 20)",
+            "algebraic-ratio choice (closest of candidates)",
+            "algebraic-expression choice (closest of candidates)",
+            "first of two reported ratios (22.5 vs 21.1)",
+            "z_t = 0.7 (calibrated input)",
+            "F_max (BTFR best-fit)",
+        },
+        f"distinct override free-parameter strings: {sorted(params)}",
+    )
+    _check(
+        not any("closest of scanned" in p for p in params), "old near-duplicate gone"
+    )
+    _check(
+        M.OVERRIDES["OBS-alpha-invsqrt3"][3] == M.OVERRIDES["OBS-cmb-314"][3],
+        "the two closest-algebraic-ratio rows share one string",
+    )
+
+
+def test_pollack_reads_selected_candidate_scan_qbp872_item3():
+    """QBP#872 item 3: the lister itself reads the PR #863 ruling
+    (issuecomment-7356630321) on REF-efimov-pollack-2009."""
+    real = M.load_ledger(M.DEFAULT_LEDGER)
+    rows = M.classify_all(real)
+    r = {x["id"]: x for x in rows}["REF-efimov-pollack-2009"]
+    _check(
+        (r["tag"], r["basis"], r["rule"]) == ("SELECTED", "candidate-scan", "R-OVR"),
+        f"Pollack reads {(r['tag'], r['basis'], r['rule'])}",
+    )
+    _check(
+        r["free_params_own"] == ["first of two reported ratios (22.5 vs 21.1)"],
+        "Pollack's own free parameter",
+    )
+    s = M.summarize(rows)
+    _check(
+        s["tags"] == {"FORCED": 21, "SELECTED": 16, "UNDECIDED": 61},
+        f"own totals {s['tags']}",
+    )
+
+
 def test_rule_thm_needs_proof_kind_lean_zero_sorry_verified():
     good = _anchor(
         "PRED-t",

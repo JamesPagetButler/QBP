@@ -96,7 +96,6 @@ def test_written_objects_are_exactly_the_section_6_shape(env):
     app = m.parse_appendix_a(m.PROPOSAL.read_text(encoding="utf-8"))
     want = {i: (r["own"], r["rule"]) for i, r in app.items()}
     want.update({i: (t, rule) for i, (t, _b, rule) in m.ADDITIONS.items()})
-    want.update({i: (r["tag"], "RULED") for i, r in m.RULED_RETAGS.items()})
     keys = ["tag", "basis_kind", "free_parameters", "convention", "basis", "ruled_by"]
     tagged = [a for a in after["anchors"] if "alignment" in a]
     for a in tagged:
@@ -104,9 +103,7 @@ def test_written_objects_are_exactly_the_section_6_shape(env):
         assert list(al) == keys
         assert al["tag"] == want[a["id"]][0]
         assert al["basis_kind"] in m.BASIS_KINDS
-        assert al["ruled_by"] == (
-            m.RULED_RETAGS[a["id"]]["ruled_by"] if a["id"] in m.RULED_RETAGS else None
-        )
+        assert al["ruled_by"] == m.RULED_BY.get(a["id"])
         cav = m.CONVENTION_CAVEATS.get(a["id"])
         assert al["convention"] == (m.convention_of(a["id"]) if cav else None)
         if al["tag"] == "SELECTED":
@@ -404,7 +401,10 @@ def test_ruled_retag_pollack_is_selected_candidate_scan(env):
     assert (al["tag"], al["basis_kind"]) == ("SELECTED", "candidate-scan")
     assert al["free_parameters"] == ["first of two reported ratios (22.5 vs 21.1)"]
     assert al["ruled_by"] == m.RULING_7356630321
-    assert "measured_error is the statistical error of the first" in al["basis"]
+    # QBP#872 item 3: the lister's own R-OVR reading, not an encoder exception
+    assert al["basis"] == (
+        "R-OVR: record `notes`: “measured_error is the statistical error of the first”"
+    )
     assert al["convention"] == m.convention_of("REF-efimov-pollack-2009")
     assert sum(1 for x in doc["anchors"] if x.get("alignment", {}).get("ruled_by")) == 1
 
@@ -418,25 +418,170 @@ def test_ruled_caveats_q27_and_hubble_stay_forced(env):
         assert by[aid]["convention"] == m.convention_of(aid)
 
 
-def test_ruled_retag_refuses_when_its_quote_is_gone(env):
-    r = m.RULED_RETAGS["REF-efimov-pollack-2009"]
+def test_pollack_quote_drift_refuses_via_the_lister(env):
+    """QBP#872 item 3: the Pollack quote is checked by the lister's OVERRIDES now."""
+    quote = m.lna.OVERRIDES["REF-efimov-pollack-2009"][2]
     _edit_ledger(
-        env,
-        "REF-efimov-pollack-2009",
-        r["field"],
-        lambda s: s.replace(r["quote"], "rewritten"),
+        env, "REF-efimov-pollack-2009", "notes", lambda s: s.replace(quote, "rewritten")
     )
     before = env["ledger"].read_bytes()
-    with pytest.raises(SystemExit, match="ruled-retag quote"):
+    with pytest.raises(ValueError, match="OVERRIDES drifted"):
         m.main(_argv(env, "--pr", "900"))
     assert env["ledger"].read_bytes() == before
 
 
-def test_ruled_retag_refuses_when_the_reading_moved(env, monkeypatch):
-    moved = dict(m.RULED_RETAGS["REF-efimov-pollack-2009"])
-    moved["was"] = ("FORCED", "external-datum", "R-EXT")
-    monkeypatch.setitem(m.RULED_RETAGS, "REF-efimov-pollack-2009", moved)
+def test_no_appendix_a_exception_is_left_qbp872_item3(env, monkeypatch):
+    """The encoder no longer excuses any Appendix A disagreement: a lister that
+    read Pollack as FORCED again (the pre-#872 OVERRIDES row) refuses."""
+    assert not hasattr(m, "RULED_RETAGS")
+    monkeypatch.setitem(
+        m.lna.OVERRIDES,
+        "REF-efimov-pollack-2009",
+        (
+            "FORCED",
+            "notes",
+            "Universal prediction from zero-range three-body theory",
+            None,
+            "external-theorem",
+        ),
+    )
     before = env["ledger"].read_bytes()
-    with pytest.raises(SystemExit, match="not what the ruling read"):
+    with pytest.raises(SystemExit, match="Appendix A says"):
         m.main(_argv(env, "--pr", "900"))
+    assert env["ledger"].read_bytes() == before
+
+
+def test_appendix_a_pin_is_the_v031_text_qbp872():
+    import hashlib
+
+    text = m.PROPOSAL.read_text(encoding="utf-8")
+    assert hashlib.sha256(text.encode("utf-8")).hexdigest() == m.PROPOSAL_SHA256
+    src = (m.ROOT / m.ENCODER).read_text(encoding="utf-8")
+    pin_block = src[: src.index("PROPOSAL_SHA256 =")]
+    # the old pin and the bump's reason stay recorded next to the pin
+    assert (
+        "84ffc41ad89d95e25532b88e14ff3c94085076b881005b426a0c463f7f6c56a1" in pin_block
+    )
+    assert "QBP#872" in pin_block
+    app = m.parse_appendix_a(text)
+    assert (
+        app["REF-efimov-pollack-2009"]["own"],
+        app["REF-efimov-pollack-2009"]["basis"],
+    ) == (
+        "SELECTED",
+        "candidate-scan",
+    )
+
+
+def test_committed_free_parameter_strings_are_one_set_qbp872_item2():
+    doc = json.loads(m.LEDGER.read_text(encoding="utf-8"))
+    got = {
+        p
+        for a in doc["anchors"]
+        if "alignment" in a
+        for p in a["alignment"]["free_parameters"]
+    }
+    assert got == {
+        "F_max (BTFR best-fit)",
+        "INST-TcJ-ratio",
+        "INST-f0",
+        "INST-theta",
+        "algebraic-expression choice (closest of candidates)",
+        "algebraic-ratio choice (closest of candidates)",
+        "first of two reported ratios (22.5 vs 21.1)",
+        "imposed target f2/f0=3",
+        "imposed target f4=0",
+        "quark-triplet choice (scan of 20)",
+        "z_t = 0.7 (calibrated input)",
+    }
+
+
+def test_committed_r_meas_basis_says_no_predicted_number_qbp872_item1():
+    doc = json.loads(m.LEDGER.read_text(encoding="utf-8"))
+    meas = [
+        a
+        for a in doc["anchors"]
+        if a.get("alignment", {}).get("basis", "").startswith("R-MEAS")
+    ]
+    assert len(meas) == 5
+    for a in meas:
+        assert "no predicted-side field" not in a["alignment"]["basis"]
+        assert "no predicted number" in a["alignment"]["basis"]
+
+
+# --- --reencode (QBP#872): text only, never a tag ------------------------------
+
+
+def _old_text(doc):
+    """The pre-#872 stored text on an encoded ledger."""
+    for a in doc["anchors"]:
+        al = a.get("alignment")
+        if not al:
+            continue
+        if al["basis"].startswith("R-MEAS: "):
+            al["basis"] = (
+                "R-MEAS: record carries `measured_value` and no predicted-side field — "
+                "external measurement only; nothing QBP-side to be forced or selected"
+            )
+        if a["id"] == "OBS-alpha-invsqrt3":
+            al["free_parameters"] = ["algebraic-ratio choice (closest of scanned)"]
+        if a["id"] == "REF-efimov-pollack-2009":
+            al["basis"] = (
+                "RULED: record `notes`: “measured_error is the statistical error of the first”"
+            )
+
+
+def _write(env, doc):
+    env["ledger"].write_text(canonical_dump(doc), encoding="utf-8")
+
+
+def test_reencode_rewrites_only_text_and_reproduces_the_encoding(env):
+    doc = _encoded(env)
+    want = env["ledger"].read_text(encoding="utf-8")
+    _old_text(doc)
+    _write(env, doc)
+    before = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    frags = sorted(env["changes"].glob("*.json"))
+    m.main(_argv(env, "--pr", "900", "--reencode"))
+    after = json.loads(env["ledger"].read_text(encoding="utf-8"))
+    assert env["ledger"].read_text(encoding="utf-8") == want
+    b = {a["id"]: a.get("alignment") for a in before["anchors"]}
+    a_ = {a["id"]: a.get("alignment") for a in after["anchors"]}
+    changed = sorted(i for i in a_ if a_[i] != b[i])
+    assert changed == [
+        "MEAS-hubble-tension",
+        "OBS-alpha-dipole",
+        "OBS-alpha-invsqrt3",
+        "OBS-jet-efficiency-10pct",
+        "PARTIAL-qgp",
+        "Q27-TOV-limit-from-Fano",
+        "REF-efimov-pollack-2009",
+    ]
+    for i in a_:
+        if a_[i] is not None:
+            for k in ("tag", "basis_kind", "convention", "ruled_by"):
+                assert a_[i][k] == b[i][k], (i, k)
+    # one PR, one fragment (QBP#817): --reencode adds none
+    assert sorted(env["changes"].glob("*.json")) == frags
+    with pytest.raises(SystemExit, match="already applied"):
+        m.main(_argv(env, "--pr", "900", "--reencode"))
+
+
+def test_reencode_refuses_to_change_a_stored_tag(env):
+    doc = _encoded(env)
+    _old_text(doc)
+    for a in doc["anchors"]:
+        if a["id"] == "OBS-cbt-koide":
+            a["alignment"]["tag"] = "UNDECIDED"
+    _write(env, doc)
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match=r"would change \['tag'\]"):
+        m.main(_argv(env, "--pr", "900", "--reencode"))
+    assert env["ledger"].read_bytes() == before
+
+
+def test_reencode_refuses_without_a_stored_alignment(env):
+    before = env["ledger"].read_bytes()
+    with pytest.raises(SystemExit, match="needs a stored alignment"):
+        m.main(_argv(env, "--pr", "900", "--reencode"))
     assert env["ledger"].read_bytes() == before

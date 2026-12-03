@@ -25,8 +25,10 @@ and never another record — AC4 ruling Q4, PR #769: the stored `alignment.tag` 
           A record with a predicted-side number and an empty chain falls through: an empty
           chain is absence of a RECORDED dof, not evidence of none (Red Team S1). Where the
           predicted number is the external theory's own, the record says so and R-OVR cites it.
-  R-MEAS  has measured_value and NO predicted-side field     -> FORCED (external measurement only;
-                                                                nothing QBP-side to be forced/selected)
+  R-MEAS  has measured_value and NO predicted number (no numeric `predicted_value` or other
+          PREDICTED_SIDE_FIELDS entry; a `predicted_unit` or `prediction_chain` is NOT tested
+          and may be present — QBP#872 item 1)               -> FORCED (external measurement only;
+                                                                no QBP-side number to be forced/selected)
   R-THM   provenance_kind == proof, lean_theorem, sorry_count 0, verification.result verified
                                                              -> UNDECIDED (the algebraic identity is
                                                                 forced by the theorem; whether the
@@ -143,7 +145,8 @@ OVERRIDES: Dict[str, Tuple[str, str, str, Optional[str], str]] = {
         "SELECTED",
         "notes",
         "Scanned multiple algebraic ratios; 1/√3 was closest",
-        "algebraic-ratio choice (closest of scanned)",
+        # QBP#872 item 2: one string with OBS-cmb-314's (was "closest of scanned")
+        "algebraic-ratio choice (closest of candidates)",
         "candidate-scan",
     ),
     "OBS-cmb-314": (
@@ -182,6 +185,17 @@ OVERRIDES: Dict[str, Tuple[str, str, str, Optional[str], str]] = {
         "algebraic-expression choice (closest of candidates)",
         "candidate-scan",
     ),
+    # qbp-oppenheimer per-record ruling, PR #863 issuecomment-7356630321 (QBP#872 item 3):
+    # the record stores ONE of two independent measured ratios, and that choice was the
+    # encoder's; it moves fit_sigma (22.5 -> 0.09σ, 21.1 -> 1.4σ from 22.694). Was FORCED /
+    # external-theorem on its "Universal prediction from zero-range three-body theory" note.
+    "REF-efimov-pollack-2009": (
+        "SELECTED",
+        "notes",
+        "measured_error is the statistical error of the first",
+        "first of two reported ratios (22.5 vs 21.1)",
+        "candidate-scan",
+    ),
     "PROOF-stelle-no-linear": (
         "FORCED",
         "measured_source",
@@ -202,14 +216,6 @@ OVERRIDES: Dict[str, Tuple[str, str, str, Optional[str], str]] = {
         "FORCED",
         "description",
         "consistent with the zero-range prediction 0.96(3)",
-        None,
-        "external-theorem",
-    ),
-    "REF-efimov-pollack-2009": (
-        "FORCED",
-        "notes",
-        "Universal prediction from zero-range three-body theory (Efimov 1970; Braaten & Hammer, "
-        "Phys. Rep. 428, 259 (2006))",
         None,
         "external-theorem",
     ),
@@ -471,8 +477,9 @@ def classify(
     elif "measured_value" in nf and not has_pred:
         tag, rule, basis = "FORCED", "R-MEAS", "measurement-only"
         reason = (
-            "record carries `measured_value` and no predicted-side field — external "
-            "measurement only; nothing QBP-side to be forced or selected"
+            "record carries `measured_value` and no predicted number (no `predicted_value` "
+            "or other predicted-side number; a `predicted_unit` or `prediction_chain` may be "
+            "present) — external measurement only; no QBP-side number to be forced or selected"
         )
     elif (
         pk == "proof"

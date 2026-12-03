@@ -1844,7 +1844,7 @@
         "tag": "SELECTED",
         "basis_kind": "candidate-scan",
         "free_parameters": [
-          "algebraic-ratio choice (closest of scanned)"
+          "algebraic-ratio choice (closest of candidates)"
         ],
         "convention": "Bistritzer-MacDonald continuum model",
         "basis": "R-OVR: record `notes`: “Scanned multiple algebraic ratios; 1/√3 was closest”",
@@ -2226,7 +2226,7 @@
         "basis_kind": "measurement-only",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — external measurement only; no QBP-side number to be forced or selected",
         "ruled_by": null
       }
     },
@@ -2268,7 +2268,7 @@
         "basis_kind": "measurement-only",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — external measurement only; no QBP-side number to be forced or selected",
         "ruled_by": null
       }
     },
@@ -2517,7 +2517,7 @@
         "basis_kind": "measurement-only",
         "free_parameters": [],
         "convention": "The tension is 4-6σ depending on methodology",
-        "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — external measurement only; no QBP-side number to be forced or selected",
         "ruled_by": null
       }
     },
@@ -3237,7 +3237,7 @@
         "basis_kind": "measurement-only",
         "free_parameters": [],
         "convention": null,
-        "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — external measurement only; no QBP-side number to be forced or selected",
         "ruled_by": null
       }
     },
@@ -3387,7 +3387,7 @@
         "basis_kind": "measurement-only",
         "free_parameters": [],
         "convention": "Range: 2.0-2.4 M☉ depending on EOS.",
-        "basis": "R-MEAS: record carries `measured_value` and no predicted-side field — external measurement only; nothing QBP-side to be forced or selected",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — external measurement only; no QBP-side number to be forced or selected",
         "ruled_by": null
       }
     },
@@ -12653,7 +12653,7 @@
           "first of two reported ratios (22.5 vs 21.1)"
         ],
         "convention": "the same group reanalysed exactly these positions with finite-range corrections",
-        "basis": "RULED: record `notes`: “measured_error is the statistical error of the first”",
+        "basis": "R-OVR: record `notes`: “measured_error is the statistical error of the first”",
         "ruled_by": "https://github.com/JamesPagetButler/QBP/pull/863#issuecomment-7356630321"
       }
     },
