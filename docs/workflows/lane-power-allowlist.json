@@ -1,12 +1,12 @@
 {
-  "description": "Reviewed lane-power allowlist (#835, PR #838 r10). A job-level write grant in an entry's (workflow, job) is NOT merge-lane power when the job's write scopes are within `scopes` and `pin` equals scripts/merge_blocking_check.py job_pin() of that job (whole job mapping + workflow-level env/defaults). Read from the judging BASE copy only. Any bad entry voids the whole file (fail closed). Editing this file is itself a merge-lane change (beekeeper HVR). Workflow-level grants are never allowlistable.",
+  "description": "Reviewed lane-power allowlist (#835, PR #838 r10). A job-level write grant in an entry's (workflow, job) is NOT merge-lane power when the job's write scopes are within `scopes` and `pin` equals scripts/merge_blocking_check.py job_pin() of that job (whole job mapping + workflow-level on/permissions/concurrency/env/defaults). Read from the judging BASE copy only. Any bad entry voids the whole file (fail closed). Editing this file is itself a merge-lane change (beekeeper HVR). Workflow-level grants are never allowlistable.",
   "entries": [
     {
       "workflow": ".github/workflows/lean-foundations.yml",
       "job": "report-master-red",
       "scopes": ["issues"],
       "reason": "opens or comments on the red-master tracking issue only (PR #864 review)",
-      "pin": "sha256:6f4ce720962c5b0c07917d056e8ac0db03ec8be9bc12b0a48913f51e3e93c70a"
+      "pin": "sha256:efb0da1cd154864d850c1d4851f76d5be2abfcd255de8f24d9f788287a4f2814"
     }
   ]
 }

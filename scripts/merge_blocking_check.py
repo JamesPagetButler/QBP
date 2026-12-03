@@ -254,8 +254,9 @@ def _permissions_power(text: str, exempt_jobs=frozenset()) -> bool:
 #    on those), a single mapping document;
 #  - a job that calls a reusable workflow (`uses:`) is never exempt;
 #  - the pin covers the WHOLE job mapping (steps, permissions, env, if, needs,
-#    runs-on, container, defaults …) plus the workflow-level `env` and
-#    `defaults`, which also shape what the job runs (e.g. BASH_ENV).
+#    runs-on, container, defaults …) plus the workflow-level `on` (triggers),
+#    `permissions`, `concurrency`, `env` and `defaults`, which also shape when
+#    and how the job runs (e.g. pull_request_target, BASH_ENV) — r11.
 _PIN_RE = re.compile(r"sha256:[0-9a-f]{64}\Z")
 _SCOPE_NAME_RE = re.compile(r"[a-z][a-z-]*\Z")
 _ALLOW_ENTRY_KEYS = frozenset({"workflow", "job", "scopes", "reason", "pin"})
@@ -358,17 +359,29 @@ def _canon(node):
 
 
 def job_pin(text: str, job_id: str):
-    """`sha256:<hex>` over the canonical JSON of {job, workflow env, workflow
-    defaults}, or None when the job cannot be pinned (strict load fails, no
-    such job, job not a mapping).  The helper the allowlist's `pin` comes from."""
+    """`sha256:<hex>` over the canonical JSON of {job, and the workflow-level
+    on (triggers), permissions, concurrency, env and defaults}, or None when the
+    job cannot be pinned (strict load fails, no such job, job not a mapping, or
+    the triggers are spelled both `on` and as YAML 1.1's `True`).  The helper
+    the allowlist's `pin` comes from.
+
+    r11 (Gemini t2 r1 on PR #838): the triggers are pinned — a new
+    `pull_request_target` / `workflow_run` trigger would run the same steps,
+    with the same grant, in a new context."""
     doc = _strict_doc(text)
     if doc is None:
         return None
     jobs = doc.get("jobs")
     if not isinstance(jobs, dict) or not isinstance(jobs.get(job_id), dict):
         return None
+    # PyYAML (YAML 1.1) reads an unquoted `on` key as True
+    if "on" in doc and True in doc:
+        return None
     payload = {
         "job": jobs[job_id],
+        "workflow-on": doc["on"] if "on" in doc else doc.get(True),
+        "workflow-permissions": doc.get("permissions"),
+        "workflow-concurrency": doc.get("concurrency"),
         "workflow-env": doc.get("env"),
         "workflow-defaults": doc.get("defaults"),
     }
@@ -415,7 +428,9 @@ def _allowlisted_jobs(path: str, text: str) -> dict:
 
 def _drop_comment_lines(text: str) -> str:
     """Full-line `#` comments removed (only used once a job is allowlisted: a
-    comment naming the scope must not out-count the one exempt grant)."""
+    comment naming the scope must not out-count the one exempt grant).
+    Inline trailing comments are NOT stripped: a scope named there still counts,
+    which can only add power (fails closed)."""
     return "\n".join(ln for ln in text.split("\n") if not ln.lstrip().startswith("#"))
 
 
@@ -516,15 +531,22 @@ def _workflow_has_power(path: str) -> bool:
         return True
     # text second line: every `<scope>: write` beyond the allowlisted grants
     # (one per cleared scope) is power — a duplicate key or a second grant the
-    # parser dropped still out-counts the exemption.
+    # parser dropped still out-counts the exemption.  r11: an exempt grant the
+    # text line does NOT see (e.g. a YAML-escaped key) means parser and text
+    # disagree → the whole workflow is power; an exemption never becomes credit.
     left = {}
     scan = _drop_comment_lines(text) if exempt else text
     for m in _WF_WRITE_SCOPE_RE.finditer(scan):
         if m.group(1) not in NON_MERGE_WRITE_SCOPES:
             left[m.group(1)] = left.get(m.group(1), 0) + 1
+    need = {}
     for scopes in exempt.values():
         for s in scopes:
-            left[s] = left.get(s, 0) - 1
+            need[s] = need.get(s, 0) + 1
+    for s, n in need.items():
+        if left.get(s, 0) < n:
+            return True
+        left[s] -= n
     return any(n > 0 for n in left.values())
 
 

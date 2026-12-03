@@ -1570,6 +1570,71 @@ def test_r10_editing_the_allowlist_touches_the_lane():
     assert r.returncode == 1 and "merge-lane" in r.stdout, r.stdout
 
 
+def test_r11_new_trigger_breaks_the_pin():
+    t = _r10_wf()
+    entry = _r10_entry(t)
+    for trig in (
+        "on: [push, pull_request_target]\n",
+        "on: [push, workflow_run]\n",
+        "on:\n  push:\n  workflow_run:\n    workflows: [X]\n",
+    ):
+        t2 = t.replace("on: push\n", trig)
+        assert c.job_pin(t2, "a") != entry["pin"], trig
+        assert _r10_lane(t2, [entry]), trig
+    # workflow-level permissions and concurrency are pinned too
+    for t2 in (
+        t.replace("  contents: read\n", "  contents: read\n  actions: read\n"),
+        t.replace("jobs:\n", "concurrency: x\njobs:\n"),
+    ):
+        assert c.job_pin(t2, "a") != entry["pin"], t2
+        assert _r10_lane(t2, [entry]), t2
+    # `on` spelled both ways (quoted "on" + YAML 1.1 True) → unpinnable, lane
+    t2 = t.replace("on: push\n", 'on: push\n"on": push\n')
+    assert c.job_pin(t2, "a") is None
+    assert _r10_lane(t2, [entry])
+    # a quoted "on" pins the same triggers as the bare one
+    assert c.job_pin(t.replace("on: push\n", '"on": push\n'), "a") == entry["pin"]
+
+
+def test_r11_missing_or_odd_jobs_never_crash_or_exempt():
+    import json
+    import shutil
+    import tempfile
+
+    judge = tempfile.mkdtemp()
+    try:
+        os.makedirs(os.path.join(judge, "docs", "workflows"))
+        with open(os.path.join(judge, c.LANE_ALLOWLIST), "w") as fh:
+            fh.write(json.dumps({"entries": [_r10_entry(_r10_wf())]}))
+        old, c.REPO_ROOT = c.REPO_ROOT, judge
+        try:
+            for tail in ("", "jobs:\n", "jobs: null\n", "jobs: []\n", "jobs: 3\n"):
+                t = "name: N\non: push\npermissions:\n  contents: read\n" + tail
+                assert c.job_pin(t, "a") is None, tail
+                assert c._allowlisted_jobs(R10_REL, t) == {}, tail
+        finally:
+            c.REPO_ROOT = old
+    finally:
+        shutil.rmtree(judge)
+    for tail in ("", "jobs: null\n", "jobs: []\n"):
+        t = "name: N\non: push\npermissions:\n  contents: read\n" + tail
+        assert not _r10_lane(t, [_r10_entry(_r10_wf())]), tail
+        t = "name: N\non: push\npermissions:\n  issues: write\n" + tail
+        assert _r10_lane(t, [_r10_entry(_r10_wf())]), tail
+
+
+def test_r11_exempt_grant_unseen_by_the_text_line_is_power():
+    # the job's grant key is YAML-escaped: the parser sees `issues: write`, the
+    # text regex does not → disagreement → lane (never a credit)
+    t = _r10_wf(
+        jobs=R10_JOB.replace("      issues: write\n", '      "\\x69ssues": write\n')
+    )
+    entry = _r10_entry(t)
+    assert c.job_pin(t, "a") == entry["pin"]
+    assert _r10_lane(t, [entry])
+    assert not _r10_lane(_r10_wf(), [_r10_entry(_r10_wf())])
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0
