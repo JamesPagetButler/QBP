@@ -134,6 +134,7 @@ jobs:
           python3 scripts/test_pr_box_evidence.py
           python3 scripts/test_notifier_review_gates.py
           python3 scripts/test_check_pr_prose_claims.py
+          python3 scripts/test_pr_tier_label.py
       - name: Collect PR title, body, labels, changed paths
         env:
           GH_TOKEN: ${{ github.token }}

@@ -129,32 +129,28 @@ jobs:
       group: pr-tier-label-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
+    # Workflow-level permissions cover this job: pull-requests: write (label edit),
+    # issues: write ⊇ read (timeline), contents: read (checkout).
     steps:
-      - name: Classify tier from changed paths and apply label if absent
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts
+      - name: Classify tier from changed paths; apply if absent, re-classify upward on synchronize
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          EVENT: ${{ github.event.action }}
+        # Logic + unit tests: scripts/pr_tier_label.py / scripts/test_pr_tier_label.py
+        # (issue #822). No tier label -> apply the computed one (any event). On
+        # synchronize, a label the workflow itself applied (most recent `labeled`
+        # event actor == github-actions[bot]) is raised to a HIGHER computed tier;
+        # it is never lowered, a human/orchestrator label is never touched, and a
+        # failed timeline read changes nothing. Theory globs are imported from
+        # scripts/check_tier3_label.py THEORY_GLOBS (single source).
         run: |
           set -euo pipefail
-          LABELS=$(gh pr view "$PR" --repo "$REPO" --json labels --jq '[.labels[].name]')
-          # never override a human/orchestrator tier choice
-          if echo "$LABELS" | jq -e 'map(select(test("^tier-[123]-review$"))) | length > 0' > /dev/null; then
-            echo "tier label already present — leaving as-is"; exit 0
-          fi
-          FILES=$(gh pr view "$PR" --repo "$REPO" --json files --jq '.files[].path')
-          # theory-bearing globs mirror scripts/check_tier3_label.py THEORY_GLOBS
-          TIER="tier-1-review"
-          while IFS= read -r f; do
-            case "$f" in
-              proofs/*.lean|archive/cth-inventory/*.json|paper/*|docs/foundations/*)
-                TIER="tier-3-review"; break ;;
-              *.py|*.lean|*.yml|*.yaml|*.json|*.sh|*.toml|tests/*|scripts/*|proofs/*|src/*)
-                TIER="tier-2-review" ;;
-            esac
-          done <<< "$FILES"
-          gh pr edit "$PR" --repo "$REPO" --add-label "$TIER"
-          echo "applied $TIER"
+          /usr/bin/python3 -I scripts/pr_tier_label.py --repo "$REPO" --pr "$PR" --event "$EVENT"
 
   # ── Phases 1–3: verdict + review-ready + merge-ready ────────────────────────
   notify:

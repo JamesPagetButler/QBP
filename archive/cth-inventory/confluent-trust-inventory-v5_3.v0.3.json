@@ -5438,7 +5438,7 @@
     },
     {
       "id": "INSIGHT-octonion-quaternion-branching",
-      "name": "γ(a,b) ∈ Aut(𝕆) for pairs fixing the hosted ℍ — kernel-proven (OctonionAutBranching: gamma_mul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective, gammaAut). The 7 = (3,1)⊕(2,2) branching under that action is computationally verified only (#559) and is NOT claimed by this anchor.",
+      "name": "γ(a,b) ∈ Aut(𝕆) for pairs fixing the hosted ℍ — kernel-proven (OctonionAutBranching: gamma_mul, gamma_add, gamma_smul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective; packaged as the def `gammaAut : CDAut 3`). The 7 = (3,1)⊕(2,2) branching under that action is computationally verified only (#559) and is NOT claimed by this anchor.",
       "description": "γ(a,b) ∈ Aut(𝕆) — the SO(4) ⊂ G₂ octonion-automorphism family, CORE kernel-PROVED (QBP#755, proofs/QBP/Foundations/OctonionAutBranching.lean, namespace QBP.Foundations.OctonionAutBranching). For unit quaternions a,b : CDAlg ℝ 2 (N a = N b = 1) the coordinate-packaged map γ(a,b)(x₁,x₂) = (a·x₁·ā, b·x₂·ā) on 𝕆 = CDAlg ℝ 3 is: multiplicative on ALL of 𝕆 (`gamma_mul`) — the hard, non-vacuous fact, proved through the four-term Cayley–Dickson expansion using associativity of ℍ = CDAlg ℝ 2 ONLY, never associativity of 𝕆 (which fails, cf. Artin.lean); fixes the hosted quaternion subalgebra {x | oHi x = 0} setwise (`gamma_fixes_hosted`); equals the identity iff trivial (`gamma_id_iff`); is bijective (`gamma_bijective`); packaged as `gammaAut : CDAut 3` (def). Each kernel-checked, 0 sorry, 0 native_decide, #print axioms ⊆ {propext, Classical.choice, Quot.sound}. HONEST FRAMING (#755): the mathematics is CLASSICAL — the standard Spin(4) → SO(4) ⊂ G₂ = Aut(𝕆) construction (Conway–Smith / Baez). What is new is ONLY the kernel-checked formalization in QBP's CDAlg framework proving multiplicativity via ℍ-associativity alone; NOT a novel mathematical result. NOT CLAIMED (AC4 exclusions — these remain theory/computational, NOT upgraded by this proof): (1) the 7 = (3,1) ⊕ (2,2) imaginary-octonion irrep branching (retained Im(ℍ) = (3,1), lost (2,2) bi-doublet) — VERIFIED only computationally (#559 analysis/559-generator-dof-map/verify_g2_so4_branching.py, 2000-trial), NOT kernel-proven; (2) 'SO(4) is the FULL stabiliser of ℍ in G₂' — needs Aut(𝕆) ≅ G₂ (#622), unproven here (γ gives the ⊆ direction: an SO(4) worth of automorphisms fixing ℍ, not maximality). ATTRIBUTION (AC5): the Lean proof was authored by claude-sonnet-5 as the Sonnet arm of deming's 2026-09-30 cost-calibration harness (~10 iterations; Gemini-pro failed, Opus skipped) and independently kernel-verified by deming (Nidavellir-bench-staging/results/VERIFICATION-RECORD-octonion-node.md). Provenance metadata only — does not affect the PA grade. PA (pa_local/pa_effective) 0/0, ungraded — no Notary proof-assistant evidence recorded yet (Seam: PA stays 0/0 until Notary evidence lands; research-tier). Prior computational branching result retained as the node's theory context (#559/#539/#560); this upgrade promotes ONLY the γ-family core.",
       "tier": 1,
       "provenance": "T",
@@ -5451,7 +5451,7 @@
         "PROOF-cd-associator-formula"
       ],
       "last_tested_at": "2026-06-14T00:00:00Z",
-      "notes": "analysis/559-generator-dof-map/verify_g2_so4_branching.py. The (2,2) is the SO(4)-VECTOR rep.",
+      "notes": "analysis/559-generator-dof-map/verify_g2_so4_branching.py. The (2,2) is the SO(4)-VECTOR rep. `gammaAut` (def) packages γ as `CDAut 3`; its bijectivity field is `gamma_bijective`, its ℝ-linearity fields are `gamma_add` / `gamma_smul`.",
       "proof_file": "proofs/QBP/Foundations/OctonionAutBranching.lean",
       "proof_language": "lean4",
       "proof_state": "verified",
@@ -5461,7 +5461,8 @@
         "QBP.Foundations.OctonionAutBranching.gamma_fixes_hosted",
         "QBP.Foundations.OctonionAutBranching.gamma_id_iff",
         "QBP.Foundations.OctonionAutBranching.gamma_bijective",
-        "QBP.Foundations.OctonionAutBranching.gammaAut"
+        "QBP.Foundations.OctonionAutBranching.gamma_add",
+        "QBP.Foundations.OctonionAutBranching.gamma_smul"
       ],
       "theorems": [
         {
@@ -5481,7 +5482,11 @@
           "status": "verified"
         },
         {
-          "name": "gammaAut",
+          "name": "gamma_add",
+          "status": "verified"
+        },
+        {
+          "name": "gamma_smul",
           "status": "verified"
         }
       ],
@@ -5498,7 +5503,7 @@
           }
         },
         "verified_at": "2026-10-29T00:00:00Z",
-        "verifier": "QBP#755 AC4 (qbp-implementor writer lane), PR #787 branch foundations/755-gamma-aut-proof. #print axioms on the 5 γ witnesses captured under run-bounded 6G at head 43ae30a (analysis/755-gamma-axioms.json); every closure = {propext, Classical.choice, Quot.sound} (C3-FULL PASS, 0 sorry / 0 native_decide). Proof authored by claude-sonnet-5 (Sonnet arm, deming 2026-09-30 harness), deming-verified (VERIFICATION-RECORD-octonion-node.md). Theory→PROOF upgrade; theory-axis co-sign @qbp-oppenheimer, schema-axis co-sign @cth-implementor.",
+        "verifier": "QBP#755 AC4 (qbp-implementor writer lane), PR #787 branch foundations/755-gamma-aut-proof. #print axioms on the 5 γ witnesses captured under run-bounded 6G at head 43ae30a (analysis/755-gamma-axioms.json); every closure = {propext, Classical.choice, Quot.sound} (C3-FULL PASS, 0 sorry / 0 native_decide). Proof authored by claude-sonnet-5 (Sonnet arm, deming 2026-09-30 harness), deming-verified (VERIFICATION-RECORD-octonion-node.md). Theory→PROOF upgrade; theory-axis co-sign @qbp-oppenheimer, schema-axis co-sign @cth-implementor. QBP#851 update: the 5 constants captured at 43ae30a were gamma_mul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective and the def gammaAut; the witnesses are now the 4 theorems plus gamma_add and gamma_smul (6). gamma_add / gamma_smul were NOT separately captured: their axiom closures are DERIVED as subsets of gammaAut's captured closure, because gammaAut's body (OctonionAutBranching.lean l.687-693 at 43ae30a, l.683-689 at master 574d999; the block is byte-identical at both) references both. Theory ruling: qbp-oppenheimer.",
         "result": "verified",
         "axiom_closure": [
           "propext",
@@ -5510,7 +5515,8 @@
           "QBP.Foundations.OctonionAutBranching.gamma_fixes_hosted",
           "QBP.Foundations.OctonionAutBranching.gamma_id_iff",
           "QBP.Foundations.OctonionAutBranching.gamma_bijective",
-          "QBP.Foundations.OctonionAutBranching.gammaAut"
+          "QBP.Foundations.OctonionAutBranching.gamma_add",
+          "QBP.Foundations.OctonionAutBranching.gamma_smul"
         ]
       },
       "pa_local": 0,
