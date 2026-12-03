@@ -1,6 +1,6 @@
 # Foundations Inverse Anchor Audit (#464)
 
-**Generated:** 2026-11-25 post-#817 migration merge (QBP#683 AC6) · **Tool:** `scripts/anchor_inverse_audit.py` (re-runnable; replaces the hand-authored `scripts/inventory_verification_report.md`)
+**Generated:** 2026-12-02 #656 REF-spectral-action-principle mint · **Tool:** `scripts/anchor_inverse_audit.py` (re-runnable; replaces the hand-authored `scripts/inventory_verification_report.md`)
 **Inputs:** `proofs/` Lean corpus · `archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json`
 
 ## 1. Summary
@@ -8,7 +8,7 @@
 | Metric | Count |
 |---|---|
 | theorems total | 2002 |
-| anchors total | 349 |
+| anchors total | 350 |
 | anchors with theorems list | 73 |
 | anchors with proof file | 126 |
 | lean side orphans | 35 |
