@@ -272,6 +272,17 @@
       "added_by": "#654 D6 first run"
     },
     {
+      "id": "DERIV-crystallisation-spectral-moments",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "DERIV-crystallisation-spectral-moments (empty chain)"
+      ],
+      "resolution": "supply the derivation chain to {root | PROOF | MEAS | experimental anchor} or KILL the claim",
+      "added": "2026-09-11",
+      "added_by": "#654 D6 first run"
+    },
+    {
       "id": "DERIV-quaternion-physics-kramers",
       "kind": "dangling-derived-chain",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",

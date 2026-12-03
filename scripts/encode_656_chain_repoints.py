@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""QBP#656 section B, part 1 — populate / re-point the `prediction_chain` of 10 owner anchors.
+"""QBP#656 section B, part 1 — populate / re-point the `prediction_chain` of 12 owner anchors
+(and mint one REF anchor).
 
 Confined-writer edit of the CTH ledger
 `archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json` (only `prediction_chain`
@@ -8,12 +9,14 @@ shrink-only removals from `chain_debt` in `docs/cth/root-audit-register.json`.
 
 Rows (qbp-oppenheimer's 2026-12-01 section B dispositions and 2026-12-02 answers,
 QBP#656 issuecomment-7353162020): 1-2 PROOF-3gen (populate), 3-6 DERIV-born (populate),
-7 PROOF-spectral-action-moment-scaling (populate), 8 INSIGHT-locale-condensed-chain
+7 PROOF-spectral-action-moment-scaling + the new REF-spectral-action-principle
+(populate; the REF names the external model, oppenheimer Q2), 8 INSIGHT-locale-condensed-chain
 (replace the CONJ, plus one notes line), 9-10 PROOF-fano -> PROOF-fano-genesis, 11-12
 PROOF-fano -> PROOF-cd-algebra-finrank-2n (replace). TEXT_EDITS holds the #683 AC3 / AC7 /
 AC10 string edits and the row-8 notes line; every old substring must occur exactly once.
 
-Register: the 10 owners plus the two cascade entries (PRED-tov-mass-at-bump-peak,
+Register: the 11 owners that now end on a terminator (row 7 stays: it is dangling at the
+non-terminal REF until #857) plus the two cascade entries (PRED-tov-mass-at-bump-peak,
 INSIGHT-eos-integration-shifts-tov-by-30pct), which the audit demands removed once the
 sound-speed re-point lands. Everything else in the file stays byte-identical.
 
@@ -53,7 +56,7 @@ ROWS = {
     7: (
         "DERIV-crystallisation-spectral-moments",
         [],
-        ["PROOF-spectral-action-moment-scaling"],
+        ["PROOF-spectral-action-moment-scaling", "REF-spectral-action-principle"],
     ),
     8: (
         "INSIGHT-locale-condensed-chain",
@@ -158,25 +161,71 @@ EXISTS_IDS = (
 TEXT_IDS = tuple(dict.fromkeys(t[0] for t in TEXT_EDITS))
 IDS = tuple(dict.fromkeys([o for o, _, _ in ROWS.values()] + list(TEXT_IDS)))
 OWNERS = tuple(o for o, _, _ in ROWS.values())
-REGISTER_REMOVE = OWNERS + CASCADE
+# Row 7's owner stays registered: its chain now ends on a REF, which is not yet a terminator
+# (issue #857), so the audit still reports it dangling.
+REGISTER_KEEP = ("DERIV-crystallisation-spectral-moments",)
+REGISTER_REMOVE = tuple(o for o in OWNERS if o not in REGISTER_KEEP) + CASCADE
+
+# anchors minted by this encoder (appended via ed.append; same shape as the REF-method-*
+# records of QBP#656 section A)
+NEW_ANCHORS = [
+    {
+        "id": "REF-spectral-action-principle",
+        "name": "The spectral action principle (Chamseddine-Connes, external model)",
+        "tier": 3,
+        "provenance": "T",
+        "provenance_kind": "theory-external",
+        "status": "coherent",
+        "description": (
+            "The spectral action principle: the bosonic action of a noncommutative-geometry "
+            "model is Tr f(D/Lambda) for the Dirac operator D of the spectral triple. An "
+            "external standard model of the action, chosen by QBP for the crystallisation "
+            "moment law; it is NOT a QBP derivation and carries no value, error or degree "
+            "of freedom."
+        ),
+        "measured_source": (
+            "Chamseddine, A. H. & Connes, A., 'The Spectral Action Principle', "
+            "Commun. Math. Phys. 186, 731-750 (1997), doi:10.1007/s002200050126"
+        ),
+        "prediction_chain": [],
+        "notes": (
+            "Cited by DERIV-crystallisation-spectral-moments, whose moment law is true GIVEN "
+            "this model. Reference checked against Crossref metadata only (title, authors, "
+            "journal, volume, pages, year; DOI 10.1007/s002200050126); full text not read, "
+            "so that a given statement appears in the paper is not checked."
+        ),
+    }
+]
 
 NOTE = (
     "QBP#656 section B part 1 + QBP#683 AC3/AC7/AC10 (qbp-oppenheimer rulings 2026-12-01 "
     "and 2026-12-02, QBP#656 issuecomment-7353162020). prediction_chain: 12 owners "
-    "populated (PROOF-3gen x2, DERIV-born x4, PROOF-spectral-action-moment-scaling x1) or "
+    "populated (PROOF-3gen x2, DERIV-born x4; DERIV-crystallisation-spectral-moments -> "
+    "PROOF-spectral-action-moment-scaling + the new external-model record "
+    "REF-spectral-action-principle, Chamseddine-Connes CMP 186, 731-750, DOI "
+    "10.1007/s002200050126, checked against Crossref metadata only) or "
     "re-pointed (INSIGHT-locale-condensed-chain: CONJ replaced by "
     "PROOF-spatial-first-link-condensed-locale, plus one notes line recording the CONJ as an "
     "open dependency; PROOF-fano -> PROOF-fano-genesis x2, PROOF-cd-algebra-finrank-2n x2). "
-    "14 chain_debt register entries removed (the 12 owners plus the cascade "
-    "PRED-tov-mass-at-bump-peak and INSIGHT-eos-integration-shifts-tov-by-30pct). Text "
+    "13 chain_debt register entries removed (11 owners plus the cascade "
+    "PRED-tov-mass-at-bump-peak and INSIGHT-eos-integration-shifts-tov-by-30pct); the row-7 "
+    "owner stays registered, dangling at the REF until issue #857 makes REF terminal. Text "
     "edits: AC3 verifier date wording on 6 anchors (build run 2026-09-24 America/New_York; "
     "verified_at is the UTC date); AC7 PROOF-42zd name and description now state what "
     "countZeroDivisors counts (42 of 1176 unordered pairs); AC10 two stale sentences of "
     "FLAG-rule-flow-open. Encoding: qbp-implementor writer lane; rulings by qbp-oppenheimer."
 )
 
+NEW_IDS = tuple(a["id"] for a in NEW_ANCHORS)
+
 
 def apply_ledger(ed) -> None:
+    for rec in NEW_ANCHORS:
+        if any(a["id"] == rec["id"] for a in ed.ledger["anchors"]):
+            raise SystemExit(
+                f"{rec['id']}: ledger is not in the pre-edit state (already minted)"
+            )
+        ed.append("anchors", json.loads(json.dumps(rec)))
     known = {
         rec["id"]
         for k in ("anchors", "derived_principles")
@@ -264,12 +313,12 @@ def main(argv=None) -> None:
         pr=args.pr,
         encoder="scripts/encode_656_chain_repoints.py",
         note=NOTE,
-        touched_ids=sorted(IDS),
+        touched_ids=sorted(IDS + NEW_IDS),
         changes_dir=Path(args.ledger).resolve().parent / "changes.d",
         dry_run=args.dry_run,
     )
     print(
-        f"{'DRY ' if args.dry_run else ''}#656 part 1: {len(IDS)} anchors, "
+        f"{'DRY ' if args.dry_run else ''}#656 part 1: {len(IDS)} edited + {len(NEW_IDS)} minted anchors, "
         f"chain_debt -> {left}; fragment {path}"
     )
 

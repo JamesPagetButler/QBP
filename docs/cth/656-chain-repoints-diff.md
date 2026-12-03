@@ -1,6 +1,23 @@
 # QBP#656 section B + QBP#683 AC3/AC7/AC10: ledger diff
 
-Ledger `archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json`; encoder `scripts/encode_656_chain_repoints.py`; rulings: QBP#656 issuecomment-7353162020 and the 2026-12-01 dispositions. 20 anchors change.
+Ledger `archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json`; encoder `scripts/encode_656_chain_repoints.py`; rulings: QBP#656 issuecomment-7353162020, issuecomment-7354388010 and the 2026-12-01 dispositions. 20 anchors are edited and 1 anchor is minted (21 touched).
+
+## What these chains now end on (algebra-only grounding)
+
+`root_audit.is_terminal` (scripts/root_audit.py, l.365-382) accepts any live `PROOF-*` as a chain end. It does not grade whether the PROOF proves the physical claim, and it does not check `proof_state` (issue #857). So `chain_debt` 46 -> 33 counts **algebra grounding of a mathematical statement**. The physical identification, model premise or interpretation stays ungrounded text in each owner's own description. Nothing here says a prediction survives; two owners (PRED-a0-saturating-Fmax-7, PRED-magnetar-energy-fraction-1-over-3) carry physics flags recorded by the theory owner.
+
+| Rows | Owner(s) | Chain now ends on | What that ground is | What stays ungrounded |
+|---|---|---|---|---|
+| 1-2 | PRED-conformal-sound-speed-1-over-3, PRED-magnetar-energy-fraction-1-over-3 | PROOF-3gen | dim Im(H) = 3 | the identification with a conformal sound speed / magnetar energy fraction of 1/3 |
+| 3-6 | DERIV-sterngerlach-qbp, DERIV-angle-dependent-qbp, DERIV-general3d-qbp, DERIV-measurement-ansatz-basic | DERIV-born -> AXIOM-1 (a root) | derived principle resting on AXIOM-1 (its Hurwitz-uniqueness text is re-checked once #589 lands); not a PROOF | the measurement-ansatz physics |
+| 7 | DERIV-crystallisation-spectral-moments | PROOF-spectral-action-moment-scaling and REF-spectral-action-principle | the moment-scaling theorem, conditional on the spectral action model, which is named as an external reference (oppenheimer Q2) | the model premise; the owner stays on the register until #857 makes REF terminal |
+| 8 | INSIGHT-locale-condensed-chain | PROOF-spatial-first-link-condensed-locale | the spatial first link | the pointless case (recorded as an open dependency in notes, not ground) |
+| 9-10 | PRED-cosmic-birefringence, PRED-a0-saturating-Fmax-7 | PROOF-fano-genesis | imaginary units square to -1 (Fano genesis) | the birefringence and a0 physical readings |
+| 11-12 | PROOF-iron-56-double-octet, PROOF-silicon-28-fano-ladder | PROOF-cd-algebra-finrank-2n | dim of the Cayley-Dickson algebras (7 x 8 = 56, 7 x 4 = 28) | the nuclear identification |
+
+**Cascades.** `PRED-tov-mass-at-bump-peak` and `INSIGHT-eos-integration-shifts-tov-by-30pct` leave the gate only through `PRED-conformal-sound-speed-1-over-3 -> PROOF-3gen`, so they are algebra-grounded in the same weak sense: their own text claims a TOV integration result, which this ground does not support.
+
+The reported-only entry that clears is `OBS-jades-gs-z14-0-vrot-lower-100` (via `PRED-a0-saturating-Fmax-7 -> PROOF-fano`, now re-pointed).
 
 ## prediction_chain (12 owners)
 
@@ -12,14 +29,26 @@ Ledger `archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json`; encoder
 | 4 | DERIV-angle-dependent-qbp | `[]` | `["DERIV-born"]` | populate |
 | 5 | DERIV-general3d-qbp | `[]` | `["DERIV-born"]` | populate |
 | 6 | DERIV-measurement-ansatz-basic | `[]` | `["DERIV-born"]` | populate |
-| 7 | DERIV-crystallisation-spectral-moments | `[]` | `["PROOF-spectral-action-moment-scaling"]` | populate |
+| 7 | DERIV-crystallisation-spectral-moments | `[]` | `["PROOF-spectral-action-moment-scaling", "REF-spectral-action-principle"]` | populate |
 | 8 | INSIGHT-locale-condensed-chain | `["CONJ-condensed-math-for-transition-state"]` | `["PROOF-spatial-first-link-condensed-locale"]` | replace |
 | 9 | PRED-cosmic-birefringence | `["PROOF-g2", "PROOF-fano", "PROOF-3gen"]` | `["PROOF-g2", "PROOF-fano-genesis", "PROOF-3gen"]` | replace |
 | 10 | PRED-a0-saturating-Fmax-7 | `["PRED-a0-redshift-linear", "DERIV-sedenion", "PROOF-fano"]` | `["PRED-a0-redshift-linear", "DERIV-sedenion", "PROOF-fano-genesis"]` | replace |
 | 11 | PROOF-iron-56-double-octet | `["PROOF-alpha-particle-quaternion", "PROOF-fano"]` | `["PROOF-alpha-particle-quaternion", "PROOF-cd-algebra-finrank-2n"]` | replace |
 | 12 | PROOF-silicon-28-fano-ladder | `["PROOF-alpha-particle-quaternion", "PROOF-fano"]` | `["PROOF-alpha-particle-quaternion", "PROOF-cd-algebra-finrank-2n"]` | replace |
 
-Row 8 also gets one appended line in `notes` (below).
+## New anchor `REF-spectral-action-principle` (appended)
+
+Non-numeric external-model record, same shape as the `REF-method-*` records of section A: tier 3, provenance `T`, `provenance_kind` `theory-external`, status `coherent`, empty `prediction_chain`, no value / error / fit fields.
+
+Reference verified against Crossref (DOI 10.1007/s002200050126): title 'The Spectral Action Principle', authors A. H. Chamseddine and A. Connes, Communications in Mathematical Physics, volume 186, pages 731-750, issued 1997. Metadata only; full text not read.
+
+```text
+measured_source: Chamseddine, A. H. & Connes, A., 'The Spectral Action Principle', Commun. Math. Phys. 186, 731-750 (1997), doi:10.1007/s002200050126
+
+description: The spectral action principle: the bosonic action of a noncommutative-geometry model is Tr f(D/Lambda) for the Dirac operator D of the spectral triple. An external standard model of the action, chosen by QBP for the crystallisation moment law; it is NOT a QBP derivation and carries no value, error or degree of freedom.
+
+notes: Cited by DERIV-crystallisation-spectral-moments, whose moment law is true GIVEN this model. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year; DOI 10.1007/s002200050126); full text not read, so that a given statement appears in the paper is not checked.
+```
 
 ## Text edits (old and new substring, verbatim; all else in the field byte-identical)
 
@@ -157,7 +186,7 @@ New:
 AXIOM-1's kill (question 1) fires on a proven flow (existence of the flow is unproven) under which the initial states whose omega-limit set meets the zero-divisor locus have positive measure for the working ensemble (horn 1: N's normalised surface measure on StateSphere), or on a verified anchor asserting information loss from a stated process; its discharge is full-measure avoidance of the locus. The earlier omega-injectivity criterion is retired (#668).
 ```
 
-## Register entries removed (`chain_debt`, 46 -> 32)
+## Register entries removed (`chain_debt`, 46 -> 33)
 
 | # | Id | Why |
 |---|---|---|
@@ -167,18 +196,21 @@ AXIOM-1's kill (question 1) fires on a proven flow (existence of the flow is unp
 | 4 | DERIV-angle-dependent-qbp | owner re-pointed above |
 | 5 | DERIV-general3d-qbp | owner re-pointed above |
 | 6 | DERIV-measurement-ansatz-basic | owner re-pointed above |
-| 7 | DERIV-crystallisation-spectral-moments | owner re-pointed above |
-| 8 | INSIGHT-locale-condensed-chain | owner re-pointed above |
-| 9 | PRED-cosmic-birefringence | owner re-pointed above |
-| 10 | PRED-a0-saturating-Fmax-7 | owner re-pointed above |
-| 11 | PROOF-iron-56-double-octet | owner re-pointed above |
-| 12 | PROOF-silicon-28-fano-ladder | owner re-pointed above |
-| 13 | PRED-tov-mass-at-bump-peak | cascade (clears on the sound-speed re-point) |
-| 14 | INSIGHT-eos-integration-shifts-tov-by-30pct | cascade (clears on the sound-speed re-point) |
+| 7 | INSIGHT-locale-condensed-chain | owner re-pointed above |
+| 8 | PRED-cosmic-birefringence | owner re-pointed above |
+| 9 | PRED-a0-saturating-Fmax-7 | owner re-pointed above |
+| 10 | PROOF-iron-56-double-octet | owner re-pointed above |
+| 11 | PROOF-silicon-28-fano-ladder | owner re-pointed above |
+| 12 | PRED-tov-mass-at-bump-peak | cascade (clears on the sound-speed re-point) |
+| 13 | INSIGHT-eos-integration-shifts-tov-by-30pct | cascade (clears on the sound-speed re-point) |
+
+`DERIV-crystallisation-spectral-moments` (row 7) is **not** removed: its chain now ends on a REF, which `is_terminal` does not accept, so the audit still reports it dangling (the audit demands it stay registered).
 
 ## `root_audit.py` before / after
 
 | State | unresolved ids | dangling gated | reported-only dangling | registered chain_debt | result |
 |---|---|---|---|---|---|
 | master | 13 | 33 | 66 | 46 | PASS |
-| this change | 13 | 19 | 65 | 32 | PASS (rc 0, warnings 0) |
+| this change | 13 | 20 | 66 | 33 | PASS (rc 0, warnings 0) |
+
+Reported-only stays 66: one entry clears (`OBS-jades-gs-z14-0-vrot-lower-100`) and the new REF, with its empty chain, is reported.

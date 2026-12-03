@@ -25,7 +25,10 @@ EXPECTED_NEW = {
     "DERIV-angle-dependent-qbp": ["DERIV-born"],
     "DERIV-general3d-qbp": ["DERIV-born"],
     "DERIV-measurement-ansatz-basic": ["DERIV-born"],
-    "DERIV-crystallisation-spectral-moments": ["PROOF-spectral-action-moment-scaling"],
+    "DERIV-crystallisation-spectral-moments": [
+        "PROOF-spectral-action-moment-scaling",
+        "REF-spectral-action-principle",
+    ],
     "INSIGHT-locale-condensed-chain": ["PROOF-spatial-first-link-condensed-locale"],
     "PRED-cosmic-birefringence": ["PROOF-g2", "PROOF-fano-genesis", "PROOF-3gen"],
     "PRED-a0-saturating-Fmax-7": [
@@ -58,11 +61,13 @@ def _w(path, data):
 
 @pytest.fixture()
 def pristine(tmp_path):
-    """(ledger, register) copies reset to the pre-edit state of the 10 owners + 12 entries."""
+    """(ledger, register) copies reset to the pre-edit state of the 12 owners, the new REF and the 13 entries."""
     led, reg = tmp_path / "ledger.json", tmp_path / "register.json"
     shutil.copy(enc.LEDGER, led)
     shutil.copy(enc.REGISTER, reg)
     data = json.loads(led.read_text())
+    ids = _by_id(data)
+    data["anchors"] = [a for a in data["anchors"] if a["id"] not in enc.NEW_IDS]
     ids = _by_id(data)
     for rid, old, _ in enc.ROWS.values():
         ids[rid]["prediction_chain"] = list(old)
@@ -105,7 +110,11 @@ def _audit(led, reg):
 def test_table_matches_spec():
     assert set(enc.OWNERS) == set(EXPECTED_NEW) and len(enc.OWNERS) == 12
     assert {o: n for o, _, n in enc.ROWS.values()} == EXPECTED_NEW
-    assert set(enc.REGISTER_REMOVE) == set(EXPECTED_NEW) | CASCADE
+    assert (
+        set(enc.REGISTER_REMOVE)
+        == (set(EXPECTED_NEW) - {"DERIV-crystallisation-spectral-moments"}) | CASCADE
+        and len(enc.REGISTER_REMOVE) == 13
+    )
 
 
 def test_each_edit_exact(pristine):
@@ -125,7 +134,7 @@ def test_only_declared_records_change(pristine):
         k: v for k, v in before.items() if k != "anchors"
     }
     b, a = _by_id(before), _by_id(after)
-    assert list(b) == list(a)
+    assert list(a) == list(b) + list(enc.NEW_IDS)  # minted anchors appended, no reorder
     assert {r for r in b if b[r] != a[r]} == set(enc.IDS) and len(enc.IDS) == 20
     allowed = {"prediction_chain", "notes", "verification", "name", "description"}
     for rid in enc.IDS:
@@ -147,7 +156,7 @@ def test_register_removal_exact_and_nothing_else(pristine):
     gone = {e["id"] for e in before["chain_debt"]} - {
         e["id"] for e in after["chain_debt"]
     }
-    assert gone == set(EXPECTED_NEW) | CASCADE and len(gone) == 14
+    assert gone == set(enc.REGISTER_REMOVE) and len(gone) == 13
     assert after["chain_debt"] == [
         e for e in before["chain_debt"] if e["id"] not in gone
     ]
@@ -155,6 +164,63 @@ def test_register_removal_exact_and_nothing_else(pristine):
     old_lines, new_lines = before_text.splitlines(), reg.read_text().splitlines()
     it = iter(old_lines)
     assert all(line in it for line in new_lines)
+
+
+def test_new_ref_anchor_exact(pristine):
+    led, reg = pristine
+    _run(led, reg)
+    a = _by_id(json.loads(led.read_text()))["REF-spectral-action-principle"]
+    assert a["provenance"] == "T" and a["provenance_kind"] == "theory-external"
+    assert a["tier"] == 3 and a["status"] == "coherent" and a["prediction_chain"] == []
+    assert not {k for k in a if k.startswith(("measured_v", "measured_e", "predicted"))}
+    assert "measured_value" not in a and "fit_sigma" not in a
+    assert "10.1007/s002200050126" in a["measured_source"]
+    assert "Commun. Math. Phys. 186, 731-750 (1997)" in a["measured_source"]
+    assert "Crossref metadata only" in a["notes"] and "not read" in a["notes"]
+    assert "NOT a QBP derivation" in a["description"]
+
+
+def test_committed_state_equals_replay_from_origin_master(tmp_path):
+    """The committed ledger/register/fragment are exactly the encoder's output from master."""
+
+    def show(path):
+        return subprocess.run(
+            ["git", "-C", str(ROOTDIR), "show", f"origin/master:{path}"],
+            capture_output=True,
+            text=True,
+        )
+
+    led_rel = enc.LEDGER.relative_to(ROOTDIR).as_posix()
+    reg_rel = enc.REGISTER.relative_to(ROOTDIR).as_posix()
+    a, b = show(led_rel), show(reg_rel)
+    if a.returncode or b.returncode:
+        pytest.skip("origin/master is not available in this checkout")
+    d = tmp_path / "inv"
+    d.mkdir()
+    led, reg = d / "ledger.json", tmp_path / "register.json"
+    led.write_text(a.stdout)
+    reg.write_text(b.stdout)
+    frag_path = enc.LEDGER.parent / "changes.d" / "656-chain-repoints.json"
+    pr = json.loads(frag_path.read_text())["pr"]
+    _run(led, reg, "--pr", str(pr))
+    assert led.read_text() == enc.LEDGER.read_text()
+    assert reg.read_text() == enc.REGISTER.read_text()
+    assert (
+        d / "changes.d" / "656-chain-repoints.json"
+    ).read_text() == frag_path.read_text()
+
+
+def test_mutant_ref_dropped_from_row7_is_killed(pristine, monkeypatch):
+    """Mutant: row 7 without the REF; the exact-chain and register checks must notice."""
+    led, reg = pristine
+    o, old, _ = enc.ROWS[7]
+    monkeypatch.setitem(enc.ROWS, 7, (o, old, ["PROOF-spectral-action-moment-scaling"]))
+    _run(led, reg)
+    ids = _by_id(json.loads(led.read_text()))
+    with pytest.raises(AssertionError):
+        assert ids[o]["prediction_chain"] == EXPECTED_NEW[o]
+    # and with the REF absent the audit no longer needs the row-7 entry: it reports STALE
+    assert _audit(led, reg).returncode != 0
 
 
 def test_text_edits_exact(pristine):
@@ -241,7 +307,9 @@ def test_fragment_written(pristine):
     frag = json.loads(
         (led.parent / "changes.d" / "656-chain-repoints.json").read_text()
     )
-    assert frag["pr"] == 863 and sorted(frag["touched_ids"]) == sorted(enc.IDS)
+    assert frag["pr"] == 863 and sorted(frag["touched_ids"]) == sorted(
+        enc.IDS + enc.NEW_IDS
+    )
 
 
 @pytest.mark.parametrize("rid", ["PRED-cosmic-birefringence", "DERIV-sterngerlach-qbp"])

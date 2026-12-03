@@ -3,7 +3,7 @@
   "slug": "chain-repoints",
   "pr": 865,
   "encoder": "scripts/encode_656_chain_repoints.py",
-  "note": "QBP#656 section B part 1 + QBP#683 AC3/AC7/AC10 (qbp-oppenheimer rulings 2026-12-01 and 2026-12-02, QBP#656 issuecomment-7353162020). prediction_chain: 12 owners populated (PROOF-3gen x2, DERIV-born x4, PROOF-spectral-action-moment-scaling x1) or re-pointed (INSIGHT-locale-condensed-chain: CONJ replaced by PROOF-spatial-first-link-condensed-locale, plus one notes line recording the CONJ as an open dependency; PROOF-fano -> PROOF-fano-genesis x2, PROOF-cd-algebra-finrank-2n x2). 14 chain_debt register entries removed (the 12 owners plus the cascade PRED-tov-mass-at-bump-peak and INSIGHT-eos-integration-shifts-tov-by-30pct). Text edits: AC3 verifier date wording on 6 anchors (build run 2026-09-24 America/New_York; verified_at is the UTC date); AC7 PROOF-42zd name and description now state what countZeroDivisors counts (42 of 1176 unordered pairs); AC10 two stale sentences of FLAG-rule-flow-open. Encoding: qbp-implementor writer lane; rulings by qbp-oppenheimer.",
+  "note": "QBP#656 section B part 1 + QBP#683 AC3/AC7/AC10 (qbp-oppenheimer rulings 2026-12-01 and 2026-12-02, QBP#656 issuecomment-7353162020). prediction_chain: 12 owners populated (PROOF-3gen x2, DERIV-born x4; DERIV-crystallisation-spectral-moments -> PROOF-spectral-action-moment-scaling + the new external-model record REF-spectral-action-principle, Chamseddine-Connes CMP 186, 731-750, DOI 10.1007/s002200050126, checked against Crossref metadata only) or re-pointed (INSIGHT-locale-condensed-chain: CONJ replaced by PROOF-spatial-first-link-condensed-locale, plus one notes line recording the CONJ as an open dependency; PROOF-fano -> PROOF-fano-genesis x2, PROOF-cd-algebra-finrank-2n x2). 13 chain_debt register entries removed (11 owners plus the cascade PRED-tov-mass-at-bump-peak and INSIGHT-eos-integration-shifts-tov-by-30pct); the row-7 owner stays registered, dangling at the REF until issue #857 makes REF terminal. Text edits: AC3 verifier date wording on 6 anchors (build run 2026-09-24 America/New_York; verified_at is the UTC date); AC7 PROOF-42zd name and description now state what countZeroDivisors counts (42 of 1176 unordered pairs); AC10 two stale sentences of FLAG-rule-flow-open. Encoding: qbp-implementor writer lane; rulings by qbp-oppenheimer.",
   "touched_ids": [
     "DERIV-angle-dependent-qbp",
     "DERIV-crystallisation-spectral-moments",
@@ -24,7 +24,8 @@
     "PROOF-quench-endpoint-closed-form-conditional",
     "PROOF-rule-descent-straight-ray",
     "PROOF-rule-gram-invariants-ode",
-    "PROOF-silicon-28-fano-ladder"
+    "PROOF-silicon-28-fano-ladder",
+    "REF-spectral-action-principle"
   ],
   "version": null,
   "date": null

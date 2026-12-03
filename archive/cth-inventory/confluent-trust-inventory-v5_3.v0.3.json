@@ -8620,7 +8620,8 @@
       "status": "coherent",
       "description": "GATING PREMISE: the spectral-action moment law. Given it, the moment-scaling hierarchy, convergence ordering, variation correlation and growth enhancement hold. True GIVEN the spectral-action model, not model-independent. Lean backbone kernel-verified (Crystallisation.lean).",
       "prediction_chain": [
-        "PROOF-spectral-action-moment-scaling"
+        "PROOF-spectral-action-moment-scaling",
+        "REF-spectral-action-principle"
       ],
       "provenance_kind": "derivation",
       "proof_system": "lean4",
@@ -13388,6 +13389,18 @@
       ],
       "last_tested_at": "2026-11-16T16:45:00Z",
       "notes": "QBP#655 (#654 D6): reclassified out of the root population per qbp-oppenheimer's theory ruling — META-1 is an epistemic meta-principle about the ledger itself, not a physical root; grepping the ledger confirms no record cites META-1 via derived_from/prediction_chain/forced_by. Moved from the single-object `meta_axiom` top-level key (now removed entirely — not in inventory.schema.v0.3.json's top-level `required` list) into `anchors[]` under a WISDOM- id: `anchors[]` is not one of root_audit.py's ROOT_LISTS, so this removes META-1 from the D1 root gate structurally. `name`/`statement` text unchanged from META-1 (also carried as `description` to satisfy the Anchor schema's required field). `id_history: [\"META-1\"]` preserves the prior id. Register: docs/cth/root-audit-register.json's open_roots META-1 entry removed in the same PR (shrink-only)."
+    },
+    {
+      "id": "REF-spectral-action-principle",
+      "name": "The spectral action principle (Chamseddine-Connes, external model)",
+      "tier": 3,
+      "provenance": "T",
+      "provenance_kind": "theory-external",
+      "status": "coherent",
+      "description": "The spectral action principle: the bosonic action of a noncommutative-geometry model is Tr f(D/Lambda) for the Dirac operator D of the spectral triple. An external standard model of the action, chosen by QBP for the crystallisation moment law; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
+      "measured_source": "Chamseddine, A. H. & Connes, A., 'The Spectral Action Principle', Commun. Math. Phys. 186, 731-750 (1997), doi:10.1007/s002200050126",
+      "prediction_chain": [],
+      "notes": "Cited by DERIV-crystallisation-spectral-moments, whose moment law is true GIVEN this model. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year; DOI 10.1007/s002200050126); full text not read, so that a given statement appears in the paper is not checked."
     }
   ],
   "inputs": [
