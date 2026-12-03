@@ -1340,6 +1340,236 @@ def test_workflow_runs_the_verdict_from_the_base_checkout():
         assert "python3 scripts/merge_blocking_check.py" not in run, s
 
 
+# --- r10: the pinned lane-power allowlist (PR #864's report-master-red) -------
+LEAN_WF = ".github/workflows/lean-foundations.yml"
+R10_REL = ".github/workflows/w.yml"
+R10_JOB = (
+    "  a:\n"
+    "    runs-on: ubuntu-latest\n"
+    "    permissions:\n"
+    "      issues: write\n"
+    "    steps:\n"
+    "      - run: gh issue comment 1 --body hi\n"
+)
+
+
+def _r10_wf(jobs=R10_JOB, top="permissions:\n  contents: read\n"):
+    return "name: N\non: push\n" + top + "jobs:\n" + jobs
+
+
+def _r10_entry(text, job="a", scopes=("issues",), wf=R10_REL):
+    pin = c.job_pin(text, job)
+    assert pin is not None, (job, text)
+    return {
+        "workflow": wf,
+        "job": job,
+        "scopes": list(scopes),
+        "reason": "t",
+        "pin": pin,
+    }
+
+
+def _r10_lane(wf_text, entries=(), raw=None, rel=R10_REL, head_allow=None):
+    """touches_lane([rel]) with the head copy of `rel` = wf_text and the JUDGE's
+    (REPO_ROOT's) allowlist = entries (or raw text; raw=False → no file)."""
+    import json
+    import shutil
+    import tempfile
+
+    head = _head_with(rel, wf_text)
+    judge = tempfile.mkdtemp()
+    try:
+        if raw is not False:
+            os.makedirs(os.path.join(judge, "docs", "workflows"))
+            body = (
+                raw
+                if raw is not None
+                else json.dumps({"description": "t", "entries": list(entries)})
+            )
+            with open(os.path.join(judge, c.LANE_ALLOWLIST), "w") as fh:
+                fh.write(body)
+        if head_allow is not None:
+            os.makedirs(os.path.join(head, "docs", "workflows"), exist_ok=True)
+            with open(os.path.join(head, c.LANE_ALLOWLIST), "w") as fh:
+                fh.write(json.dumps({"description": "t", "entries": head_allow}))
+        old = (c._HEAD_ROOT, c.REPO_ROOT)
+        c._HEAD_ROOT, c.REPO_ROOT = head, judge
+        try:
+            return c.touches_lane([rel], root=REPO)
+        finally:
+            c._HEAD_ROOT, c.REPO_ROOT = old
+    finally:
+        shutil.rmtree(head)
+        shutil.rmtree(judge)
+
+
+def test_r10_report_master_red_is_housekeeping_only_via_the_allowlist():
+    import json
+
+    text = open(os.path.join(REPO, LEAN_WF), encoding="utf-8").read()
+    allow = c.load_lane_allowlist(REPO)
+    assert allow is not None, "seeded allowlist must load"
+    assert (LEAN_WF, "report-master-red") in allow, "seed entry missing"
+    scopes, pin = allow[(LEAN_WF, "report-master-red")]
+    assert scopes == frozenset({"issues"}), scopes
+    # pin drift (master edited the job) shows up HERE, by name, first
+    assert c.job_pin(text, "report-master-red") == pin, c.job_pin(
+        text, "report-master-red"
+    )
+    # with the seeded entry: housekeeping (the live repo is both judge and head)
+    old, c._HEAD_ROOT = c._HEAD_ROOT, REPO
+    try:
+        assert not c.touches_lane([LEAN_WF])
+    finally:
+        c._HEAD_ROOT = old
+    # the same job, entry removed → lane
+    assert _r10_lane(text, entries=(), rel=LEAN_WF)
+    # and kept → housekeeping, via the same harness
+    raw = json.dumps(
+        {
+            "description": "t",
+            "entries": [_r10_entry(text, "report-master-red", wf=LEAN_WF)],
+        }
+    )
+    assert not _r10_lane(text, raw=raw, rel=LEAN_WF)
+
+
+def test_r10_pinned_job_is_housekeeping_and_comment_mention_is_harmless():
+    t = _r10_wf()
+    assert not _r10_lane(t, [_r10_entry(t)])
+    # a full-line comment naming the scope does not out-count the exempt grant
+    t2 = "# this job holds `issues: write`\n" + t
+    assert not _r10_lane(t2, [_r10_entry(t2)])
+
+
+def test_r10_unlisted_job_with_issues_write_is_lane():
+    t = _r10_wf()
+    assert _r10_lane(t, [])  # no entry at all
+    # an entry for job `a` does not clear an IDENTICAL job `b` (same pin, other id)
+    tb = _r10_wf(jobs=R10_JOB.replace("  a:\n", "  b:\n"))
+    assert c.job_pin(tb, "b") == c.job_pin(t, "a")  # pins exclude the id by design
+    assert _r10_lane(tb, [_r10_entry(t)])
+    # a second, unlisted job beside the listed one → lane
+    t2 = _r10_wf(jobs=R10_JOB + R10_JOB.replace("  a:\n", "  b:\n"))
+    assert _r10_lane(t2, [_r10_entry(t2)])
+    # an entry for another workflow file does not apply here
+    assert _r10_lane(t, [_r10_entry(t, wf=".github/workflows/other.yml")])
+
+
+def test_r10_changed_steps_break_the_pin():
+    t = _r10_wf()
+    entry = _r10_entry(t)
+    for edit in (
+        t.replace("gh issue comment 1 --body hi", "gh issue comment 1 --body bye"),
+        t.replace("runs-on: ubuntu-latest", "runs-on: self-hosted"),
+        t.replace("    steps:\n", "    env:\n      BASH_ENV: ./x.sh\n    steps:\n"),
+        t.replace(
+            "permissions:\n  contents: read\n",
+            "env:\n  BASH_ENV: ./x.sh\npermissions:\n  contents: read\n",
+        ),
+    ):
+        assert edit != t
+        assert c.job_pin(edit, "a") != entry["pin"], edit
+        assert _r10_lane(edit, [entry]), edit
+
+
+def test_r10_extra_scope_is_lane_even_with_a_fresh_pin():
+    t = _r10_wf(
+        jobs=R10_JOB.replace(
+            "      issues: write\n", "      issues: write\n      contents: write\n"
+        )
+    )
+    # the pin is recomputed for the widened job: only the scope check stands
+    assert _r10_lane(t, [_r10_entry(t, scopes=("issues",))])
+    assert not _r10_lane(t, [_r10_entry(t, scopes=("issues", "contents"))])
+    t = _r10_wf(jobs=R10_JOB.replace("issues: write", "pull-requests: write"))
+    assert _r10_lane(t, [_r10_entry(t, scopes=("issues",))])
+    t = _r10_wf(
+        jobs=R10_JOB.replace(
+            "    permissions:\n      issues: write\n", "    permissions: write-all\n"
+        )
+    )
+    assert _r10_lane(t, [_r10_entry(t)])
+
+
+def test_r10_workflow_level_grant_is_never_exempt():
+    # the top-level grant is YAML-escaped so the text regex cannot see it:
+    # only the structural walk's job-path rule keeps it lane
+    t = _r10_wf(top='permissions:\n  "\\x69ssues": write\n')
+    assert c.job_pin(t, "a") is not None
+    assert _r10_lane(t, [_r10_entry(t)])
+    t = _r10_wf(top="permissions:\n  issues: write\n")
+    assert _r10_lane(t, [_r10_entry(t)])
+    # an entry naming a non-job (e.g. "permissions") cannot exempt anything
+    assert _r10_lane(t, [{**_r10_entry(t), "job": "permissions"}])
+
+
+def test_r10_strict_loader_refuses_aliases_duplicates_and_reusable_calls():
+    base = _r10_wf()
+    for t in (
+        # duplicate key inside the job (PyYAML keeps the last)
+        base.replace(
+            "    steps:\n", "    permissions:\n      issues: write\n    steps:\n"
+        ),
+        # an anchor anywhere
+        base.replace("name: N\n", "name: &n N\n"),
+        # a reusable-workflow job
+        base.replace(
+            "    steps:\n      - run: gh issue comment 1 --body hi\n",
+            "    uses: ./.github/workflows/x.yml\n",
+        ),
+        # two documents
+        base + "---\nname: M\n",
+    ):
+        pin = c.job_pin(t, "a")
+        entry = {**_r10_entry(base), "pin": pin or _r10_entry(base)["pin"]}
+        assert _r10_lane(t, [entry]), t
+
+
+def test_r10_missing_or_malformed_allowlist_fails_closed():
+    import json
+
+    t = _r10_wf()
+    good = _r10_entry(t)
+    assert not _r10_lane(t, [good])
+    assert _r10_lane(t, raw=False)  # missing
+    assert _r10_lane(t, raw="{not json")  # unparseable
+    assert _r10_lane(t, raw=json.dumps([good]))  # wrong root type
+    assert _r10_lane(t, raw=json.dumps({"entries": [good], "x": 1}))  # unknown key
+    bad_entries = (
+        {k: v for k, v in good.items() if k != "reason"},  # missing reason
+        {**good, "reason": "  "},  # empty reason
+        {**good, "reason": "two\nlines"},
+        {**good, "pin": good["pin"][:-1]},  # bad pin shape
+        {**good, "pin": good["pin"].upper()},
+        {**good, "scopes": []},
+        {**good, "scopes": "issues"},
+        {**good, "scopes": ["issues", "issues"]},
+        {**good, "scopes": ["Issues"]},
+        {**good, "workflow": "w.yml"},
+        {**good, "workflow": ".github/workflows/sub/w.yml"},
+        {**good, "job": ""},
+        {**good, "extra": 1},
+        good,  # a duplicate of the good entry
+    )
+    for b in bad_entries:
+        # ONE bad entry voids the whole file, the good entry included
+        assert _r10_lane(t, [good, b]), b
+
+
+def test_r10_allowlist_is_read_from_the_judge_not_the_head():
+    t = _r10_wf()
+    # the head carries an entry that would clear the job; the judge has none
+    assert _r10_lane(t, [], head_allow=[_r10_entry(t)])
+
+
+def test_r10_editing_the_allowlist_touches_the_lane():
+    assert c.LANE_ALLOWLIST in c.LANE_PATHS
+    assert c.touches_lane([c.LANE_ALLOWLIST])
+    r = _scoped(HVR_NILD, HK, [c.LANE_ALLOWLIST], head_root=REPO)
+    assert r.returncode == 1 and "merge-lane" in r.stdout, r.stdout
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0

@@ -39,7 +39,10 @@ issuecomment-7147354671).  Active when the workflow passes `--labels` and
                       workflows (review state / boxes / labels / tiers / merge and
                       close gates), the scripts they reference + import, and any
                       changed workflow that grants write or calls gh pr
-                      merge|edit|close / gh issue close|reopen|edit.  Ordinary CI
+                      merge|edit|close / gh issue close|reopen|edit (a job-level
+                      grant is exempt only via the pinned, base-read allowlist
+                      docs/workflows/lane-power-allowlist.json, itself a lane
+                      file — r10).  Ordinary CI
                       and proof tooling stays housekeeping.  Those PRs stay the
                       beekeeper's (CLAUDE.md delegation rule).
 
@@ -63,6 +66,8 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
+import json
 import os
 import re
 import sys
@@ -118,10 +123,12 @@ THEORY_LABEL = "tier-3-review"
 #   4. backstop: any CHANGED workflow whose head copy grants write permissions or
 #      calls `gh pr merge|edit|close` / `gh issue close|reopen|edit` (no head
 #      copy supplied → every changed workflow counts).
+LANE_ALLOWLIST = "docs/workflows/lane-power-allowlist.json"
 LANE_PATHS = (
     "CONTRIBUTING.md",
     "docs/workflows/review_tiers.md",
     ".github/PULL_REQUEST_TEMPLATE/",
+    LANE_ALLOWLIST,  # r10: adding an exemption is itself a merge-lane change
 )
 LANE_WORKFLOWS = (
     "merge-blocking-boxes.yml",
@@ -171,8 +178,13 @@ _WF_POWER_RE = re.compile(
 )
 
 
-def _permissions_power(text: str) -> bool:
-    """Structural permission walk (G2).  True = power (incl. any parse failure)."""
+def _permissions_power(text: str, exempt_jobs=frozenset()) -> bool:
+    """Structural permission walk (G2).  True = power (incl. any parse failure).
+
+    `exempt_jobs` (r10): job ids whose `jobs.<id>.permissions` grant was already
+    cleared by the pinned allowlist (`_allowlisted_jobs`).  Only that exact path
+    is skipped — a workflow-level grant, or the same mapping anywhere else, is
+    still power."""
     try:
         import yaml  # PyYAML: on the runner (the base self-test already imports it)
 
@@ -196,25 +208,215 @@ def _permissions_power(text: str) -> bool:
 
     seen = set()  # H2: aliases are shared nodes — visit each once (linear, cycle-safe)
 
-    def walk(node) -> bool:
+    def walk(node, at=()) -> bool:
+        # `at`: the key path from the root, kept only for the top three levels
+        # (jobs → <id> → permissions); deeper nodes carry None.
         if isinstance(node, (dict, list)):
             if id(node) in seen:
                 return False
             seen.add(id(node))
         if isinstance(node, dict):
             for k, v in node.items():
-                if str(k) == "permissions" and grant(v):
+                here = at + (k,) if at is not None and len(at) < 3 else None
+                exempt = (
+                    here is not None
+                    and len(here) == 3
+                    and here[0] == "jobs"
+                    and here[2] == "permissions"
+                    and here[1] in exempt_jobs
+                )
+                if str(k) == "permissions" and not exempt and grant(v):
                     return True
-                if walk(v):
+                if walk(v, here):
                     return True
         elif isinstance(node, list):
-            return any(walk(x) for x in node)
+            return any(walk(x, None) for x in node)
         return False
 
     try:
         return walk(doc)
     except RecursionError:
         return True  # pathologically deep input: fail closed
+
+
+# --- r10: the reviewed lane-power allowlist (PR #838, after PR #864) ---------
+# A job-level write grant is NOT lane power when that exact (workflow, job) is
+# listed in LANE_ALLOWLIST with (a) the job's write scopes within the entry's
+# `scopes`, and (b) `pin` equal to job_pin() of the job as it stands in the
+# head copy.  Everything else fails closed:
+#  - the allowlist is read from REPO_ROOT, i.e. the JUDGING (base) copy — a PR
+#    cannot allowlist itself; editing the file is a lane change (LANE_PATHS);
+#  - a missing, oversize, symlinked or unparseable allowlist, or ANY malformed
+#    entry, voids every exemption;
+#  - a workflow-level grant is never exempt;
+#  - the job must parse under the strict loader: no anchors / aliases / merge
+#    keys, no duplicate keys anywhere (GitHub's parser and PyYAML may disagree
+#    on those), a single mapping document;
+#  - a job that calls a reusable workflow (`uses:`) is never exempt;
+#  - the pin covers the WHOLE job mapping (steps, permissions, env, if, needs,
+#    runs-on, container, defaults …) plus the workflow-level `env` and
+#    `defaults`, which also shape what the job runs (e.g. BASH_ENV).
+_PIN_RE = re.compile(r"sha256:[0-9a-f]{64}\Z")
+_SCOPE_NAME_RE = re.compile(r"[a-z][a-z-]*\Z")
+_ALLOW_ENTRY_KEYS = frozenset({"workflow", "job", "scopes", "reason", "pin"})
+
+
+def load_lane_allowlist(root: str = None):
+    """{(workflow, job): (frozenset(scopes), pin)}, or None (fail closed) if the
+    allowlist is missing, unreadable, a symlink, not JSON, or has ANY bad entry."""
+    full = os.path.join(REPO_ROOT if root is None else root, LANE_ALLOWLIST)
+    if os.path.islink(full):
+        return None
+    text = _read(full)
+    if text is None:
+        return None
+    try:
+        doc = json.loads(text)
+    except ValueError:
+        return None
+    if (
+        not isinstance(doc, dict)
+        or "entries" not in doc
+        or not set(doc) <= {"description", "entries"}
+        or not isinstance(doc["entries"], list)
+    ):
+        return None
+    out = {}
+    for e in doc["entries"]:
+        if not isinstance(e, dict) or set(e) != _ALLOW_ENTRY_KEYS:
+            return None
+        wf, job, scopes = e["workflow"], e["job"], e["scopes"]
+        reason, pin = e["reason"], e["pin"]
+        if not (
+            isinstance(wf, str)
+            and wf.startswith(WF_DIR)
+            and wf.endswith((".yml", ".yaml"))
+            and "/" not in wf[len(WF_DIR) :]
+            and isinstance(job, str)
+            and job
+            and isinstance(scopes, list)
+            and scopes
+            and all(isinstance(x, str) and _SCOPE_NAME_RE.match(x) for x in scopes)
+            and len(set(scopes)) == len(scopes)
+            and isinstance(reason, str)
+            and reason.strip()
+            and "\n" not in reason
+            and isinstance(pin, str)
+            and _PIN_RE.match(pin)
+        ):
+            return None
+        if (wf, job) in out:
+            return None
+        out[(wf, job)] = (frozenset(scopes), pin)
+    return out
+
+
+def _strict_doc(text: str):
+    """The workflow as a dict under the strict loader, or None: any anchor,
+    alias, merge key, duplicate mapping key, multi-document stream, non-mapping
+    root, parse failure or missing PyYAML → None (no exemption possible)."""
+    try:
+        import yaml
+
+        for ev in yaml.parse(text):
+            if isinstance(ev, yaml.AliasEvent) or getattr(ev, "anchor", None):
+                return None
+        root = yaml.compose(text)
+        stack = [root] if root is not None else []
+        while stack:
+            n = stack.pop()
+            if isinstance(n, yaml.MappingNode):
+                keys = set()
+                for kn, vn in n.value:
+                    if kn.tag == "tag:yaml.org,2002:merge" or not isinstance(
+                        kn, yaml.ScalarNode
+                    ):
+                        return None
+                    key = (kn.tag, kn.value)
+                    if key in keys:
+                        return None
+                    keys.add(key)
+                    stack.append(vn)
+            elif isinstance(n, yaml.SequenceNode):
+                stack.extend(n.value)
+        doc = yaml.safe_load(text)
+    except Exception:
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
+def _canon(node):
+    """JSON-able canonical form: keys tagged with their YAML type, so `1` and
+    `"1"` (or `on` → True) never collide; non-JSON scalars by type + repr."""
+    if isinstance(node, dict):
+        return {f"{type(k).__name__}:{k}": _canon(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_canon(x) for x in node]
+    if node is None or isinstance(node, (str, bool, int, float)):
+        return node
+    return {"__yaml__": type(node).__name__, "repr": repr(node)}
+
+
+def job_pin(text: str, job_id: str):
+    """`sha256:<hex>` over the canonical JSON of {job, workflow env, workflow
+    defaults}, or None when the job cannot be pinned (strict load fails, no
+    such job, job not a mapping).  The helper the allowlist's `pin` comes from."""
+    doc = _strict_doc(text)
+    if doc is None:
+        return None
+    jobs = doc.get("jobs")
+    if not isinstance(jobs, dict) or not isinstance(jobs.get(job_id), dict):
+        return None
+    payload = {
+        "job": jobs[job_id],
+        "workflow-env": doc.get("env"),
+        "workflow-defaults": doc.get("defaults"),
+    }
+    try:
+        blob = json.dumps(
+            _canon(payload), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        )
+    except (ValueError, RecursionError):
+        return None
+    return "sha256:" + hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _allowlisted_jobs(path: str, text: str) -> dict:
+    """{job_id: frozenset(write scopes)} for this workflow's jobs that the
+    BASE allowlist clears (scopes within the entry, pin matches); else {}."""
+    allow = load_lane_allowlist()
+    if not allow:
+        return {}
+    mine = {j: v for (wf, j), v in allow.items() if wf == path}
+    if not mine:
+        return {}
+    doc = _strict_doc(text)
+    if doc is None or not isinstance(doc.get("jobs"), dict):
+        return {}
+    out = {}
+    for job, (scopes, pin) in mine.items():
+        j = doc["jobs"].get(job)
+        if not isinstance(j, dict) or "uses" in j:
+            continue
+        perms = j.get("permissions")
+        if not isinstance(perms, dict):
+            continue
+        # any value other than read / none counts as a write here (stricter)
+        writes = {
+            str(k) for k, v in perms.items() if str(v).strip() not in ("read", "none")
+        }
+        if not writes or not writes <= scopes:
+            continue
+        if job_pin(text, job) != pin:
+            continue
+        out[job] = frozenset(writes)
+    return out
+
+
+def _drop_comment_lines(text: str) -> str:
+    """Full-line `#` comments removed (only used once a job is allowlisted: a
+    comment naming the scope must not out-count the one exempt grant)."""
+    return "\n".join(ln for ln in text.split("\n") if not ln.lstrip().startswith("#"))
 
 
 ACTIONS_DIR = ".github/actions/"
@@ -307,12 +509,23 @@ def _workflow_has_power(path: str) -> bool:
         return True
     if _WF_POWER_RE.search(text):
         return True
-    if path.endswith((".yml", ".yaml")) and _permissions_power(text):
+    exempt = {}
+    if path.startswith(WF_DIR) and path.endswith((".yml", ".yaml")):
+        exempt = _allowlisted_jobs(path, text)
+    if path.endswith((".yml", ".yaml")) and _permissions_power(text, frozenset(exempt)):
         return True
-    return any(
-        m.group(1) not in NON_MERGE_WRITE_SCOPES
-        for m in _WF_WRITE_SCOPE_RE.finditer(text)
-    )
+    # text second line: every `<scope>: write` beyond the allowlisted grants
+    # (one per cleared scope) is power — a duplicate key or a second grant the
+    # parser dropped still out-counts the exemption.
+    left = {}
+    scan = _drop_comment_lines(text) if exempt else text
+    for m in _WF_WRITE_SCOPE_RE.finditer(scan):
+        if m.group(1) not in NON_MERGE_WRITE_SCOPES:
+            left[m.group(1)] = left.get(m.group(1), 0) + 1
+    for scopes in exempt.values():
+        for s in scopes:
+            left[s] = left.get(s, 0) - 1
+    return any(n > 0 for n in left.values())
 
 
 def _action_dir_has_power(path: str) -> bool:
