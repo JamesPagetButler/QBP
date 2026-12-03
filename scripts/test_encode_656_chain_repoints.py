@@ -230,34 +230,134 @@ def test_new_ref_anchor_exact(pristine):
     assert "NOT a QBP derivation" in a["description"]
 
 
-def test_committed_state_equals_replay_from_origin_master(tmp_path):
-    """The committed ledger/register/fragment are exactly the encoder's output from master."""
+# The PR's merge base (git merge-base origin/master HEAD at the fix round). Pinned, not
+# origin/master: this test runs in CI on every later PR and on master, where "master" no
+# longer means "the state before this change".
+BASE_SHA = "ce1e9b9823512c75af5e51688d248d3ea4393c7c"
+FRAG_PATH = enc.LEDGER.parent / "changes.d" / "656-chain-repoints.json"
+
+
+def _replay_from_base(tmp_path):
+    """Run the encoder on BASE_SHA's ledger/register. Returns (ledger path, register path,
+    fragment text, base ledger dict, base register dict). FAILS (never skips) if BASE_SHA is
+    unavailable."""
 
     def show(path):
-        return subprocess.run(
-            ["git", "-C", str(ROOTDIR), "show", f"origin/master:{path}"],
+        r = subprocess.run(
+            ["git", "-C", str(ROOTDIR), "show", f"{BASE_SHA}:{path}"],
             capture_output=True,
             text=True,
         )
+        if r.returncode:
+            pytest.fail(
+                f"replay base commit {BASE_SHA} is not available in this checkout "
+                f"({r.stderr.strip()}); this test needs full history (fetch-depth: 0)"
+            )
+        return r.stdout
 
-    led_rel = enc.LEDGER.relative_to(ROOTDIR).as_posix()
-    reg_rel = enc.REGISTER.relative_to(ROOTDIR).as_posix()
-    a, b = show(led_rel), show(reg_rel)
-    if a.returncode or b.returncode:
-        pytest.skip("origin/master is not available in this checkout")
+    base_led = show(enc.LEDGER.relative_to(ROOTDIR).as_posix())
+    base_reg = show(enc.REGISTER.relative_to(ROOTDIR).as_posix())
     d = tmp_path / "inv"
     d.mkdir()
     led, reg = d / "ledger.json", tmp_path / "register.json"
-    led.write_text(a.stdout)
-    reg.write_text(b.stdout)
-    frag_path = enc.LEDGER.parent / "changes.d" / "656-chain-repoints.json"
-    pr = json.loads(frag_path.read_text())["pr"]
-    _run(led, reg, "--pr", str(pr))
+    led.write_text(base_led)
+    reg.write_text(base_reg)
+    _run(led, reg, "--pr", str(json.loads(FRAG_PATH.read_text())["pr"]))
+    frag = (d / "changes.d" / "656-chain-repoints.json").read_text()
+    return led, reg, frag, json.loads(base_led), json.loads(base_reg)
+
+
+def _check_declared(have_led, have_reg, replay_led, replay_reg):
+    """Declared records of the committed (parsed) ledger/register equal the replay's."""
+    want, have = _by_id(replay_led), _by_id(have_led)
+    for rid in enc.IDS + enc.NEW_IDS:
+        assert rid in have, f"declared anchor {rid} missing from the committed ledger"
+        assert have[rid] == want[rid], f"committed {rid} differs from the replay"
+    want_reg = {e["id"]: e for e in replay_reg["chain_debt"]}
+    have_r = {e["id"]: e for e in have_reg["chain_debt"]}
+    for rid in enc.REGISTER_REMOVE:
+        assert rid not in want_reg
+        assert rid not in have_r, f"removed register entry {rid} reappeared"
+    for rid in enc.REGISTER_REWRITE:  # may legitimately be gone later (issue #857)
+        if rid in have_r:
+            assert have_r[rid] == want_reg[rid], f"register entry {rid} differs"
+
+
+def test_committed_state_matches_replay_of_declared_records(tmp_path):
+    """Everything the encoder declares in the committed tree equals its output replayed from
+    BASE_SHA (the PR's merge base, pinned: this test runs on master in CI forever, where
+    origin/master no longer means the state before this change).
+
+    Scope is deliberately only what the encoder DECLARES: each edited anchor (all fields),
+    the minted anchor, the removed / rewritten register entries, and the fragment. A
+    whole-file equality would break the first later ledger PR on master, so it is asserted
+    only while it still holds (next test). Consequence, by design: a later PR that edits one
+    of these declared anchors must update or retire this test in the same PR."""
+    led, reg, frag, _bl, _br = _replay_from_base(tmp_path)
+    _check_declared(
+        json.loads(enc.LEDGER.read_text()),
+        json.loads(enc.REGISTER.read_text()),
+        json.loads(led.read_text()),
+        json.loads(reg.read_text()),
+    )
+    assert json.loads(frag) == json.loads(FRAG_PATH.read_text())
+
+
+def test_committed_files_equal_replay_while_pr_is_sole_change(tmp_path):
+    """Strict whole-file equality, only while nothing outside the declared records has
+    changed since BASE_SHA (this PR is the sole change); otherwise it skips on purpose and
+    the declared-records test above carries the guarantee."""
+    led, reg, frag, base_led, base_reg = _replay_from_base(tmp_path)
+    declared = set(enc.IDS) | set(enc.NEW_IDS)
+    have = json.loads(enc.LEDGER.read_text())
+
+    def rest(data):
+        return (
+            {k: v for k, v in data.items() if k != "anchors"},
+            [a for a in data["anchors"] if a["id"] not in declared],
+        )
+
+    if rest(have) != rest(base_led):
+        pytest.skip("ledger changed outside the declared records since BASE_SHA")
+    have_reg = json.loads(enc.REGISTER.read_text())
+    gone = set(enc.REGISTER_REMOVE) | set(enc.REGISTER_REWRITE)
+
+    def rest_reg(r):
+        return (
+            {k: v for k, v in r.items() if k != "chain_debt"},
+            [e for e in r["chain_debt"] if e["id"] not in gone],
+        )
+
+    if rest_reg(have_reg) != rest_reg(base_reg):
+        pytest.skip("register changed outside the declared entries since BASE_SHA")
     assert led.read_text() == enc.LEDGER.read_text()
     assert reg.read_text() == enc.REGISTER.read_text()
-    assert (
-        d / "changes.d" / "656-chain-repoints.json"
-    ).read_text() == frag_path.read_text()
+    assert frag == FRAG_PATH.read_text()
+
+
+@pytest.mark.parametrize("mutant", ["anchor", "register_reappears"])
+def test_declared_records_check_kills_record_level_mutants(tmp_path, mutant):
+    """Mutants applied to the committed state must fail the declared-records comparison."""
+    led, reg, _frag, _bl, _br = _replay_from_base(tmp_path)
+    have_led = json.loads(enc.LEDGER.read_text())
+    have_reg = json.loads(enc.REGISTER.read_text())
+    if mutant == "anchor":
+        _by_id(have_led)["PRED-cosmic-birefringence"]["prediction_chain"] = [
+            "PROOF-g2",
+            "PROOF-g2",
+            "PROOF-3gen",
+        ]
+    else:
+        have_reg["chain_debt"].append(
+            {"id": enc.REGISTER_REMOVE[0], "kind": "dangling-derived-chain"}
+        )
+    with pytest.raises(AssertionError):
+        _check_declared(
+            have_led,
+            have_reg,
+            json.loads(led.read_text()),
+            json.loads(reg.read_text()),
+        )
 
 
 def test_mutant_ref_dropped_from_row7_is_killed(pristine, monkeypatch):
