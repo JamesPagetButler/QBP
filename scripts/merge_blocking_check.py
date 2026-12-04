@@ -472,10 +472,10 @@ def _strict_doc(text: str):
     try:
         import yaml
 
-        for ev in yaml.parse(text):
+        for ev in yaml.parse(text, Loader=yaml.SafeLoader):
             if isinstance(ev, yaml.AliasEvent) or getattr(ev, "anchor", None):
                 return None
-        root = yaml.compose(text)
+        root = yaml.compose(text, Loader=yaml.SafeLoader)
         stack = [root] if root is not None else []
         while stack:
             n = stack.pop()

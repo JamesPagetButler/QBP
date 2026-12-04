@@ -1908,6 +1908,34 @@ def test_r15c_duplicate_keys_cannot_split_parser_and_spelling():
     assert c._runs_on_spelled_as_parsed(_r10_wf(jobs=job), "a")
 
 
+def test_r15d_every_yaml_parse_names_the_safe_loader():
+    # Gemini t2 r2: every yaml call in the gate is safe_load, or a
+    # parse/compose/load that passes Loader=yaml.SafeLoader explicitly
+    import ast
+
+    tree = ast.parse(open(SCRIPT, encoding="utf-8").read())
+    calls = [
+        n
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute)
+        and isinstance(n.func.value, ast.Name)
+        and n.func.value.id == "yaml"
+    ]
+    assert len(calls) >= 5, len(calls)
+    for n in calls:
+        if n.func.attr == "safe_load":
+            continue
+        loader = [k.value for k in n.keywords if k.arg == "Loader"]
+        assert (
+            len(loader) == 1
+            and isinstance(loader[0], ast.Attribute)
+            and isinstance(loader[0].value, ast.Name)
+            and loader[0].value.id == "yaml"
+            and loader[0].attr == "SafeLoader"
+        ), (n.func.attr, n.lineno)
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0
