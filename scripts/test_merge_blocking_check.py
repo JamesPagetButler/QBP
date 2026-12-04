@@ -1938,6 +1938,15 @@ def test_r15d_every_yaml_parse_names_the_safe_loader():
     import ast
 
     tree = ast.parse(open(SCRIPT, encoding="utf-8").read())
+    # Gemini t2 r3 LOW: no `from yaml import …` and no `import yaml as y`,
+    # so every yaml call is spelled `yaml.<fn>(…)` and the walk below sees it
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom):
+            assert (n.module or "").split(".")[0] != "yaml", n.lineno
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                if a.name.split(".")[0] == "yaml":
+                    assert a.name == "yaml" and a.asname is None, n.lineno
     calls = [
         n
         for n in ast.walk(tree)
