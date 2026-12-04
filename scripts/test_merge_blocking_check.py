@@ -1834,6 +1834,10 @@ def test_r15_self_hosted_or_non_hosted_runner_is_lane():
         "    runs-on: self-hosted\n",
         "    runs-on: Ubuntu-Latest\n",
         "    runs-on: my-ubuntu-latest\n",
+        "    runs-on: 'ubuntu-latest '\n",  # arch C1 / O3: no strip
+        '    runs-on: " ubuntu-latest"\n',
+        "    runs-on: ubuntu-latest-custom\n",  # arch C1 / O4: no prefix match
+        "    runs-on: macos-14-xlarge\n",
         "    runs-on: [self-hosted, linux]\n",
         "    runs-on: [ubuntu-latest, self-hosted]\n",
         "    runs-on:\n      - ubuntu-latest\n      - self-hosted\n",
@@ -1848,6 +1852,26 @@ def test_r15_self_hosted_or_non_hosted_runner_is_lane():
         None,  # missing runs-on on a non-reusable job
     ):
         assert _r15_lane(ro), ro
+
+
+def test_r15_hosted_runner_unit_refuses_non_member_shapes():
+    # arch C1 / O1b: the closed-set check itself refuses a list, a mapping,
+    # padding and prefixes, independent of the spelling layer
+    for ro in (
+        ["ubuntu-latest"],
+        ("ubuntu-latest",),
+        {"group": "x", "labels": "ubuntu-latest"},
+        "ubuntu-latest ",
+        " ubuntu-latest",
+        "ubuntu-latest-custom",
+        "macos-14-xlarge",
+        "Ubuntu-Latest",
+        None,
+    ):
+        assert not c._hosted_runner({"runs-on": ro}), ro
+    assert not c._hosted_runner({})
+    for lab in c.HOSTED_RUNNER_LABELS:
+        assert c._hosted_runner({"runs-on": lab}), lab
 
 
 def test_r15_runs_on_spelling_must_match_the_parser():
