@@ -1872,6 +1872,42 @@ def test_r15_runs_on_spelling_must_match_the_parser():
         assert _r15_lane(ro), ro
 
 
+def test_r15c_duplicate_keys_cannot_split_parser_and_spelling():
+    # Gemini t2 HIGH: safe_load keeps the LAST duplicate, a first-match walk
+    # would read the FIRST — the hosted spelling must not vouch for the other
+    job = _r12_job("      - run: bash scripts/y\n")
+    self_hosted = "    runs-on: self-hosted\n"
+    escaped = '    runs-on: "ubuntu\\x2dlatest"\n'
+    plain = "    runs-on: ubuntu-latest\n"
+    cases = {
+        "runs-on self-hosted then hosted": _r10_wf(
+            jobs=job.replace(plain, self_hosted + escaped)
+        ),
+        "runs-on hosted then self-hosted": _r10_wf(
+            jobs=job.replace(plain, plain + self_hosted)
+        ),
+        "duplicate job id": _r10_wf(jobs=job.replace(plain, self_hosted) + job),
+        "duplicate jobs key": _r10_wf(jobs=job.replace(plain, self_hosted))
+        + "jobs:\n"
+        + job,
+        # both values hosted, but the walk and safe_load read different nodes
+        "runs-on plain then escaped": _r10_wf(jobs=job.replace(plain, plain + escaped)),
+        "job id plain then escaped": _r10_wf(jobs=job + job.replace(plain, escaped)),
+    }
+    for name, t in cases.items():
+        # the walk itself refuses (a first-match child() would say True here)
+        assert not c._runs_on_spelled_as_parsed(t, "a"), name
+        # and the r10 strict loader already voids the whole workflow: no pin,
+        # no exemption, the workflow is lane whatever the allowlist says
+        assert c._strict_doc(t) is None and c.job_pin(t, "a") is None, name
+        clean = _r10_wf(jobs=job)
+        assert _r10_lane(t, [_r10_entry(clean)]), name
+    # the spelling check alone also refuses a non-hosted value it can read
+    t = _r10_wf(jobs=job.replace(plain, self_hosted))
+    assert not c._runs_on_spelled_as_parsed(t, "a")
+    assert c._runs_on_spelled_as_parsed(_r10_wf(jobs=job), "a")
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0

@@ -339,21 +339,35 @@ def _runs_on_spelled_as_parsed(text: str, job_id: str) -> bool:
     """r15: the job's `runs-on` key and value, as SPELLED in the source, must
     be exactly what the parser read: key `runs-on` (plain or quoted) and the
     value a plain or single/double-quoted scalar whose raw text is the label
-    itself (no escapes, no block scalar, no tag).  Any doubt → False."""
+    itself (no escapes, no block scalar, no tag).  Any doubt → False.
+
+    r15c (Gemini t2 HIGH): the walk is duplicate-proof on its own — safe_load
+    keeps the LAST duplicate key, so `child()` refuses any mapping on the path
+    (root, `jobs`, the job) that holds a duplicate key, or more than one match;
+    and the node's value must be a hosted label equal to what safe_load read."""
     try:
         import yaml
 
-        root = yaml.compose(text)
+        root = yaml.compose(text, Loader=yaml.SafeLoader)
+        parsed = yaml.safe_load(text)
+        parsed = parsed["jobs"][job_id]["runs-on"]
     except Exception:
         return False
 
     def child(node, key):
         if not isinstance(node, yaml.MappingNode):
             return None, None
+        seen = set()
+        hits = []
         for kn, vn in node.value:
-            if isinstance(kn, yaml.ScalarNode) and kn.value == key:
-                return kn, vn
-        return None, None
+            if not isinstance(kn, yaml.ScalarNode):
+                return None, None
+            if kn.value in seen:
+                return None, None  # a duplicate key anywhere on the path
+            seen.add(kn.value)
+            if kn.value == key:
+                hits.append((kn, vn))
+        return hits[0] if len(hits) == 1 else (None, None)
 
     _, jobs = child(root, "jobs")
     _, job = child(jobs, job_id)
@@ -361,6 +375,8 @@ def _runs_on_spelled_as_parsed(text: str, job_id: str) -> bool:
     if kn is None or not isinstance(vn, yaml.ScalarNode):
         return False
     if vn.tag != "tag:yaml.org,2002:str" or vn.style not in (None, "'", '"'):
+        return False
+    if vn.value not in HOSTED_RUNNER_LABELS or vn.value != parsed:
         return False
     raw_k = text[kn.start_mark.index : kn.end_mark.index]
     raw_v = text[vn.start_mark.index : vn.end_mark.index]
