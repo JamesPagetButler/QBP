@@ -592,7 +592,7 @@ def test_free_parameter_strings_are_normalised_qbp872_item2():
         == {
             # fix round 4 (PR #863 issuecomment-7388468463)
             "redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)",
-            "the one fitted parameter of the threshold fit (unnamed in the record)",
+            "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map chosen as best of 12 models, analysis/570-constants-target/README.md)",
             "(A+B)^2 = Omega_DE (calibrated input)",
             "quark-triplet choice (scan of 20)",
             "algebraic-ratio choice (closest of candidates)",
@@ -645,7 +645,9 @@ FIX4_OVERRIDES = {
         "description",
         "One-parameter fit chi2=0.006, all other models chi2>7",
         "fitted-input",
-        ["the one fitted parameter of the threshold fit (unnamed in the record)"],
+        [
+            "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map chosen as best of 12 models, analysis/570-constants-target/README.md)"
+        ],
     ),
     "PRED-w-not-minus-1": (
         "notes",

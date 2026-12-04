@@ -493,7 +493,7 @@ def test_committed_free_parameter_strings_are_one_set_qbp872_item2():
     assert got == {
         "(A+B)^2 = Omega_DE (calibrated input)",
         "redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)",
-        "the one fitted parameter of the threshold fit (unnamed in the record)",
+        "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map chosen as best of 12 models, analysis/570-constants-target/README.md)",
         "F_max (BTFR best-fit)",
         "INST-TcJ-ratio",
         "INST-f0",
@@ -784,3 +784,20 @@ def test_reencode_still_refuses_the_fix4_tag_changes(env):
         m.main(_argv(env, "--pr", "900", "--reencode"))
     assert env["ledger"].read_bytes() == before
     assert m.REENCODABLE_KEYS == frozenset({"basis", "free_parameters"})
+
+
+def test_committed_selected_free_parameters_are_named_fix4c():
+    """Red Team r4 nit 3 (PR #863): a SELECTED record names what was selected;
+    no committed free-parameter string is a placeholder."""
+    doc = _committed()
+    sel = [a for a in doc["anchors"] if a.get("alignment", {}).get("tag") == "SELECTED"]
+    assert len(sel) == 19
+    for a in sel:
+        for p in a["alignment"]["free_parameters"]:
+            assert "unnamed" not in p.lower(), (a["id"], p)
+    mt = next(a for a in sel if a["id"] == "MEAS-mult-threshold")["alignment"]
+    assert mt["free_parameters"] == [
+        "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map "
+        "chosen as best of 12 models, analysis/570-constants-target/README.md)"
+    ]
+    assert mt["basis_kind"] == "fitted-input"

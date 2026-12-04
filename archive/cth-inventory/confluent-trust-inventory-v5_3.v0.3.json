@@ -1273,7 +1273,7 @@
         "tag": "SELECTED",
         "basis_kind": "fitted-input",
         "free_parameters": [
-          "the one fitted parameter of the threshold fit (unnamed in the record)"
+          "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map chosen as best of 12 models, analysis/570-constants-target/README.md)"
         ],
         "convention": null,
         "basis": "R-OVR: record `description`: “One-parameter fit chi2=0.006, all other models chi2>7”",

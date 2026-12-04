@@ -218,7 +218,14 @@ OVERRIDES: Dict[str, Tuple[str, str, str, OverrideParam, str]] = {
         "SELECTED",
         "description",
         "One-parameter fit chi2=0.006, all other models chi2>7",
-        "the one fitted parameter of the threshold fit (unnamed in the record)",
+        # Named per qbp-oppenheimer (fix round 4c, Red Team r4 nit 3), from the repo
+        # record: analysis/570-constants-target/README.md ("selected as best of 12
+        # models (χ²=0.006): a model choice fitted post-hoc ... the map 'δ ∝
+        # multiplicity' was chosen after seeing the data") and
+        # archive/QBP-f0-investigation-report-v1.0.md (the Hessian "predicts the
+        # PATTERN (multiplicities) but the MAGNITUDE comes from the measurements").
+        "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map "
+        "chosen as best of 12 models, analysis/570-constants-target/README.md)",
         "fitted-input",
     ),
     "PRED-w-not-minus-1": (
