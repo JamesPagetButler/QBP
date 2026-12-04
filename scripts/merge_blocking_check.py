@@ -275,6 +275,14 @@ def _permissions_power(text: str, exempt_jobs=frozenset()) -> bool:
 #    `git clone`), or that otherwise pulls in data an unpinned job produced,
 #    cannot always be seen structurally: that is a REVIEWER duty for every
 #    allowlist entry;
+#  - r15 (arch B2): the job must run on a GitHub-HOSTED runner, because a
+#    self-hosted runner's `$GITHUB_WORKSPACE` persists between jobs, so `run:`
+#    could execute files an earlier job (e.g. a PR-head checkout) left there.
+#    `runs-on` must be ONE plain or quoted string from the closed set
+#    HOSTED_RUNNER_LABELS; refused: `self-hosted`, any list (even all-hosted),
+#    the `group:` / `labels:` mapping form, any `${{ }}` expression, a missing
+#    `runs-on`, and a key or value whose source spelling differs from what the
+#    parser read (YAML escapes such as "ubuntu\x2dlatest", block scalars, tags);
 #  - the pin covers the WHOLE job mapping (steps, permissions, env, if, needs,
 #    runs-on, container, defaults …) plus every top-level workflow key except
 #    `jobs` (on, permissions, concurrency, env, defaults, name, run-name …),
@@ -291,6 +299,68 @@ _NEEDS_RESULT_RE = re.compile(
     r"\bneeds\s*\.\s*(?:\*|[A-Za-z_][A-Za-z0-9_-]*)\s*\.\s*result\b", re.I
 )
 _NEEDS_RE = re.compile(r"\bneeds\b", re.I)
+# r15 (arch B2): GitHub-hosted standard runner image labels (closed set; a new
+# image is a reviewed edit here).  Larger-runner custom labels are excluded:
+# their names cannot be told apart from a self-hosted runner's.
+HOSTED_RUNNER_LABELS = frozenset(
+    {
+        "ubuntu-latest",
+        "ubuntu-24.04",
+        "ubuntu-22.04",
+        "ubuntu-24.04-arm",
+        "ubuntu-22.04-arm",
+        "windows-latest",
+        "windows-2025",
+        "windows-2022",
+        "windows-11-arm",
+        "macos-latest",
+        "macos-15",
+        "macos-14",
+    }
+)
+
+
+def _hosted_runner(job: dict) -> bool:
+    """r15 (arch B2): True iff the job's `runs-on` is a single string in
+    HOSTED_RUNNER_LABELS.  A list, a mapping (`group:` / `labels:`), an
+    expression, `self-hosted` or a missing key → False (no exemption)."""
+    ro = job.get("runs-on")
+    return isinstance(ro, str) and ro in HOSTED_RUNNER_LABELS
+
+
+def _runs_on_spelled_as_parsed(text: str, job_id: str) -> bool:
+    """r15: the job's `runs-on` key and value, as SPELLED in the source, must
+    be exactly what the parser read: key `runs-on` (plain or quoted) and the
+    value a plain or single/double-quoted scalar whose raw text is the label
+    itself (no escapes, no block scalar, no tag).  Any doubt → False."""
+    try:
+        import yaml
+
+        root = yaml.compose(text)
+    except Exception:
+        return False
+
+    def child(node, key):
+        if not isinstance(node, yaml.MappingNode):
+            return None, None
+        for kn, vn in node.value:
+            if isinstance(kn, yaml.ScalarNode) and kn.value == key:
+                return kn, vn
+        return None, None
+
+    _, jobs = child(root, "jobs")
+    _, job = child(jobs, job_id)
+    kn, vn = child(job, "runs-on")
+    if kn is None or not isinstance(vn, yaml.ScalarNode):
+        return False
+    if vn.tag != "tag:yaml.org,2002:str" or vn.style not in (None, "'", '"'):
+        return False
+    raw_k = text[kn.start_mark.index : kn.end_mark.index]
+    raw_v = text[vn.start_mark.index : vn.end_mark.index]
+    q = vn.style or ""
+    return raw_k in ("runs-on", '"runs-on"', "'runs-on'") and raw_v == (
+        q + vn.value + q
+    )
 
 
 def _needs_data_leak(job: dict) -> bool:
@@ -456,6 +526,8 @@ def _steps_bounded(job: dict) -> bool:
     see the rule above `_PIN_RE`.  Anything else → False (no exemption)."""
     if "container" in job or "services" in job:
         return False
+    if not _hosted_runner(job):
+        return False  # r15: a self-hosted workspace persists between jobs
     if _needs_data_leak(job):
         return False
     steps = job.get("steps")
@@ -500,6 +572,8 @@ def _allowlisted_jobs(path: str, text: str) -> dict:
             continue
         if not _steps_bounded(j):
             continue
+        if not _runs_on_spelled_as_parsed(text, job):
+            continue  # r15: parser and text disagree on the runner
         perms = j.get("permissions")
         if not isinstance(perms, dict):
             continue

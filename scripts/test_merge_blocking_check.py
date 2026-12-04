@@ -1793,6 +1793,85 @@ def test_r14_quoted_braces_cannot_hide_needs_outputs():
         c._HEAD_ROOT = old
 
 
+def _r15_lane(runs_on):
+    """The bounded r12 job with its `runs-on` line(s) replaced by `runs_on`
+    (a raw text block, or None for no `runs-on`), allowlisted at its own pin."""
+    job = _r12_job("      - run: bash scripts/y\n").replace(
+        "    runs-on: ubuntu-latest\n", runs_on or ""
+    )
+    t = _r10_wf(jobs=job)
+    return _r10_lane(t, [_r10_entry(t)])
+
+
+def test_r15_hosted_runner_stays_exempt():
+    for ro in (
+        "    runs-on: ubuntu-latest\n",
+        "    runs-on: ubuntu-24.04\n",
+        "    runs-on: 'ubuntu-22.04'\n",
+        '    runs-on: "ubuntu-latest"\n',
+        "    runs-on: ubuntu-latest  # trailing comment\n",
+    ):
+        assert not _r15_lane(ro), ro
+    # the seed runs on ubuntu-latest, spelled plainly; still exempt
+    text = open(os.path.join(REPO, LEAN_WF), encoding="utf-8").read()
+    import yaml
+
+    job = yaml.safe_load(text)["jobs"]["report-master-red"]
+    assert job["runs-on"] == "ubuntu-latest"
+    assert c._hosted_runner(job) and c._steps_bounded(job)
+    assert c._runs_on_spelled_as_parsed(text, "report-master-red")
+    old, c._HEAD_ROOT = c._HEAD_ROOT, REPO
+    try:
+        assert not c.touches_lane([LEAN_WF])
+    finally:
+        c._HEAD_ROOT = old
+
+
+def test_r15_self_hosted_or_non_hosted_runner_is_lane():
+    # arch B2: a self-hosted workspace persists, so `run: bash scripts/y`
+    # could execute an earlier job's PR-head checkout
+    for ro in (
+        "    runs-on: self-hosted\n",
+        "    runs-on: Ubuntu-Latest\n",
+        "    runs-on: my-ubuntu-latest\n",
+        "    runs-on: [self-hosted, linux]\n",
+        "    runs-on: [ubuntu-latest, self-hosted]\n",
+        "    runs-on:\n      - ubuntu-latest\n      - self-hosted\n",
+        "    runs-on: [ubuntu-latest]\n",  # any list, even all-hosted
+        "    runs-on:\n      group: x\n",
+        "    runs-on:\n      labels: [ubuntu-latest]\n",
+        "    runs-on:\n      group: x\n      labels: ubuntu-latest\n",
+        "    runs-on: ${{ matrix.os }}\n",
+        "    runs-on: ${{ 'ubuntu-latest' }}\n",
+        "    runs-on: ''\n",
+        "    runs-on:\n",
+        None,  # missing runs-on on a non-reusable job
+    ):
+        assert _r15_lane(ro), ro
+
+
+def test_r15_runs_on_spelling_must_match_the_parser():
+    # parser reads ubuntu-latest; the source spells something else
+    for ro in (
+        '    runs-on: "ubuntu\\x2dlatest"\n',
+        '    runs-on: "ubuntu\\u002dlatest"\n',
+        '    "runs\\x2don": ubuntu-latest\n',
+        "    runs-on: !!str ubuntu-latest\n",
+        "    runs-on: |-\n      ubuntu-latest\n",
+        "    runs-on: >-\n      ubuntu-latest\n",
+    ):
+        t = _r10_wf(
+            jobs=_r12_job("      - run: echo\n").replace(
+                "    runs-on: ubuntu-latest\n", ro
+            )
+        )
+        import yaml
+
+        assert yaml.safe_load(t)["jobs"]["a"]["runs-on"] == "ubuntu-latest", ro
+        assert not c._runs_on_spelled_as_parsed(t, "a"), ro
+        assert _r15_lane(ro), ro
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0
