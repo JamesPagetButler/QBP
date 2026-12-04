@@ -271,10 +271,17 @@ def _permissions_power(text: str, exempt_jobs=frozenset()) -> bool:
 #    (so `needs.x.outputs.y`, `needs['x']`, `toJSON(needs)` are refused), and
 #    no `*download-artifact*` or `actions/cache` action (any owner for the
 #    former, any ref).
-#    A step that fetches and runs repo content itself (`curl …/raw/… | bash`,
-#    `git clone`), or that otherwise pulls in data an unpinned job produced,
-#    cannot always be seen structurally: that is a REVIEWER duty for every
-#    allowlist entry;
+#    REVIEWER duty on every allowlist entry (the gate cannot always see
+#    these): (a) each pinned `uses:` sha is a commit of the named owner/repo,
+#    not a 40-hex-named tag or branch, and not an imposter commit reachable
+#    only from a fork; (b) no step is an action that clones or checks out repo
+#    content under another name (a renamed or forked checkout action); (c) no
+#    step fetches artifacts or repo content (`gh run download`,
+#    `actions/github-script` calls that download artifacts or read repo
+#    content, `curl …/raw/… | bash`, `git clone`) or other data an unpinned
+#    job produced; (d) `runs-on` labels are trusted to route to GitHub-hosted
+#    runners, so the reviewer confirms in the repo settings that no
+#    self-hosted runner is registered with a hosted-looking label;
 #  - r15 (arch B2): the job must run on a GitHub-HOSTED runner, because a
 #    self-hosted runner's `$GITHUB_WORKSPACE` persists between jobs, so `run:`
 #    could execute files an earlier job (e.g. a PR-head checkout) left there.
