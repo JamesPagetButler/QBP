@@ -263,6 +263,21 @@ def test_replay_from_the_master_state_reproduces_the_committed_records(pristine)
         assert json.dumps(replay[rid]) == json.dumps(committed[rid]), rid
 
 
+def test_alignment_stays_the_last_key_of_every_anchor(pristine):
+    """PR #863's frozen-bytes invariant (test_encode_479_forced_selected.py): `alignment`
+    is the last key of each anchor that carries it. Both the encoder's output and the
+    committed ledger must keep it last, on every record this batch touches (the
+    INST-f0-style SELECTED records gain measured_error*/fit_* keys that must land
+    BEFORE it). Reverting the encoder's move-to-end makes the first assert fail."""
+    _run(pristine)
+    for label, path in (("replay", pristine), ("committed", REAL)):
+        ids = _by_id(json.loads(path.read_text()))
+        with_alignment = [r for r in enc.IDS if "alignment" in ids[r]]
+        assert with_alignment, label
+        for rid in with_alignment:
+            assert list(ids[rid])[-1] == "alignment", (label, rid, list(ids[rid])[-4:])
+
+
 def test_existing_fragment_refused_before_any_ledger_write(pristine):
     changes = pristine.parent / "changes.d"
     changes.mkdir()

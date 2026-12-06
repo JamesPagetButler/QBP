@@ -283,6 +283,12 @@ def apply_edit(ed, date: str) -> None:
             status_changed[rid] = upd["status"]
         a["status"] = upd["status"]
         a["fit_history"] = upd["fit_history"]
+        # PR #863's byte-replay invariant (test_encode_479_forced_selected.py::
+        # test_committed_ledger_is_exactly_the_encoder_output): `alignment` is the LAST
+        # key of every anchor that carries it. Any key this edit appended after it
+        # (measured_error*, fit_sigma, fit_history, ...) must sit before it.
+        if "alignment" in a:
+            a["alignment"] = a.pop("alignment")
     if sigma_changed != EXPECTED_FIT_SIGMA:
         raise SystemExit(f"unexpected fit_sigma changes: {sigma_changed!r}")
     if status_changed != {k: v[1] for k, v in CAPS.items()}:
