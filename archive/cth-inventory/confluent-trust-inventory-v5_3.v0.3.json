@@ -669,7 +669,6 @@
           "fit_sigma": 15.0
         }
       ],
-      "measured_error": 0.008,
       "alignment": {
         "tag": "SELECTED",
         "basis_kind": "fitted-input",
@@ -679,7 +678,8 @@
         "convention": null,
         "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
         "ruled_by": null
-      }
+      },
+      "measured_error": 0.008
     },
     {
       "predicted_value": 0.2347,
@@ -717,7 +717,6 @@
           "fit_sigma": 85.25
         }
       ],
-      "measured_error": 4e-05,
       "alignment": {
         "tag": "SELECTED",
         "basis_kind": "fitted-input",
@@ -727,7 +726,8 @@
         "convention": "MS-bar scheme at M_Z (quoted from predicted_unit)",
         "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
         "ruled_by": null
-      }
+      },
+      "measured_error": 4e-05
     },
     {
       "predicted_value": 0.114,
@@ -765,7 +765,6 @@
           "fit_sigma": 4.444444444
         }
       ],
-      "measured_error": 0.0009,
       "alignment": {
         "tag": "SELECTED",
         "basis_kind": "fitted-input",
@@ -775,7 +774,8 @@
         "convention": "MS-bar scheme at M_Z (quoted from predicted_unit)",
         "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
         "ruled_by": null
-      }
+      },
+      "measured_error": 0.0009
     },
     {
       "predicted_value": 0.666667,
@@ -2217,8 +2217,6 @@
           "fit_sigma": 0.028571429
         }
       ],
-      "measured_error_plus": 0.39,
-      "measured_error_minus": 0.21,
       "alignment": {
         "tag": "SELECTED",
         "basis_kind": "candidate-scan",
@@ -2228,7 +2226,9 @@
         "convention": null,
         "basis": "R-OVR: record `description`: “4/3 was selected because it matches DESI, not predicted in advance”",
         "ruled_by": null
-      }
+      },
+      "measured_error_plus": 0.39,
+      "measured_error_minus": 0.21
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -3154,8 +3154,6 @@
           "fit_sigma": 0.633333333
         }
       ],
-      "measured_error_plus": 0.016,
-      "measured_error_minus": 0.015,
       "alignment": {
         "tag": "UNDECIDED",
         "basis_kind": "unruled",
@@ -3163,7 +3161,9 @@
         "convention": null,
         "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
         "ruled_by": null
-      }
+      },
+      "measured_error_plus": 0.016,
+      "measured_error_minus": 0.015
     },
     {
       "predicted_value": 69.3,
@@ -3246,7 +3246,6 @@
           "fit_sigma": 2.402684564
         }
       ],
-      "measured_error": 1.49,
       "alignment": {
         "tag": "UNDECIDED",
         "basis_kind": "unruled",
@@ -3254,7 +3253,8 @@
         "convention": null,
         "basis": "R-THM: `lean_theorem: QBP.Foundations.CPPhase.cos_sq_delta_CP` (sorry 0, verified) forces the algebraic identity; whether its physical identification was derived or chosen is not on record — ruling: derived ⇒ FORCED, chosen among candidates ⇒ SELECTED",
         "ruled_by": null
-      }
+      },
+      "measured_error": 1.49
     },
     {
       "last_tested_at": "2026-04-18T00:00:00Z",
