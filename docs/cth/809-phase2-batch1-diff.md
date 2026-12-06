@@ -55,5 +55,5 @@ byte-for-byte (same `--date`). Every changed anchor:
 `compute_fit_sigma.py` now treats a negative error, a negative pair side, or the symmetric error together with the pair as
 unusable (fit_sigma null + reason), and refuses an existing fragment slug before any ledger write. The schema guards
 (`minimum: 0` on the three error fields, `dependentRequired` both ways for the pair, `not: required
-[measured_error, measured_error_plus]`) landed upstream as schema 0.3.8 (confluent-trust#150, `13bfd94`, reviewed by cth-implementor) and are vendored
+[measured_error, measured_error_plus]`) landed upstream as schema 0.3.8 (confluent-trust#150, `13bfd94`, authored by cth-implementor, §I4 by qbp-architecture) and are vendored
 into `docs/cth/inventory.schema.v0.3.json` by this PR; the script keeps its own refusals so a malformed error never yields a silent fit_sigma.
