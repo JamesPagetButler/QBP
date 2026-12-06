@@ -627,7 +627,16 @@ def test_main_dry_run_without_pr_does_not_raise(tmp_path, monkeypatch):
 
 def test_history_source_overrides_only_the_appended_entry_source(tmp_path, monkeypatch):
     ledger_path = tmp_path / "ledger.json"
-    _write_canonical_ledger(ledger_path, _minimal_candidate_ledger())
+    led = _minimal_candidate_ledger()
+    prior = {
+        "date": "2025-01-01T00:00:00Z",
+        "fit_sigma": 99.0,
+        "predicted_value": 10.0,
+        "ledger_version": "0.9.0",
+        "source": "earlier run",
+    }
+    led["anchors"][0]["fit_history"] = [dict(prior)]
+    _write_canonical_ledger(ledger_path, led)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -642,8 +651,10 @@ def test_history_source_overrides_only_the_appended_entry_source(tmp_path, monke
         ],
     )
     cfs.main()
-    entry = json.loads(ledger_path.read_text())["anchors"][0]["fit_history"][-1]
-    assert entry["source"] == "QBP#809 phase-2 batch-1 pin"
+    hist = json.loads(ledger_path.read_text())["anchors"][0]["fit_history"]
+    assert len(hist) == 2
+    assert hist[0] == prior  # --history-source never rewrites an earlier entry
+    assert hist[-1]["source"] == "QBP#809 phase-2 batch-1 pin"
 
 
 def _two_anchor_ledger():
@@ -705,6 +716,44 @@ def test_only_with_apply_caps_never_raises_a_status(tmp_path, monkeypatch):
 def test_raw_fit_sigma_combines_prediction_error_in_quadrature():
     """Pins sigma_pred != 0 (kills the drop-quadrature mutant sigma_meas + sigma_pred)."""
     assert cfs.raw_fit_sigma(3.0, 0.0, 3.0, 4.0) == pytest.approx(0.6)
+
+
+def test_zero_error_with_nonzero_discrepancy_is_null_with_reason():
+    """measured_error == 0 is schema-legal (minimum 0). With a nonzero discrepancy the
+    fit_sigma is undefined (null + reason); with zero discrepancy it is 0.0."""
+    a = {
+        "id": "X",
+        "predicted_value": 1.0,
+        "measured_value": 0.0,
+        "measured_error": 0.0,
+    }
+    fs, reason = cfs.compute_fit_sigma_and_reason(a)
+    assert fs is None and "zero denominator" in reason
+    a["predicted_value"] = 0.0
+    assert cfs.compute_fit_sigma_and_reason(a) == (0.0, None)
+
+
+@pytest.mark.parametrize("bad", ["", " , ", ","])
+def test_only_with_no_ids_fails_closed(tmp_path, monkeypatch, bad):
+    ledger_path = tmp_path / "ledger.json"
+    _write_canonical_ledger(ledger_path, _minimal_candidate_ledger())
+    before = ledger_path.read_text()
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "compute_fit_sigma.py",
+            "--ledger",
+            str(ledger_path),
+            "--pr",
+            "900",
+            "--only",
+            bad,
+        ],
+    )
+    with pytest.raises(SystemExit):
+        cfs.main()
+    assert ledger_path.read_text() == before
 
 
 @pytest.mark.parametrize(

@@ -24,7 +24,7 @@ byte-for-byte (same `--date`). Every changed anchor:
   asymmetric +0.39/-0.21); the prediction (-0.556) is below the measurement, so the minus side faces it and fit_sigma stays 0.0286.
   Its lower side is prior-truncated in the source (a posterior width, not a Gaussian 1-sigma).
 - `discrepancy_pct` follows the ledger's convention (predicted - measured)/measured*100 (verified on untouched rows), 3
-  significant figures, recomputed on the 4 value rows that carry the field. The two source-only rows PRED-wolfenstein-A-sqrt-Q
+  significant figures, recomputed on the 4 value rows that carry the field. The two value rows PRED-wolfenstein-A-sqrt-Q
   and PRED-ckm-cp-phase-arctan-sqrt7 carry none. (Pre-existing, not in this batch: MEAS-alpha-bbn stores 0 for a measured value of 2.)
 - fit_history: new entries (MEAS-alpha, MEAS-sin2tw, MEAS-alphas, PRED-wolfenstein-A-sqrt-Q, PRED-ckm-cp-phase-arctan-sqrt7) cite
   "QBP#809 phase-2 batch-1 pin" with ledger_version = the fragment id. The cap changed no fit_sigma.
@@ -54,5 +54,6 @@ byte-for-byte (same `--date`). Every changed anchor:
 
 `compute_fit_sigma.py` now treats a negative error, a negative pair side, or the symmetric error together with the pair as
 unusable (fit_sigma null + reason), and refuses an existing fragment slug before any ledger write. The schema guards
-(`exclusiveMinimum: 0` on the three error fields, `dependentRequired` both ways for the pair, `not: required
-[measured_error, measured_error_plus]`) are a follow-up that needs the schema-axis co-sign (cth-implementor); the schema is not edited here.
+(`minimum: 0` on the three error fields, `dependentRequired` both ways for the pair, `not: required
+[measured_error, measured_error_plus]`) landed upstream as schema 0.3.8 (confluent-trust#150, `13bfd94`, reviewed by cth-implementor) and are vendored
+into `docs/cth/inventory.schema.v0.3.json` by this PR; the script keeps its own refusals so a malformed error never yields a silent fit_sigma.

@@ -43,7 +43,7 @@ def _write(path, data):
 
 @pytest.fixture()
 def pristine(tmp_path):
-    """A ledger copy with the 12 anchors reset to their pre-edit measured fields."""
+    """A ledger copy with the 11 anchors reset to their pre-edit measured fields."""
     path = tmp_path / "ledger.json"
     shutil.copy(REAL, path)
     data = json.loads(path.read_text())
@@ -116,7 +116,8 @@ def test_only_declared_records_change(pristine):
     assert list(b) == list(a)
     changed = {rid for rid in b if b[rid] != a[rid]}
     assert changed == set(enc.IDS) and len(changed) == 11
-    # and within those, only the measured_* fields moved
+    # and within those, only the pinned measurement fields and what the encoder derives from them moved
+    # (value/error/source, discrepancy_pct, fit_sigma, fit_history, and status for the 4 caps)
     for rid in changed:
         diff = {k for k in set(b[rid]) | set(a[rid]) if b[rid].get(k) != a[rid].get(k)}
         assert diff <= {

@@ -127,8 +127,9 @@ def is_candidate(anchor):
 
 def malformed_error_reason(anchor):
     """Why this anchor's error fields cannot be used, or None if they are well-formed.
-    The schema does not yet reject these (exclusiveMinimum / dependentRequired /
-    not-both guards are a schema-axis follow-up), so the script refuses them itself:
+    Schema 0.3.8 (confluent-trust#150: minimum 0 / dependentRequired / not-both guards)
+    rejects these at validation, but the script still refuses them itself, so a
+    malformed error never yields a silent fit_sigma even on a pre-0.3.8 mirror:
     a negative error, the symmetric error together with the asymmetric pair (which one
     wins would be silent), or a pair with a negative side (even the side not facing the
     prediction)."""
@@ -420,8 +421,12 @@ def main():
 
         # snapshot ids first: we look records up by id as we go via ed.record()
         candidate_ids = [a["id"] for a in L["anchors"] if is_candidate(a)]
-        if args.only:
+        if args.only is not None:
             only = [x.strip() for x in args.only.split(",") if x.strip()]
+            if not only:
+                raise SystemExit(
+                    "--only: no anchor ids given (empty list would silently select nothing or everything)"
+                )
             unknown = [x for x in only if x not in candidate_ids]
             if unknown:
                 raise SystemExit(f"--only: not a candidate anchor: {unknown}")
