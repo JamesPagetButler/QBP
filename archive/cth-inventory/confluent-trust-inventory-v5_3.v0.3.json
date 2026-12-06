@@ -662,7 +662,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 5.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": null,
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.2347,
@@ -693,7 +703,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 17.4
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": "MS-bar scheme at M_Z (quoted from predicted_unit)",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.114,
@@ -724,7 +744,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 4.333333333
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": "MS-bar scheme at M_Z (quoted from predicted_unit)",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.666667,
@@ -755,7 +785,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.6
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-theta"
+        ],
+        "convention": null,
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-theta)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 7.6,
@@ -787,7 +827,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.333333333
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 1.53,
@@ -819,7 +867,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 1.1
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 46,
@@ -854,7 +910,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.2
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 11,
@@ -886,7 +950,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 76,
@@ -918,7 +990,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 5.4
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 53,
@@ -948,7 +1028,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 39.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-TcJ-ratio"
+        ],
+        "convention": null,
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-TcJ-ratio)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 6.7,
@@ -978,7 +1068,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 7.4
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 28,
@@ -1007,7 +1105,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 4.6
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1037,7 +1143,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "testable_when": "EXP-11 (now), IR1 (2026), O5 (2028-2031), LISA (2035+)",
@@ -1154,7 +1268,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 2.28
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map chosen as best of 12 models, analysis/570-constants-target/README.md)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “One-parameter fit chi2=0.006, all other models chi2>7”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1186,7 +1310,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "testable_when": "Hyper-K (2027+), DUNE (2028+)",
@@ -1261,7 +1393,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.37
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": null,
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.666667,
@@ -1292,7 +1434,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 2.778
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "quark-triplet choice (scan of 20)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “Post-hoc observation from scanning all 20 quark triplets”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.214,
@@ -1324,7 +1476,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 1.361702128
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "algebraic-ratio choice (closest of candidates)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “No other parameter-free algebraic quantity from the crystallisation geometry is closer”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.76,
@@ -1355,7 +1517,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 21.333333333
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": null,
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1504,7 +1676,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1537,7 +1717,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1615,7 +1803,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.5774,
@@ -1645,7 +1841,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.86
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "algebraic-ratio choice (closest of candidates)"
+        ],
+        "convention": "Bistritzer-MacDonald continuum model",
+        "basis": "R-OVR: record `notes`: “Scanned multiple algebraic ratios; 1/√3 was closest”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1676,7 +1882,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1786,7 +2000,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1819,7 +2041,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.5,
@@ -1851,7 +2081,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1881,7 +2119,15 @@
       "tier": 3,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.07,
@@ -1911,7 +2157,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 1.999986
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": -0.556,
@@ -1942,7 +2196,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.028571429
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “4/3 was selected because it matches DESI, not predicted in advance”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1960,7 +2224,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-10T00:00:00Z",
@@ -1994,7 +2266,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "marginal",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2024,7 +2304,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.285714286
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2054,7 +2342,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.285714286
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-10T00:00:00Z",
@@ -2117,7 +2413,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.2
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 1,
@@ -2147,7 +2451,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2177,7 +2489,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -2195,7 +2515,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": "The tension is 4-6σ depending on methodology",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2225,7 +2553,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.039215686
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -2284,7 +2620,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.4
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Planck CMB 6-parameter fit assuming ΛCDM",
+        "basis": "R-OVR: record `notes`: “It is not derived from QBP axioms — it is imported from ΛCDM”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -2299,7 +2643,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "incoherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -2390,7 +2742,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `measured_source`: “Stelle 1977, 1978 (analytic proof)”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2406,7 +2766,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2422,7 +2790,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2438,7 +2814,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2454,7 +2838,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Modified gravity changes the Boltzmann equation predictions, so the '5×' number could shift",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2470,7 +2862,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2497,7 +2897,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 3e-10,
@@ -2528,7 +2936,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 6.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2591,7 +3007,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-14T00:00:00Z",
@@ -2664,7 +3088,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 1.222222222
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.8165,
@@ -2693,7 +3125,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.3125
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 69.3,
@@ -2769,7 +3209,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.65
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-THM: `lean_theorem: QBP.Foundations.CPPhase.cos_sq_delta_CP` (sorry 0, verified) forces the algebraic identity; whether its physical identification was derived or chosen is not on record — ruling: derived ⇒ FORCED, chosen among candidates ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-18T00:00:00Z",
@@ -2787,7 +3235,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-25T00:00:00Z",
@@ -2817,7 +3273,15 @@
       "provenance": "T",
       "status": "coherent",
       "provenance_kind": "theory-external",
-      "theory_citation": "Jido, Nagahiro & Hirenzaki 2011/2012 (Kyoto/Nara)"
+      "theory_citation": "Jido, Nagahiro & Hirenzaki 2011/2012 (Kyoto/Nara)",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “At nuclear saturation density ρ₀, ~30% chiral condensate reduction produces ~100 MeV η′ mass reduction”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2833,7 +3297,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2849,7 +3321,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 39.9,
@@ -2879,7 +3359,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.075
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2897,7 +3385,15 @@
       "tier": 3,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": "Range: 2.0-2.4 M☉ depending on EOS.",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 2.2,
@@ -2928,7 +3424,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 3,
@@ -2945,7 +3449,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.3333,
@@ -2973,7 +3485,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.6667,
@@ -2990,7 +3510,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -3022,7 +3550,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.333,
@@ -3037,7 +3573,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.1111,
@@ -3065,7 +3609,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 3,
@@ -3083,7 +3635,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -3149,7 +3709,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.714285714
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "calibrated-input",
+        "free_parameters": [
+          "z_t = 0.7 (calibrated input)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `notes`: “The transition redshift z_t = 0.7 is an INPUT (calibrated to the observed deceleration-acceleration transition), not a prediction”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -3183,7 +3753,18 @@
           "pre_reg_timestamp": "2026-10-27T19:52:36-04:00",
           "dataset_ref": "spikes/qbp-desi-fit/raw/qbp-desi-fit-r1-raw-2026-10-27.json sha256 e143b83503a17f487f1ecebf23ad25388d62e3be6d907d94e2f0290f9834700a @ 421aa94"
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "calibrated-input",
+        "free_parameters": [
+          "z_t = 0.7 (calibrated input)",
+          "(A+B)^2 = Omega_DE (calibrated input)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `notes`: “z_t and (A+B)^2 = Omega_DE were set from the same data families this fit uses”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-29T00:00:00Z",
@@ -3245,7 +3826,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-30T00:00:00Z",
@@ -3293,7 +3882,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.08
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-30T00:00:00Z",
@@ -3334,7 +3931,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 21,
@@ -3363,7 +3968,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.04,
@@ -3392,7 +4005,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-05-04T00:00:00Z",
@@ -3421,7 +4042,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-05-10T00:00:00Z",
@@ -3454,7 +4083,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 504000000000000000,
@@ -3471,7 +4108,15 @@
       "tier": 1,
       "provenance": "I",
       "status": "marginal",
-      "provenance_kind": "internal-compute"
+      "provenance_kind": "internal-compute",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 50.27,
@@ -3500,7 +4145,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.7
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "algebraic-expression choice (closest of candidates)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “The closest algebraic expression is 16π = 50.27 (2.9% off)”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-05-08T00:00:00Z",
@@ -3572,7 +4227,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "DEFN-cayley-dickson-doubling",
@@ -3722,7 +4385,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "INSIGHT-cross-platform-per-feature-class",
@@ -3760,7 +4431,15 @@
       "last_tested_at": "2026-05-01T00:00:00Z",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "INSIGHT-gamma-needs-cross-platform",
@@ -3777,7 +4456,15 @@
       "notes": "\n[Session 17, cross-platform Γ test] Synthetic 7-platform test with platform-specific non-exponential bumps gives 6.7σ separation between QBP (universal Γ) and null (platform-specific Γ) medians. 100% of QBP trials below null 5%-threshold. Pipeline characterised; real-data extension awaits IBM/NIST/Lukin/PHAIDRA curves (not just T_decay summaries).\n[Session 21] Refined: cross-platform pooling works WITHIN a feature class, not ACROSS. The variance metric washes out when feature shapes vary between platforms. Right design: group by feature class (revival/oscillation, gaussian/Lorentzian, power-law) and test universality within each.",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "OBS-btfr-z-range-validity",
@@ -3824,7 +4511,15 @@
       "notes": "Caveats: (1) σ < 40 is itself an upper limit (MCMC ran into prior); (2) M_dyn has ±0.6 dex uncertainty from inclination degeneracy; (3) 3σ velocity-gradient detection is 'tentative' per Schouws+ 2025 themselves. The authors call for deeper ALMA or NIRSpec IFS follow-up. This anchor holds the literature-derived lower bound; the cube-level verdict will replace it when the data is fetched.",
       "provenance_kind": "experiment",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "OPEN-Q-parent-bh-retardation-derivation",
@@ -3914,7 +4609,15 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-THM: `lean_theorem: QBP.Cosmo.RedshiftEvolution.a0_redshift_evolution` (sorry 0, verified) forces the algebraic identity; whether its physical identification was derived or chosen is not on record — ruling: derived ⇒ FORCED, chosen among candidates ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-a0-saturating-Fmax-7",
@@ -3956,7 +4659,15 @@
       "provenance_kind": "theory",
       "intake_note": "DOWNGRADED coherent->marginal by Oppenheimer: own Session-22 note records IFU best-fit F_max=13.4 vs claimed 7; coherent against 2x tension with own data is the self-deception pattern the rebuild kills. Reopens via OPEN-Q-parent-bh-retardation-derivation.",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-a0-saturating-matter-era",
@@ -3994,7 +4705,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "F_max (BTFR best-fit)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “Empirical fit to BTFR data”",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-a0-saturation-factor-fano",
@@ -4026,7 +4747,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "F_max (BTFR best-fit)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “The empirical best-fit a₀(z) saturation factor matches dim(Im 𝕆) = 7”",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-btfr-mass-correction",
@@ -4093,7 +4824,15 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-THM: `lean_theorem: QBP.Cosmo.RedshiftEvolution.btfr_mass_correction` (sorry 0, verified) forces the algebraic identity; whether its physical identification was derived or chosen is not on record — ruling: derived ⇒ FORCED, chosen among candidates ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-hypergraph-cmb-camb-rerun",
@@ -4188,7 +4927,15 @@
       "notes": "\n[Session 23, 2026-05-04] Literature search added: Schouws+ 2025 ALMA [OIII]88μm rotation on JADES-GS-z14-0 gives v_rot > 100 km/s (lower bound from σ<40 + v_rot/σ>2.5). Sits ABOVE saturating prediction (88) and BELOW linear prediction (118) — preliminary directional indication: linear marginally favoured. Decisive cube-level adjudication awaits actual ALMA cube fetch + pipeline run.",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-tov-mass-at-bump-peak",
@@ -4226,7 +4973,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PROOF-alpha-particle-quaternion",
@@ -5315,7 +6070,18 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "imposed target f2/f0=3",
+          "imposed target f4=0"
+        ],
+        "convention": null,
+        "basis": "R-FIT: record declares the fit (`independent: false`)",
+        "ruled_by": null
+      }
     },
     {
       "id": "FLAG-ngc2683-mass-discrepancy",
@@ -5350,7 +6116,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": null
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "FLAG-seam-dynamics-open",
@@ -5369,7 +6143,15 @@
       "notes": "|Stab|=168/7=24 is correct; the dynamics are not established. Open high-priority item (see QBP-Theory v3.1 sec 9).",
       "provenance_kind": "theory",
       "intake_batch": "509-C",
-      "intake_source": "v5_24 (QBP-web continued lineage)"
+      "intake_source": "v5_24 (QBP-web continued lineage)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-buchholtz-rijke-cd-hott",
@@ -11805,7 +12587,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 3.222222222
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `notes`: “The 0.96(3) is the zero-range universal prediction”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-gross-2009",
@@ -11832,7 +12622,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.285714286
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “consistent with the zero-range prediction 0.96(3)”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-pollack-2009",
@@ -11860,7 +12658,17 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 0.088181818
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "first of two reported ratios (22.5 vs 21.1)"
+        ],
+        "convention": "the same group reanalysed exactly these positions with finite-range corrections",
+        "basis": "R-OVR: record `notes`: “measured_error is the statistical error of the first”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-huang-2014",
@@ -11888,7 +12696,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 1.303076923
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “No QBP prediction is recorded here.”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-li6-three-component-2009",
@@ -11929,7 +12745,15 @@
           "ledger_version": "6.24.0",
           "fit_sigma": 3.0
         }
-      ]
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “against the mass-ratio-universal e^{π/s₀} ≈ 4.9 for this system”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-moretti-oppio-2019",
