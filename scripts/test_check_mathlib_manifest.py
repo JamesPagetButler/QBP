@@ -97,6 +97,44 @@ def test_gen_bad_json_allowlist_is_clear_error(tmp_path):
     assert r.returncode == 2 and "Traceback" not in r.stderr
 
 
+def test_gen_missing_vacuity_allowlist_is_clear_error(tmp_path):
+    r = gen(
+        "--modules",
+        "A",
+        "--out-dir",
+        str(tmp_path / "o"),
+        "--allowlist",
+        "",
+        "--vacuity-allowlist",
+        str(tmp_path / "nope.json"),
+    )
+    assert (
+        r.returncode == 2
+        and "--vacuity-allowlist" in r.stderr
+        and "Traceback" not in r.stderr
+    )
+
+
+def test_gen_bad_json_vacuity_allowlist_is_clear_error(tmp_path):
+    bad = tmp_path / "v.json"
+    bad.write_text("{oops")
+    r = gen(
+        "--modules",
+        "A",
+        "--out-dir",
+        str(tmp_path / "o"),
+        "--allowlist",
+        "",
+        "--vacuity-allowlist",
+        str(bad),
+    )
+    assert (
+        r.returncode == 2
+        and "--vacuity-allowlist" in r.stderr
+        and "Traceback" not in r.stderr
+    )
+
+
 def test_gen_unwritable_out_dir_is_clear_error(tmp_path):
     blocker = tmp_path / "file"
     blocker.write_text("x")
