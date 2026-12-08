@@ -1,0 +1,22 @@
+{
+  "issue": 809,
+  "slug": "phase2-batch1-pins",
+  "pr": 862,
+  "encoder": "scripts/encode_809_phase2_batch1.py",
+  "note": "QBP#809 phase 2 (AC2), batch 1: measured_value / measured_error / measured_source pinned against primary text for 11 anchors, by the confined writer. 6 value changes (MEAS-alpha 127.95±0.02 -> 127.930±0.008; MEAS-sin2tw 0.23122±0.0002 -> 0.23129±0.00004; MEAS-alphas 0.1179 -> 0.1180 ±0.0009; OBS-desi-4thirds -> asymmetric +0.39/-0.21; PRED-wolfenstein-A-sqrt-Q 0.814±0.008 -> 0.826 +0.016/-0.015; PRED-ckm-cp-phase-arctan-sqrt7 68±2 -> 65.72±1.49 deg) and 5 source-string-only changes (value and error already matched the source); discrepancy_pct recomputed on the value rows that carry it. fit_sigma/fit_history recomputed by compute_fit_sigma.evaluate in the same session (MEAS-alpha 15.0, MEAS-sin2tw 85.25, MEAS-alphas 4.444, PRED-wolfenstein-A-sqrt-Q 0.633, PRED-ckm-cp-phase-arctan-sqrt7 2.403). One-way status cap applied to the 4 pinned rows only, per qbp-oppenheimer's ruling on PR #862: MEAS-alpha and MEAS-sin2tw coherent -> incoherent, MEAS-alphas and REF-efimov-ulmanis-2016 coherent -> marginal; CONSTRAINT-ynu, PRED-holographic-boundary-gravity and REF-efimov-kraemer-2006 stay uncapped until batch 2. Not edited: MEAS-koide, OBS-cbt-koide, MEAS-G-bbn, MEAS-G-cmb, MEAS-jwst-alpha-constraint, EXT-omega-dm, INSIGHT-branch-A-hypergraph-boundary, OBS-cmb-314 and every cannot_pin / no_measurement row (reasons in docs/cth/809-phase2-batch1-diff.md). Encoding: qbp-implementor writer lane; theory review of AC2/AC5 by qbp-oppenheimer.",
+  "touched_ids": [
+    "MEAS-alpha",
+    "MEAS-alpha-bbn",
+    "MEAS-alphas",
+    "MEAS-sin2tw",
+    "OBS-desi-4thirds",
+    "PRED-ckm-cp-phase-arctan-sqrt7",
+    "PRED-cosmic-birefringence",
+    "PRED-lambda-as-cross-term",
+    "PRED-wolfenstein-A-sqrt-Q",
+    "REF-efimov-huang-2014",
+    "REF-efimov-ulmanis-2016"
+  ],
+  "version": null,
+  "date": null
+}
