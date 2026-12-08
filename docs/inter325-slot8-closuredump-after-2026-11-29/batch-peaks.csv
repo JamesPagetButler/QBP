@@ -1,0 +1,14 @@
+batch,exit,peak_rss_kb,wall_s,avail_gb_before
+batch1_after,0,1570616,4,15
+batch2_after,0,1572296,4,15
+batch3_after,0,1570820,3,15
+batch4_after,0,1574252,5,15
+batch5_after,0,1574500,4,15
+batch6_after,0,1572976,4,15
+batch7_after,0,1572868,4,15
+batch8_after,0,1572872,3,15
+batch9_after,0,4177560,55,15
+batch10_after,0,4178064,188,15
+batch11_after,0,4179712,79,14
+batch12_after,0,4207088,99,14
+batch13_after,0,4181572,55,14

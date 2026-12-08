@@ -15,6 +15,11 @@
 # verbatim against the ledger, so a ledger edit that moves a quoted field fails
 # here with the anchor named (fix = update the quote in OVERRIDES). Same
 # placement rationale as #736.
+#
+# Also runs the #479 alignment-encoder tests (PR #863 Red Team item 2): the
+# committed ledger must equal the encoder's output, so a schema-consistent but
+# wrong tag (e.g. a SELECTED record flipped to FORCED) or a caveat quote that
+# left its record fails on every PR. Pure Python + jsonschema; no prover tools.
 name: "Tenancy XRef Lint"
 
 on:
@@ -32,20 +37,18 @@ on:
       - "scripts/list_numeric_anchors.py"
       - "scripts/test_list_numeric_anchors.py"
       - "archive/cth-inventory/confluent-trust-inventory-*.v0.3.json"
+      - "archive/cth-inventory/changes.d/**"
+      - "docs/cth/inventory.schema.v0.3.json"
+      - "scripts/encode_479_forced_selected.py"
+      - "scripts/test_encode_479_forced_selected.py"
+      - "scripts/cth_ledger_edit.py"
+      - "scripts/ledger_fragment.py"
+  # No paths filter on pull_request: this check is a required status check
+  # (#738 AC3), and a path-filtered required check never starts on PRs
+  # outside its paths, so those PRs would wait forever. It runs in ~10 s.
   pull_request:
     branches:
       - master
-    paths:
-      - "docs/qbp-federation-tenancy.md"
-      - "scripts/tenancy_xref_linter.py"
-      - "scripts/test_tenancy_xref_linter.py"
-      - ".github/workflows/tenancy-xref-lint.yml"
-      - "research/**"
-      - "scripts/check_prediction_classification.py"
-      - "scripts/test_check_prediction_classification.py"
-      - "scripts/list_numeric_anchors.py"
-      - "scripts/test_list_numeric_anchors.py"
-      - "archive/cth-inventory/confluent-trust-inventory-*.v0.3.json"
 
 jobs:
   tenancy-xref-lint:
@@ -98,3 +101,9 @@ jobs:
 
       - name: "#479 lister self-test (adversarial synthetic ledgers + real-ledger invariants)"
         run: python3 scripts/test_list_numeric_anchors.py
+
+      - name: "Install pytest + jsonschema (#479 encoder tests; no prover tools)"
+        run: pip install --no-cache-dir pytest==9.2.0 jsonschema==4.21.1
+
+      - name: "#479 alignment encoder: committed ledger = encoder output; schema conditions; drift checks"
+        run: python3 -m pytest -q -p no:cacheprovider scripts/test_encode_479_forced_selected.py

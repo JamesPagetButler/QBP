@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/JamesPagetButler/confluent-trust/schema/inventory.schema.v0.3.8.json",
-  "x-schema-semver": "0.3.8",
+  "$id": "https://github.com/JamesPagetButler/confluent-trust/schema/inventory.schema.v0.3.9.json",
+  "x-schema-semver": "0.3.9",
   "title": "CTH Inventory",
-  "description": "Confluent Trust Hypergraph inventory document. Conforms to Theory v0.2 §4.1 plus the §2.9 fork extension. Both v0.1 (path_a/path_b) and v0.2 (paths[]) confluence shapes are accepted; the Go store normalizes to N-ary on load. The schema-document semver (x-schema-semver, mirrored in $id) is distinct from both the programme content version and the schema_version generation — see doc/design/schema-change-propagation.md §4. 0.3.1 (minor, additive): killed_by/killed_note/review_flag (#93), foundation_batch (#96), class_floors (contextus PR #32 Q1). 0.3.2 (minor, additive): axis_trust/locale_domain/cluster_state (sheaf trust, #95/inter#41 Decision 2). 0.3.3 (minor, additive): 'derivation' provenance_kind + C1 relaxed to admit proof-fields (proof_state/proof_language/theorems/verification) on {proof, derivation} so a kernel-verified derivation can SHOW its Lean (FAULT-S4-005 burn-down, QBP#621; cth-implementor ruling live-test seq=1041). 0.3.4 (minor, additive): decision_state (open|settled) + kill_condition (array of {kill, closure, discharge} Impasse Records) on roots; four QBP-general top-level root lists (meta_principles, interpretations, retired_axioms, retired_principles) promoted to $defs; the decision_state:open ⇒ non-empty kill_condition invariant is schema-enforced (FAULT-S4-005 four-bucket / #654 D3; cth-implementor, confluent-trust #102/#103). 0.3.5 (minor, additive): proof_assistants [{assistant∈{lean4,coq,agda}, evidence_ref, trust_check}] on proof + derivation anchors — PA (proof-assistant count) grading, DERIVED from Notary evidence at evidence_ref, never typed; trust_check is veto-only (confluent-trust#108 / inter#150 PA grading; cth-implementor). 0.3.6 (minor, additive, partial — inter#238 landing, confluent-trust#132 AC1/AC2/AC5/AC7; AC3/AC4/AC6/AC8 follow once the cross-repo leg-graph design note with Edda lands): e_axis (EAxis: unconfronted/consistent/validated/falsified, post_hoc/tension flags, sigma_pred/trials; post_hoc never validated, no sigma_pred caps at consistent) and evidence_ref[] (EvidenceRecord: internal/external, value/uncertainty/coverage/systematics/threshold/measurement_chain; pre_registered:true requires pre_reg_ref on either kind, external additionally requires a timestamp) on Anchor — both additive and optional. trl[] (TRLRecord: environment∈{lab,relevant,operational} required except at trl_criterion.level 1-2, environment:lab caps level at 4, trl_criterion{level,text}, satisfies as a required non-empty string, fl_at_sha, optional release_id/evidence_ref[]) and remediation[] (RemediationRecord: unfixed_ref+fixed_ref+scope_review_ref required, reproducible:false requires soak_ref in place of regression_test_ref, otherwise regression_test_ref is required) on Anchor (qbp-architecture §I4 fix round, confluent-trust#133). 0.3.7 (minor, additive — inter#238 R11.1'; confluent-trust#132 AC6, qbp-architecture §I4 fix round): adverse_finding[] (AdverseFindingRecord: record_kind∈{finding,flag}; record_kind:finding requires filer, severity (the full vector, structurally requiring a ':' or '/' so a bare class word can't pass), severity_class∈{critical,major,minor}, affects {from,to,provenance} (none empty-string), state∈{reported,confirmed,dismissed,not-reproduced}, and at least one of reproducer/external_ref (neither empty-string); state:dismissed additionally requires dismissal_evidence — a record missing any of these is only ever record_kind:flag, per R11.1' 'a report missing these is a flag, never a hold') on Anchor. 0.3.8 (minor, additive; QBP-local-awaiting-upstream — QBP#809 phase 1, beekeeper ruling 2026-11-13, inter#238 D3 'fed-sigma-v1' threshold refinement; cth-implementor schema-axis co-sign given, confluent-trust#135 filed as the canonical upstream tracking issue): measured_error documented as 1σ (68% CL); optional asymmetric measured_error_plus/measured_error_minus; measured_source gets a minLength:1 floor (must be a non-empty citation string; content-filling is phase 2); computed fit_sigma (number|null) with a required fit_sigma_reason when null (FitSigmaNeedsReason conditional, same shape as OpenNeedsKill); append-only fit_history[] of {date, predicted_value, source, ledger_version, fit_sigma} FitHistoryEntry records. fit_sigma/fit_history are COMPUTED by scripts/compute_fit_sigma.py, never hand-entered. Vendored base re-synced to real upstream 0.3.7 in this same PR (confluent-trust#135 catch): the prior vendored copy called itself '0.3.6' while carrying only this fit_sigma delta on a stale Oct-2 0.3.5 base, colliding with upstream's real 0.3.6 (confluent-trust#133, e_axis/evidence_ref/trl/remediation) and 0.3.7 (confluent-trust#134, adverse_finding).",
+  "description": "Confluent Trust Hypergraph inventory document. Conforms to Theory v0.2 §4.1 plus the §2.9 fork extension. Both v0.1 (path_a/path_b) and v0.2 (paths[]) confluence shapes are accepted; the Go store normalizes to N-ary on load. The schema-document semver (x-schema-semver, mirrored in $id) is distinct from both the programme content version and the schema_version generation — see doc/design/schema-change-propagation.md §4. 0.3.1 (minor, additive): killed_by/killed_note/review_flag (#93), foundation_batch (#96), class_floors (contextus PR #32 Q1). 0.3.2 (minor, additive): axis_trust/locale_domain/cluster_state (sheaf trust, #95/inter#41 Decision 2). 0.3.3 (minor, additive): 'derivation' provenance_kind + C1 relaxed to admit proof-fields (proof_state/proof_language/theorems/verification) on {proof, derivation} so a kernel-verified derivation can SHOW its Lean (FAULT-S4-005 burn-down, QBP#621; cth-implementor ruling live-test seq=1041). 0.3.4 (minor, additive): decision_state (open|settled) + kill_condition (array of {kill, closure, discharge} Impasse Records) on roots; four QBP-general top-level root lists (meta_principles, interpretations, retired_axioms, retired_principles) promoted to $defs; the decision_state:open ⇒ non-empty kill_condition invariant is schema-enforced (FAULT-S4-005 four-bucket / #654 D3; cth-implementor, confluent-trust #102/#103). 0.3.5 (minor, additive): proof_assistants [{assistant∈{lean4,coq,agda}, evidence_ref, trust_check}] on proof + derivation anchors — PA (proof-assistant count) grading, DERIVED from Notary evidence at evidence_ref, never typed; trust_check is veto-only (confluent-trust#108 / inter#150 PA grading; cth-implementor). 0.3.6 (minor, additive, partial — inter#238 landing, confluent-trust#132 AC1/AC2/AC5/AC7; AC3/AC4/AC6/AC8 follow once the cross-repo leg-graph design note with Edda lands): e_axis (EAxis: unconfronted/consistent/validated/falsified, post_hoc/tension flags, sigma_pred/trials; post_hoc never validated, no sigma_pred caps at consistent) and evidence_ref[] (EvidenceRecord: internal/external, value/uncertainty/coverage/systematics/threshold/measurement_chain; pre_registered:true requires pre_reg_ref on either kind, external additionally requires a timestamp) on Anchor — both additive and optional. trl[] (TRLRecord: environment∈{lab,relevant,operational} required except at trl_criterion.level 1-2, environment:lab caps level at 4, trl_criterion{level,text}, satisfies as a required non-empty string, fl_at_sha, optional release_id/evidence_ref[]) and remediation[] (RemediationRecord: unfixed_ref+fixed_ref+scope_review_ref required, reproducible:false requires soak_ref in place of regression_test_ref, otherwise regression_test_ref is required) on Anchor (qbp-architecture §I4 fix round, confluent-trust#133). 0.3.7 (minor, additive — inter#238 R11.1'; confluent-trust#132 AC6, qbp-architecture §I4 fix round): adverse_finding[] (AdverseFindingRecord: record_kind∈{finding,flag}; record_kind:finding requires filer, severity (the full vector, structurally requiring a ':' or '/' so a bare class word can't pass), severity_class∈{critical,major,minor}, affects {from,to,provenance} (none empty-string), state∈{reported,confirmed,dismissed,not-reproduced}, and at least one of reproducer/external_ref (neither empty-string); state:dismissed additionally requires dismissal_evidence — a record missing any of these is only ever record_kind:flag, per R11.1' 'a report missing these is a flag, never a hold') on Anchor. 0.3.8 (minor, additive; confluent-trust#135 — the canonical filing of QBP#809 phase 1 plus the schema guards, QBP#862 Red Team / beekeeper ruling 2026-12-02): measured_error documented as 1σ (68% CL); optional asymmetric measured_error_plus/measured_error_minus; measured_source gets a minLength:1 floor; computed fit_sigma (number|null) with a required fit_sigma_reason when null (FitSigmaNeedsReason, OpenNeedsKill shape); append-only fit_history[] of FitHistoryEntry {date, predicted_value, source, ledger_version, fit_sigma}. Guards (reject only records that were already malformed): measured_error/_plus/_minus carry minimum:0 (AC6; 0 admitted — a zero error with a nonzero discrepancy is a real undefined-fit_sigma case); _plus and _minus are both-or-neither (AC7, dependentRequired both ways); an asymmetric pair must not coexist with the symmetric measured_error (AC8). fit_sigma/fit_history are COMPUTED, never hand-entered. 0.3.9 (minor, additive; QBP-local-awaiting-upstream — QBP#479 AC1/AC3, shape ruled by cth-implementor on QBP PR #769 issuecomment-6390858103 Q1–Q9; confluent-trust#122 is the canonical upstream tracking issue): optional `alignment` object on Anchor (Alignment: tag ∈ {FORCED, SELECTED, UNDECIDED} — the record's OWN basis, the effective tag derived never stored; tag, basis_kind, basis and free_parameters required; tag and basis_kind coupled (FORCED ⇒ algebra-*/external-*/measurement-only with free_parameters empty, SELECTED ⇒ fitted-input/calibrated-input/candidate-scan with at least one free parameter or imposed target, UNDECIDED ⇒ unruled with free_parameters empty); free_parameters uniqueItems; convention = the Q9 model- or scheme-dependence caveat only, the citation staying in measured_source; ruled_by). The SELECTED value's description carries the #479 AC3 sentence (Q5), so no record repeats it.",
   "type": "object",
   "required": ["programme", "version", "axioms", "anchors", "chains"],
   "additionalProperties": true,
@@ -102,28 +102,68 @@
         }
       ]
     },
+    "FitHistoryEntry": {
+      "type": "object",
+      "description": "One append-only fit_sigma evaluation record on an Anchor (v0.3.8, QBP#809 phase 1; computed, never hand-entered). fit_history is append-only: an existing entry is never edited or removed, only a new one appended — a future PR may read its length as a trials count.",
+      "required": ["date", "predicted_value", "source", "ledger_version", "fit_sigma"],
+      "properties": {
+        "date":            { "type": "string", "description": "Timestamp of this evaluation run (ISO 8601)." },
+        "predicted_value": { "type": "number", "description": "The anchor's predicted_value at evaluation time." },
+        "source":          { "type": "string", "minLength": 1, "description": "Reference to the PR/spike/'leader' that produced the predicted value being evaluated — best-effort from existing provenance fields; an honest 'unresolved' placeholder is valid here, never omitted." },
+        "ledger_version":  { "type": "string", "description": "The inventory version (or, post-freeze, the run's fragment id) this evaluation was computed against/written into." },
+        "fit_sigma":       { "type": ["number", "null"], "description": "The fit_sigma computed on this run; null if undefined at that time." }
+      },
+      "additionalProperties": true
+    },
+    "FitSigmaNeedsReason": {
+      "description": "Shared conditional (v0.3.8, QBP#809 phase 1): when an anchor's computed fit_sigma is explicitly null, fit_sigma_reason must say why — never a silent null. Mirrors OpenNeedsKill's shape. Referenced from the allOf of Anchor.",
+      "if":   { "properties": { "fit_sigma": { "const": null } }, "required": ["fit_sigma"] },
+      "then": { "required": ["fit_sigma_reason"], "properties": { "fit_sigma_reason": { "type": "string", "minLength": 1 } } }
+    },
     "OpenNeedsKill": {
       "description": "Shared conditional (v0.3.4): a root with decision_state 'open' must carry a non-empty kill_condition. Referenced from the allOf of Axiom, MetaPrinciple and Interpretation.",
       "if":   { "properties": { "decision_state": { "const": "open" } }, "required": ["decision_state"] },
       "then": { "required": ["kill_condition"], "properties": { "kill_condition": { "type": "array", "minItems": 1 } } }
     },
-    "FitSigmaNeedsReason": {
-      "description": "Shared conditional (v0.3.8, QBP#809 phase 1): when an anchor's computed fit_sigma is explicitly null (no usable 1σ measured error yet, or an undefined zero-denominator case), fit_sigma_reason must say why — never a silent null. Mirrors OpenNeedsKill's shape. Referenced from the allOf of Anchor.",
-      "if":   { "properties": { "fit_sigma": { "const": null } }, "required": ["fit_sigma"] },
-      "then": { "required": ["fit_sigma_reason"], "properties": { "fit_sigma_reason": { "type": "string", "minLength": 1 } } }
-    },
-    "FitHistoryEntry": {
+    "Alignment": {
       "type": "object",
-      "description": "One append-only fit_sigma evaluation record on an Anchor (v0.3.8, QBP#809 phase 1; computed by scripts/compute_fit_sigma.py, never hand-entered). `fit_history` is append-only: an existing entry is never edited or removed, only a new one appended — a future PR may read its length as a trials count.",
-      "required": ["date", "predicted_value", "source", "ledger_version", "fit_sigma"],
+      "description": "How a numeric anchor's number is fixed (v0.3.9, QBP-local-awaiting-upstream — QBP#479, shape ruled by cth-implementor on QBP PR #769 issuecomment-6390858103 Q1–Q9; canonical tracking issue confluent-trust#122). `tag` is the record's OWN basis only (Q4): the effective tag (`alignment_effective`, the weakest link SELECTED < UNDECIDED < FORCED over the prediction_chain derivation closure, the pa_local/pa_effective pattern) is DERIVED by tooling (scripts/list_numeric_anchors.py --effective) and never stored, and neither is the free-choice count (Q6). An absent `alignment` means 'not yet assessed'; UNDECIDED is a stored, assessed value (Q3). `inputs[]` records do not carry it (Q8).",
+      "required": ["tag", "basis_kind", "basis", "free_parameters"],
       "properties": {
-        "date":            { "type": "string", "description": "Timestamp of this evaluation run (ISO 8601)." },
-        "predicted_value": { "type": "number", "description": "The anchor's predicted_value at evaluation time." },
-        "source":          { "type": "string", "minLength": 1, "description": "Reference to the PR/spike/'leader' that produced the predicted value being evaluated — best-effort from existing provenance fields (theory_citation/theory_url/theory_doi/foundation_batch) until AC2 backfills a real per-anchor citation; an honest 'unresolved' placeholder is valid here, never omitted." },
-        "ledger_version":  { "type": "string", "description": "The inventory `version` this evaluation was computed against/written into." },
-        "fit_sigma":        { "type": ["number", "null"], "description": "The fit_sigma computed on this run; null if undefined at that time (mirrors the anchor-level field at the moment of this evaluation)." }
+        "tag": {
+          "oneOf": [
+            { "const": "FORCED",    "description": "No free choice on record: the number is fixed by an external datum or measurement, an external theorem, or the algebra. Always read with basis_kind: FORCED with an external-* or measurement-only basis is NOT forced by the algebra and carries no QBP-derivation evidential weight (Q9)." },
+            { "const": "SELECTED",  "description": "The record's own fields show a free choice fixing the number: a fitted or calibrated input, or a choice among scanned candidates, named in free_parameters (Q5: the mechanism lives in free_parameters). G₂-trivial: zero independent evidential weight." },
+            { "const": "UNDECIDED", "description": "Assessed, but the record's own fields show neither a derivation that fixes the number nor a selection step; a ruling (ruled_by) moves it. Distinct from an absent alignment, which means not yet assessed (Q3)." }
+          ]
+        },
+        "basis_kind": {
+          "type": "string",
+          "enum": ["algebra-theorem", "algebra-identity", "external-theorem", "external-datum", "measurement-only", "fitted-input", "calibrated-input", "candidate-scan", "unruled"],
+          "description": "REQUIRED companion of tag (Q9), so FORCED/external-datum can never be read as FORCED/algebra. Model-dependence is not a basis_kind (Q9: a second axis); it goes in convention."
+        },
+        "free_parameters": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "The record's OWN free parameters, or the imposed targets / selections that fix the number (ids or short names); [] when FORCED." },
+        "convention":      { "type": ["string", "null"], "description": "Model- or scheme-dependence caveat on how the number is aligned (Q9), e.g. a model-dependent fit; null when there is none. The citation is NOT copied here: it stays single-sourced in the record's `measured_source`." },
+        "basis":           { "type": "string", "minLength": 1, "description": "The rule, record field or theorem the tag rests on." },
+        "ruled_by":        { "type": ["string", "null"], "description": "Issue/comment URL of the ruling that moved the tag off the lister's reading; null when the tag is read from the record's own fields." }
       },
-      "additionalProperties": true
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if":   { "properties": { "tag": { "const": "FORCED" } }, "required": ["tag"] },
+          "then": { "properties": { "free_parameters": { "maxItems": 0 },
+            "basis_kind": { "enum": ["algebra-theorem", "algebra-identity", "external-theorem", "external-datum", "measurement-only"] } } }
+        },
+        {
+          "if":   { "properties": { "tag": { "const": "SELECTED" } }, "required": ["tag"] },
+          "then": { "properties": { "free_parameters": { "minItems": 1 },
+            "basis_kind": { "enum": ["fitted-input", "calibrated-input", "candidate-scan"] } } }
+        },
+        {
+          "if":   { "properties": { "tag": { "const": "UNDECIDED" } }, "required": ["tag"] },
+          "then": { "properties": { "free_parameters": { "maxItems": 0 }, "basis_kind": { "const": "unruled" } } }
+        }
+      ]
     },
     "ProofState": {
       "type": "string",
@@ -453,14 +493,15 @@
         "predicted_value":           { "type": "number" },
         "predicted_unit":            { "type": "string" },
         "measured_value":            { "type": "number" },
-        "measured_error":            { "type": "number", "description": "1σ (68% CL) symmetric measurement uncertainty on measured_value (v0.3.8 convention, QBP#809 phase 1). Use measured_error_plus/measured_error_minus instead when the error is asymmetric." },
-        "measured_error_plus":       { "type": "number", "description": "1σ (68% CL) upper (positive-direction) measurement uncertainty, for an asymmetric error bar (v0.3.8). Paired with measured_error_minus; measured_error is the symmetric case." },
-        "measured_error_minus":      { "type": "number", "description": "1σ (68% CL) lower (negative-direction) measurement uncertainty, for an asymmetric error bar (v0.3.8). Paired with measured_error_plus." },
-        "measured_source":           { "type": "string", "minLength": 1, "description": "The specific paper/PDG table+edition (or equivalent) this measured_value/measured_error was pinned from. Free text; non-empty is schema-enforced (v0.3.8), the citation's actual content is a phase-2 backfill concern (QBP#809 AC2), not validated here." },
-        "discrepancy_pct":           { "type": "number" },
-        "fit_sigma":                 { "type": ["number", "null"], "description": "Computed (never hand-entered, v0.3.8, QBP#809 phase 1): |predicted_value - measured_value| / sqrt(sigma_meas^2 + sigma_pred^2), sigma_meas from measured_error (or the measured_error_plus/measured_error_minus pair), sigma_pred = 0 until a prediction-error field exists. null when no usable 1σ measured error is pinned yet, or the zero-denominator case is undefined — see fit_sigma_reason. Drives the one-way status cap in scripts/compute_fit_sigma.py (never raises status, only lowers/caps it)." },
+        "measured_error":            { "type": "number", "minimum": 0, "description": "1σ (68% CL) symmetric measurement uncertainty on measured_value (v0.3.8 convention, QBP#809 phase 1). Non-negative (v0.3.8 guard, confluent-trust#135 AC6; 0 is admitted — a zero error with a nonzero discrepancy is a real, undefined-fit_sigma case). Use measured_error_plus/measured_error_minus instead when the error is asymmetric; never both (AC8)." },
+        "measured_error_plus":       { "type": "number", "minimum": 0, "description": "1σ (68% CL) upper (positive-direction) measurement uncertainty, for an asymmetric error bar (v0.3.8). Non-negative (AC6). Paired with measured_error_minus — both or neither (AC7) — and exclusive with the symmetric measured_error (AC8)." },
+        "measured_error_minus":      { "type": "number", "minimum": 0, "description": "1σ (68% CL) lower (negative-direction) measurement uncertainty, for an asymmetric error bar (v0.3.8), stored as a non-negative magnitude (AC6). Paired with measured_error_plus — both or neither (AC7) — and exclusive with the symmetric measured_error (AC8)." },
+        "measured_source":           { "type": "string", "minLength": 1, "description": "The specific paper/PDG table+edition (or equivalent) this measured_value/measured_error was pinned from. Free text; non-empty is schema-enforced (v0.3.8, AC2); the citation's actual content is not validated here." },
+        "fit_sigma":                 { "type": ["number", "null"], "description": "Computed (never hand-entered, v0.3.8, QBP#809 phase 1): |predicted_value - measured_value| / sqrt(sigma_meas^2 + sigma_pred^2), sigma_meas from measured_error (or the measured_error_plus/measured_error_minus pair), sigma_pred = 0 until a prediction-error field exists. null when no usable 1σ measured error is pinned yet, or the zero-denominator case is undefined — see fit_sigma_reason." },
         "fit_sigma_reason":          { "type": "string", "minLength": 1, "description": "Required when fit_sigma is null (FitSigmaNeedsReason conditional, v0.3.8): why fit_sigma could not be computed on the last evaluation." },
-        "fit_history":               { "type": "array", "items": { "$ref": "#/$defs/FitHistoryEntry" }, "description": "Append-only log of fit_sigma evaluations (v0.3.8, QBP#809 phase 1) — never overwritten, only appended by scripts/compute_fit_sigma.py." },
+        "fit_history":               { "type": "array", "items": { "$ref": "#/$defs/FitHistoryEntry" }, "description": "Append-only log of fit_sigma evaluations (v0.3.8, QBP#809 phase 1) — never overwritten, only appended by the computing script." },
+        "alignment":                 { "$ref": "#/$defs/Alignment", "description": "FORCED/SELECTED/UNDECIDED classification of a numeric anchor's OWN basis (v0.3.9, QBP-local-awaiting-upstream, QBP#479 / confluent-trust#122). Optional and additive; the effective tag is derived, never stored." },
+        "discrepancy_pct":           { "type": "number" },
         "last_tested_at":            { "type": ["string", "null"], "format": "date-time" },
         "inherited_from":            { "type": "string" },
         "inherited_at":              { "type": "string" },
@@ -498,6 +539,15 @@
       },
       "additionalProperties": true,
       "allOf": [
+        { "$ref": "#/$defs/FitSigmaNeedsReason" },
+        {
+          "description": "v0.3.8 guard AC7 (confluent-trust#135): measured_error_plus and measured_error_minus are both or neither — a one-sided asymmetric pair is malformed.",
+          "dependentRequired": { "measured_error_plus": ["measured_error_minus"], "measured_error_minus": ["measured_error_plus"] }
+        },
+        {
+          "description": "v0.3.8 guard AC8 (confluent-trust#135): an asymmetric pair must not coexist with the symmetric measured_error. (With AC7, the pair is both-or-neither, so plus alone stands for the pair.)",
+          "not": { "required": ["measured_error", "measured_error_plus"] }
+        },
         {
           "if": {
             "properties": { "provenance_kind": { "not": { "enum": ["proof", "derivation"] } } },
@@ -525,8 +575,7 @@
               }
             }
           }
-        },
-        { "$ref": "#/$defs/FitSigmaNeedsReason" }
+        }
       ]
     },
     "Input": {
