@@ -379,7 +379,7 @@ theorem crackV_half : crackV (1/2 : ℝ) = 0 := by
   rw [max_eq_right (by linarith : (1 / 2 : ℝ) - 1 ≤ 0)]
 
 /-- The separating open: `(-∞, 1/4) ∪ {V ≠ 0}`. -/
-def crackU : Opens ℝ := ⟨Set.Iio (1/4 : ℝ), isOpen_Iio⟩ ⊔ nonVac crackV
+noncomputable def crackU : Opens ℝ := ⟨Set.Iio (1/4 : ℝ), isOpen_Iio⟩ ⊔ nonVac crackV
 
 /-- **The crack.**  `crackU` is fixed by the `V`-natural nucleus `vacNucleus crackV`
 and it separates two points of the *same* level set `{V = 0}`.  So a `V`-natural

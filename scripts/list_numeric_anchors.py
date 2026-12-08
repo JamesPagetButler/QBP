@@ -20,19 +20,26 @@ and never another record — AC4 ruling Q4, PR #769: the stored `alignment.tag` 
           `inputs[]` id or an `INST-` anchor)                -> SELECTED (the record itself cites
                                                                 the fitted input; dof = inputs named)
   R-EXT   prediction_chain == [], provenance_kind in {experiment, theory-external}, and NO
-          predicted-side field                               -> FORCED (external datum; no QBP
+          predicted number (no numeric `predicted_value` or other PREDICTED_SIDE_FIELDS
+          entry; a `predicted_unit` is NOT tested and may be present; the chain is empty
+          by this rule — QBP#872)                            -> FORCED (external datum; no QBP
                                                                 number in the record at all).
           A record with a predicted-side number and an empty chain falls through: an empty
           chain is absence of a RECORDED dof, not evidence of none (Red Team S1). Where the
           predicted number is the external theory's own, the record says so and R-OVR cites it.
-  R-MEAS  has measured_value and NO predicted-side field     -> FORCED (external measurement only;
-                                                                nothing QBP-side to be forced/selected)
-  R-THM   provenance_kind == proof, lean_theorem, sorry_count 0, verification.result verified
-                                                             -> UNDECIDED (the algebraic identity is
+  R-MEAS  has measured_value and NO predicted number (no numeric `predicted_value` or other
+          PREDICTED_SIDE_FIELDS entry; a `predicted_unit` or `prediction_chain` is NOT tested
+          and may be present; provenance_kind is NOT tested — QBP#872)
+                                                             -> FORCED (a measured value with no
+                                                                predicted number; no QBP-side number
+                                                                to be forced/selected)
+  R-THM   lean_theorem, sorry_count 0, verification.result verified (any provenance_kind;
+          PR #863 issuecomment-7388468463)                   -> UNDECIDED (the algebraic identity is
                                                                 forced by the theorem; whether the
                                                                 physical identification was derived
                                                                 or chosen is not on record)
-  default                                                    -> UNDECIDED (ruling needed: a Lean
+  default no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; it inspects no record
+          text and no theorem metadata                       -> UNDECIDED (ruling needed: a Lean
                                                                 derivation of the number from the
                                                                 chain => FORCED; a named selection
                                                                 step => SELECTED)
@@ -78,13 +85,16 @@ import argparse
 import glob
 import json
 import os
+import pathlib
 import re
+import subprocess
 import sys
 from collections import Counter, defaultdict
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)  # sibling scripts/ledger_version.py
 LEDGER_DIR = os.path.join(REPO_ROOT, "archive", "cth-inventory")
 LEDGER_GLOB = "confluent-trust-inventory-*.v0.3.json"
 
@@ -122,13 +132,15 @@ RANK_TAG = {v: k for k, v in TAG_RANK.items()}
 G2_TRIVIAL_NOTE = "G₂-trivial: zero independent evidential weight."
 ORIENTATION_RE = re.compile(r"furey|baez|orientation|fano", re.IGNORECASE)
 
-# Record-cited overrides. Each entry: (tag, field, verbatim quote, free-parameter name or
-# None, basis). The quote MUST be a substring of the named field of the live record;
+# Record-cited overrides. Each entry: (tag, field, verbatim quote, free-parameter name, a
+# tuple of names when the quote names more than one, or None, basis). The quote MUST be a
+# substring of the named field of the live record;
 # `verify_overrides` raises otherwise. Adding a row here = citing the record, not deciding
 # physics. Records that DISCLAIM a prediction ("IDENTIFICATION not prediction", "does not
 # PREDICT") are deliberately NOT overridden: the identification is the open claim, so they
 # stay UNDECIDED uniformly (Red Team S3).
-OVERRIDES: Dict[str, Tuple[str, str, str, Optional[str], str]] = {
+OverrideParam = Union[None, str, Tuple[str, ...]]
+OVERRIDES: Dict[str, Tuple[str, str, str, OverrideParam, str]] = {
     "OBS-cbt-koide": (
         "SELECTED",
         "description",
@@ -140,7 +152,8 @@ OVERRIDES: Dict[str, Tuple[str, str, str, Optional[str], str]] = {
         "SELECTED",
         "notes",
         "Scanned multiple algebraic ratios; 1/√3 was closest",
-        "algebraic-ratio choice (closest of scanned)",
+        # QBP#872 item 2: one string with OBS-cmb-314's (was "closest of scanned")
+        "algebraic-ratio choice (closest of candidates)",
         "candidate-scan",
     ),
     "OBS-cmb-314": (
@@ -179,6 +192,50 @@ OVERRIDES: Dict[str, Tuple[str, str, str, Optional[str], str]] = {
         "algebraic-expression choice (closest of candidates)",
         "candidate-scan",
     ),
+    # qbp-oppenheimer per-record ruling, PR #863 issuecomment-7356630321 (QBP#872 item 3):
+    # the record stores ONE of two independent measured ratios, and that choice was the
+    # encoder's; it moves fit_sigma (22.5 -> 0.09σ, 21.1 -> 1.4σ from 22.694). Was FORCED /
+    # external-theorem on its "Universal prediction from zero-range three-body theory" note.
+    "REF-efimov-pollack-2009": (
+        "SELECTED",
+        "notes",
+        "measured_error is the statistical error of the first",
+        "first of two reported ratios (22.5 vs 21.1)",
+        "candidate-scan",
+    ),
+    # qbp-oppenheimer per-record rulings, PR #863 issuecomment-7388468463 (fix round 4, on
+    # the Red Team r3 check-6 finding): each record names its own selection step, and
+    # "a named selection step => SELECTED" is the lister's own default-rule ruling. Each
+    # was UNDECIDED / default. The tag is read from the record's quote: no ruled_by.
+    "OBS-desi-4thirds": (
+        "SELECTED",
+        "description",
+        "4/3 was selected because it matches DESI, not predicted in advance",
+        "redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)",
+        "candidate-scan",
+    ),
+    "MEAS-mult-threshold": (
+        "SELECTED",
+        "description",
+        "One-parameter fit chi2=0.006, all other models chi2>7",
+        # Named per qbp-oppenheimer (fix round 4c, Red Team r4 nit 3), from the repo
+        # record: analysis/570-constants-target/README.md ("selected as best of 12
+        # models (χ²=0.006): a model choice fitted post-hoc ... the map 'δ ∝
+        # multiplicity' was chosen after seeing the data") and
+        # archive/QBP-f0-investigation-report-v1.0.md (the Hessian "predicts the
+        # PATTERN (multiplicities) but the MAGNITUDE comes from the measurements").
+        "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map "
+        "chosen as best of 12 models, analysis/570-constants-target/README.md)",
+        "fitted-input",
+    ),
+    "PRED-w-not-minus-1": (
+        "SELECTED",
+        "notes",
+        "z_t and (A+B)^2 = Omega_DE were set from the same data families this fit uses",
+        # z_t: one string with PRED-lambda-as-cross-term's (QBP#872 item 2 discipline)
+        ("z_t = 0.7 (calibrated input)", "(A+B)^2 = Omega_DE (calibrated input)"),
+        "calibrated-input",
+    ),
     "PROOF-stelle-no-linear": (
         "FORCED",
         "measured_source",
@@ -199,14 +256,6 @@ OVERRIDES: Dict[str, Tuple[str, str, str, Optional[str], str]] = {
         "FORCED",
         "description",
         "consistent with the zero-range prediction 0.96(3)",
-        None,
-        "external-theorem",
-    ),
-    "REF-efimov-pollack-2009": (
-        "FORCED",
-        "notes",
-        "Universal prediction from zero-range three-body theory (Efimov 1970; Braaten & Hammer, "
-        "Phys. Rep. 428, 259 (2006))",
         None,
         "external-theorem",
     ),
@@ -290,13 +339,31 @@ def free_input_nodes(ledger: Dict[str, Any]) -> Dict[str, str]:
     return nodes
 
 
-def free_parameter_nodes(ledger: Dict[str, Any]) -> Dict[str, str]:
-    """id -> parameter name for every node that introduces a free parameter (closure side):
-    the free inputs plus every R-OVR SELECTED anchor (its quoted parameter)."""
-    nodes = free_input_nodes(ledger)
+def override_params(param: OverrideParam) -> List[str]:
+    """The free-parameter names an OVERRIDES entry carries: [] / [name] / the tuple's names.
+
+    None means "no parameter" (a FORCED entry). A name must be a non-blank string, and a
+    tuple must hold at least one; anything else is a malformed table entry and raises
+    ValueError rather than silently counting zero parameters (Gemini t3 LOW, PR #863).
+    """
+    if param is None:
+        return []
+    names = [param] if isinstance(param, str) else list(param)
+    if not names:
+        raise ValueError("override parameter tuple is empty")
+    for p in names:
+        if not isinstance(p, str) or not p.strip():
+            raise ValueError(f"override parameter name is empty or blank: {p!r}")
+    return names
+
+
+def free_parameter_nodes(ledger: Dict[str, Any]) -> Dict[str, List[str]]:
+    """id -> parameter names for every node that introduces a free parameter (closure side):
+    the free inputs plus every R-OVR SELECTED anchor (its quoted parameters)."""
+    nodes = {k: [v] for k, v in free_input_nodes(ledger).items()}
     for aid, (tag, _field, _quote, param, _basis) in OVERRIDES.items():
         if tag == "SELECTED" and param:
-            nodes[aid] = param
+            nodes[aid] = override_params(param)
     return nodes
 
 
@@ -449,8 +516,7 @@ def classify(
         tag, field, quote, param, basis = OVERRIDES[aid]
         rule = "R-OVR"
         reason = f"record `{field}`: “{quote}”"
-        if param:
-            own_params = [param]
+        own_params = override_params(param)
     elif any(c in free_nodes for c in chain):
         tag, rule, basis = "SELECTED", "R-FREE", "fitted-input"
         own_params = sorted({free_nodes[c] for c in chain if c in free_nodes})
@@ -462,18 +528,22 @@ def classify(
     elif not chain and pk in ("experiment", "theory-external") and not has_pred:
         tag, rule, basis = "FORCED", "R-EXT", "external-datum"
         reason = (
-            f"`prediction_chain: []`, `provenance_kind: {pk}`, no predicted-side field — "
-            "external datum; no QBP number in the record"
+            f"`prediction_chain: []`, `provenance_kind: {pk}`, no predicted number (no "
+            "`predicted_value` or other predicted-side number; a `predicted_unit` may be "
+            "present) — external datum; no QBP number in the record"
         )
     elif "measured_value" in nf and not has_pred:
         tag, rule, basis = "FORCED", "R-MEAS", "measurement-only"
         reason = (
-            "record carries `measured_value` and no predicted-side field — external "
-            "measurement only; nothing QBP-side to be forced or selected"
+            "record carries `measured_value` and no predicted number (no `predicted_value` "
+            "or other predicted-side number; a `predicted_unit` or `prediction_chain` may be "
+            "present) — a measured value with no predicted number; no QBP-side number to be "
+            "forced or selected"
         )
     elif (
-        pk == "proof"
-        and anchor.get("lean_theorem")
+        # PR #863 issuecomment-7388468463: any verified kernel theorem, whatever the
+        # provenance_kind (was `pk == "proof"`); the tag stays UNDECIDED.
+        anchor.get("lean_theorem")
         and anchor.get("sorry_count") == 0
         and ver.get("result") == "verified"
     ):
@@ -485,10 +555,12 @@ def classify(
         )
     else:
         tag, rule, basis = "UNDECIDED", "default", "unruled"
+        # PR #863 issuecomment-7388468463: say only what the rule tests (the
+        # fall-through); it inspects no record text and no theorem metadata.
         reason = (
-            f"`provenance_kind: {pk}`; no fit, scan or calibration on the record's own "
-            "fields, no kernel theorem for the number — ruling: Lean derivation from the "
-            "chain ⇒ FORCED, a named selection step ⇒ SELECTED"
+            "no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule "
+            "inspects no record text and no theorem metadata — ruling: Lean derivation "
+            "from the chain ⇒ FORCED, a named selection step ⇒ SELECTED"
         )
 
     if tag == "FORCED":
@@ -536,7 +608,8 @@ def annotate_effective(
     """
     by_id = {a["id"]: a for a in ledger.get("anchors", [])}
     resolv = resolvable_ids(ledger)
-    free_nodes = free_parameter_nodes(ledger)
+    # Dict[str, List[str]] (closure side); not classify()'s Dict[str, str] free_nodes
+    free_param_nodes = free_parameter_nodes(ledger)
     own = {r["id"]: r for r in rows}
     out: List[Dict[str, Any]] = []
     for r in rows:
@@ -548,9 +621,9 @@ def annotate_effective(
             if c in own:
                 contrib.append((own[c]["tag"], c))
                 params |= set(own[c]["free_params_own"])
-            elif c in free_nodes:
+            elif c in free_param_nodes:
                 contrib.append(("SELECTED", c))
-                params.add(free_nodes[c])
+                params.update(free_param_nodes[c])
             elif c not in resolv:
                 contrib.append(("UNDECIDED", c))
                 dangling.append(c)
@@ -631,10 +704,34 @@ def _esc(s: Any) -> str:
     return str(s).replace("|", "\\|").replace("\n", " ")
 
 
-def render_markdown(rows: Sequence[Dict[str, Any]], ledger: Dict[str, Any]) -> str:
+def render_markdown(
+    rows: Sequence[Dict[str, Any]], ledger: Dict[str, Any], ledger_path: str = None
+) -> str:
     out: List[str] = []
+    # QBP#817 variant A: the ledger's own `version` field is frozen — report the
+    # derived current version (scripts/ledger_version.py) when the path to derive
+    # it from is known, falling back to the frozen field only when it isn't (e.g.
+    # a caller that already parsed the dict with no path on hand).
+    import ledger_version as _lv
+
+    if ledger_path is not None:
+        try:
+            # F6 (qbp-architecture, QBP#817 PR-1 review, 2026-11-17): derive
+            # changes_dir/repo_root from ledger_path itself -- calling
+            # current_version() with only the path let changes_dir/repo_root
+            # default to ledger_version.py's OWN module constants (the real
+            # repo), same bug class the generator already had to fix.
+            lp = pathlib.Path(ledger_path).resolve()
+            version = _lv.current_version(lp, lp.parent / "changes.d", lp.parents[2])
+        except (_lv.LedgerVersionError, subprocess.CalledProcessError) as exc:
+            print(
+                f"WARNING: could not derive the ledger version: {exc}", file=sys.stderr
+            )
+            version = f"{ledger.get('version')} (derivation failed)"
+    else:
+        version = ledger.get("version")
     out.append(
-        f"Ledger `{ledger.get('programme')}` version `{ledger.get('version')}` "
+        f"Ledger `{ledger.get('programme')}` version `{version}` "
         f"(schema `{ledger.get('schema_version')}`), {len(rows)} numeric anchors."
     )
     out.append("")
@@ -798,7 +895,7 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
             )
         )
     else:
-        print(render_markdown(rows, ledger))
+        print(render_markdown(rows, ledger, ledger_path=args.ledger))
         print()
         print("```")
         print(render_summary(summary))

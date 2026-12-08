@@ -495,7 +495,299 @@ def test_rule_meas_needs_measured_and_no_predicted_side():
     _check(r["Q-o"]["rule"] == "default", "no measured_value => not R-MEAS")
 
 
-def test_rule_thm_needs_proof_kind_lean_zero_sorry_verified():
+def test_rule_meas_reason_says_what_it_tests_qbp872_item1():
+    """QBP#872 item 1: R-MEAS tests for no predicted NUMBER. A record with a
+    `predicted_unit` (a string) and a non-empty `prediction_chain` still fires it,
+    so the reason must not claim 'no predicted-side field' (the old wording)."""
+    led = _ledger(
+        [
+            _anchor(
+                "Q-u",
+                measured_value=0.1,
+                measured_error=0.03,
+                predicted_unit="qualitative: a QBP expectation",
+                prediction_chain=["X"],
+            )
+        ]
+    )
+    r = _rows(led)["Q-u"]
+    _check(r["rule"] == "R-MEAS" and r["tag"] == "FORCED", "predicted_unit + chain")
+    _check("no predicted-side field" not in r["reason"], "old overclaiming wording")
+    _check("no predicted number" in r["reason"], "says what the rule tests")
+    _check("`predicted_value`" in r["reason"], "names predicted_value")
+    _check(
+        "`predicted_unit`" in r["reason"] and "`prediction_chain`" in r["reason"],
+        "says a predicted_unit / prediction_chain may be present",
+    )
+    # the docstring rule text agrees
+    _check("NO predicted-side field" not in (M.__doc__ or ""), "docstring wording")
+    # every real R-MEAS row carries a predicted_unit and a chain (why the old text
+    # overclaimed), and reads the new reason
+    real = M.load_ledger(M.DEFAULT_LEDGER)
+    by_id = {a["id"]: a for a in real["anchors"]}
+    meas = [x for x in M.classify_all(real) if x["rule"] == "R-MEAS"]
+    _check(len(meas) == 5, f"5 R-MEAS rows, got {len(meas)}")
+    for x in meas:
+        a = by_id[x["id"]]
+        _check("predicted_unit" in a and bool(a.get("prediction_chain")), x["id"])
+        _check(x["reason"] == r["reason"], f"{x['id']}: same R-MEAS reason")
+
+
+def test_rule_ext_reason_says_what_it_tests_qbp872():
+    """QBP#872 (second fold): R-EXT tests for no predicted NUMBER. A record with a
+    `predicted_unit` (a string) and an empty chain still fires it, so the reason
+    must not claim 'no predicted-side field' (the old wording)."""
+    led = _ledger(
+        [
+            _anchor(
+                "OBS-u",
+                measured_value=3.0,
+                measured_error=0.5,
+                provenance_kind="experiment",
+                predicted_unit="ratio (a QBP expectation)",
+            )
+        ]
+    )
+    r = _rows(led)["OBS-u"]
+    _check(r["rule"] == "R-EXT" and r["tag"] == "FORCED", "predicted_unit, empty chain")
+    _check("no predicted-side field" not in r["reason"], "old overclaiming wording")
+    _check("no predicted number" in r["reason"], "says what the rule tests")
+    _check("`predicted_value`" in r["reason"], "names predicted_value")
+    _check("`predicted_unit`" in r["reason"], "says a predicted_unit may be present")
+    _check("NO\n          predicted-side field" not in (M.__doc__ or ""), "docstring")
+    real = M.load_ledger(M.DEFAULT_LEDGER)
+    by_id = {a["id"]: a for a in real["anchors"]}
+    ext = [x for x in M.classify_all(real) if x["rule"] == "R-EXT"]
+    _check(
+        sorted(x["id"] for x in ext)
+        == sorted(
+            [
+                "EXT-dm-null-detection",
+                "OBS-rotation-anomaly",
+                "OBS-lensing-anomaly",
+                "OBS-bullet-offset",
+                "OBS-cmb-potential-depth",
+                "OBS-a0-threshold",
+                "OBS-cbelsa-eta-prime-potential",
+                "REF-chiral-condensate-nuclear-density",
+                "OBS-nist-big-G-2026",
+            ]
+        ),
+        f"the 9 R-EXT rows, got {sorted(x['id'] for x in ext)}",
+    )
+    for x in ext:
+        _check("predicted_unit" in by_id[x["id"]], f"{x['id']}: carries predicted_unit")
+        _check("no predicted number" in x["reason"], f"{x['id']}: new R-EXT reason")
+
+
+def test_free_parameter_strings_are_normalised_qbp872_item2():
+    """QBP#872 item 2: no near-duplicate free-parameter strings in OVERRIDES."""
+    params = {
+        p
+        for (_t, _f, _q, ps, _b) in M.OVERRIDES.values()
+        for p in M.override_params(ps)
+    }
+    _check(
+        params
+        == {
+            # fix round 4 (PR #863 issuecomment-7388468463)
+            "redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)",
+            "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map chosen as best of 12 models, analysis/570-constants-target/README.md)",
+            "(A+B)^2 = Omega_DE (calibrated input)",
+            "quark-triplet choice (scan of 20)",
+            "algebraic-ratio choice (closest of candidates)",
+            "algebraic-expression choice (closest of candidates)",
+            "first of two reported ratios (22.5 vs 21.1)",
+            "z_t = 0.7 (calibrated input)",
+            "F_max (BTFR best-fit)",
+        },
+        f"distinct override free-parameter strings: {sorted(params)}",
+    )
+    _check(
+        not any("closest of scanned" in p for p in params), "old near-duplicate gone"
+    )
+    _check(
+        M.OVERRIDES["OBS-alpha-invsqrt3"][3] == M.OVERRIDES["OBS-cmb-314"][3],
+        "the two closest-algebraic-ratio rows share one string",
+    )
+
+
+def test_pollack_reads_selected_candidate_scan_qbp872_item3():
+    """QBP#872 item 3: the lister itself reads the PR #863 ruling
+    (issuecomment-7356630321) on REF-efimov-pollack-2009."""
+    real = M.load_ledger(M.DEFAULT_LEDGER)
+    rows = M.classify_all(real)
+    r = {x["id"]: x for x in rows}["REF-efimov-pollack-2009"]
+    _check(
+        (r["tag"], r["basis"], r["rule"]) == ("SELECTED", "candidate-scan", "R-OVR"),
+        f"Pollack reads {(r['tag'], r['basis'], r['rule'])}",
+    )
+    _check(
+        r["free_params_own"] == ["first of two reported ratios (22.5 vs 21.1)"],
+        "Pollack's own free parameter",
+    )
+    s = M.summarize(rows)
+    _check(
+        s["tags"] == {"FORCED": 21, "SELECTED": 19, "UNDECIDED": 58},
+        f"own totals {s['tags']}",
+    )
+
+
+FIX4_OVERRIDES = {
+    # PR #863 issuecomment-7388468463: (field, verbatim quote, basis, own params)
+    "OBS-desi-4thirds": (
+        "description",
+        "4/3 was selected because it matches DESI, not predicted in advance",
+        "candidate-scan",
+        ["redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)"],
+    ),
+    "MEAS-mult-threshold": (
+        "description",
+        "One-parameter fit chi2=0.006, all other models chi2>7",
+        "fitted-input",
+        [
+            "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map chosen as best of 12 models, analysis/570-constants-target/README.md)"
+        ],
+    ),
+    "PRED-w-not-minus-1": (
+        "notes",
+        "z_t and (A+B)^2 = Omega_DE were set from the same data families this fit uses",
+        "calibrated-input",
+        ["z_t = 0.7 (calibrated input)", "(A+B)^2 = Omega_DE (calibrated input)"],
+    ),
+}
+
+
+def test_fix4_three_records_read_selected_by_their_own_quote():
+    """Fix round 4 (PR #863 issuecomment-7388468463): a named selection step in the
+    record's own field => SELECTED via R-OVR; the quote is verbatim in that field."""
+    real = M.load_ledger(M.DEFAULT_LEDGER)
+    by_id = {a["id"]: a for a in real["anchors"]}
+    r = {x["id"]: x for x in M.classify_all(real)}
+    for aid, (field, quote, basis, params) in FIX4_OVERRIDES.items():
+        _check(quote in by_id[aid][field], f"{aid}: quote verbatim in `{field}`")
+        _check(
+            M.OVERRIDES[aid][:3] == ("SELECTED", field, quote),
+            f"{aid}: OVERRIDES entry",
+        )
+        _check(
+            (r[aid]["tag"], r[aid]["basis"], r[aid]["rule"])
+            == ("SELECTED", basis, "R-OVR"),
+            f"{aid} reads {(r[aid]['tag'], r[aid]['basis'], r[aid]['rule'])}",
+        )
+        _check(r[aid]["free_params_own"] == params, f"{aid}: own params")
+        _check(r[aid]["reason"] == f"record `{field}`: “{quote}”", f"{aid}: reason")
+
+
+def test_override_with_a_tuple_of_params_names_each_once():
+    """An OVERRIDES entry may name several parameters (PRED-w-not-minus-1); each is
+    one own parameter and one closure parameter for a dependent."""
+    _check(
+        M.override_params(None) == []
+        and M.override_params("a") == ["a"]
+        and M.override_params(("a", "b")) == ["a", "b"],
+        "override_params shapes",
+    )
+    real = M.load_ledger(M.DEFAULT_LEDGER)
+    r = {x["id"]: x for x in M.classify_all(real)}["PRED-w-not-minus-1"]
+    _check(r["dof"] == 2, f"PRED-w-not-minus-1 dof {r['dof']}")
+    nodes = M.free_parameter_nodes(real)
+    _check(
+        nodes["PRED-w-not-minus-1"]
+        == ["z_t = 0.7 (calibrated input)", "(A+B)^2 = Omega_DE (calibrated input)"],
+        "closure-side names",
+    )
+
+
+def test_override_params_rejects_empty_or_blank_names_fix4b():
+    """Gemini t3 LOW (PR #863): a malformed OVERRIDES parameter raises, never
+    silently counts as zero parameters."""
+    for bad in ((), ("",), ("a", "  "), ("a", None), "", "   "):
+        try:
+            M.override_params(bad)  # type: ignore[arg-type]
+        except ValueError:
+            continue
+        raise AssertionError(f"override_params({bad!r}) did not raise")
+    _check(M.override_params(None) == [], "None is the FORCED no-parameter case")
+    _check(M.override_params((" a ",)) == [" a "], "a non-blank name passes as written")
+
+
+def test_effective_params_from_a_two_param_override_node_dedupe_fix4b():
+    """Gemini t3 LOW (PR #863): a downstream anchor whose chain reaches a
+    non-numeric 2-param R-OVR node and a free input sharing one of its parameter
+    strings gets both parameters once each (dof 2, not 3 and not a tuple). The
+    input is reached one step removed (via NODE-mid), so R-FREE (direct only)
+    does not fire and the own tag stays UNDECIDED."""
+    ovr = _anchor("NODE-two-param", description="QUOTE: set from data")
+    mid = _anchor("NODE-mid", prediction_chain=["P-shared"])
+    inp = {"id": "P-shared", "status": "measurable"}
+    down = _anchor(
+        "PRED-down",
+        predicted_value=1.0,
+        prediction_chain=["NODE-two-param", "NODE-mid"],
+    )
+    led = _ledger([ovr, mid, down], inputs=[inp])
+    saved = dict(M.OVERRIDES)
+    M.OVERRIDES["NODE-two-param"] = (
+        "SELECTED",
+        "description",
+        "QUOTE: set from data",
+        ("P-shared", "P-other"),
+        "calibrated-input",
+    )
+    try:
+        _check(M.numeric_fields(ovr) == {}, "the override node is non-numeric")
+        _check(
+            M.free_parameter_nodes(led)["NODE-two-param"] == ["P-shared", "P-other"],
+            "closure-side names of the 2-param node",
+        )
+        rows = {r["id"]: r for r in M.classify_all(led)}
+        r = rows["PRED-down"]
+        _check(r["tag"] == "UNDECIDED", f"own tag {r['tag']} (R-FREE is direct only)")
+        _check(r["tag_effective"] == "SELECTED", "effective SELECTED")
+        _check(
+            r["free_params"] == ["P-other", "P-shared"],
+            f"both params, shared once: {r['free_params']}",
+        )
+        _check(r["dof"] == 2, f"dof {r['dof']}")
+        s = M.summarize(list(rows.values()))
+        _check(
+            s["distinct_free_parameters"]
+            == {"P-other": ["PRED-down"], "P-shared": ["PRED-down"]},
+            f"free-choice params {s['distinct_free_parameters']}",
+        )
+        _check(s["free_choice_count"] == 1, "one effective-SELECTED row")
+    finally:
+        M.OVERRIDES.clear()
+        M.OVERRIDES.update(saved)
+
+
+def test_default_reason_says_only_what_the_rule_tests_fix4():
+    """Fix round 4 (Red Team r3 check 6): the fall-through tests no text and no
+    kernel theorem, so its reason asserts neither."""
+    rows = M.classify_all(M.load_ledger(M.DEFAULT_LEDGER))
+    dflt = [x for x in rows if x["rule"] == "default"]
+    _check(len(dflt) == 55, f"{len(dflt)} default rows")
+    for x in dflt:
+        _check("no kernel theorem for the number" not in x["reason"], x["id"])
+        _check("no fit, scan or calibration" not in x["reason"], x["id"])
+        _check(
+            x["reason"].startswith(
+                "no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; "
+                "this rule inspects no record text and no theorem metadata"
+            ),
+            x["id"],
+        )
+        _check(
+            x["reason"].endswith(
+                "ruling: Lean derivation from the chain ⇒ FORCED, a named selection "
+                "step ⇒ SELECTED"
+            ),
+            f"{x['id']}: ruling tail kept",
+        )
+
+
+def test_rule_thm_needs_lean_zero_sorry_verified_any_kind_fix4():
     good = _anchor(
         "PRED-t",
         predicted_value=69.3,
@@ -505,14 +797,25 @@ def test_rule_thm_needs_proof_kind_lean_zero_sorry_verified():
         verification={"result": "verified"},
     )
     bad_sorry = dict(good, id="PRED-u", sorry_count=1)
-    bad_kind = dict(good, id="PRED-v", provenance_kind="theory")
+    # fix round 4 (PR #863 issuecomment-7388468463): any provenance_kind
+    deriv = dict(good, id="PRED-v", provenance_kind="derivation")
+    theory = dict(good, id="PRED-x", provenance_kind="theory")
     bad_ver = dict(good, id="PRED-w", verification={"result": "pending"})
-    r = _rows(_ledger([good, bad_sorry, bad_kind, bad_ver]))
-    _check(
-        r["PRED-t"]["rule"] == "R-THM" and r["PRED-t"]["tag"] == "UNDECIDED", "R-THM"
-    )
-    for aid in ("PRED-u", "PRED-v", "PRED-w"):
+    bad_thm = dict(good, id="PRED-y")
+    bad_thm.pop("lean_theorem")
+    r = _rows(_ledger([good, bad_sorry, deriv, theory, bad_ver, bad_thm]))
+    for aid in ("PRED-t", "PRED-v", "PRED-x"):
+        _check(
+            r[aid]["rule"] == "R-THM" and r[aid]["tag"] == "UNDECIDED", f"{aid} R-THM"
+        )
+    for aid in ("PRED-u", "PRED-w", "PRED-y"):
         _check(r[aid]["rule"] == "default", f"{aid} must fall to default")
+    real = {x["id"]: x for x in M.classify_all(M.load_ledger(M.DEFAULT_LEDGER))}
+    for aid in ("PRED-a0-redshift-linear", "PRED-btfr-mass-correction"):
+        _check(
+            (real[aid]["rule"], real[aid]["tag"]) == ("R-THM", "UNDECIDED"),
+            f"{aid}: verified derivation theorem reads R-THM",
+        )
 
 
 # ── overrides ────────────────────────────────────────────────────────────────
@@ -711,6 +1014,65 @@ def test_discover_ledger_picks_latest_v03_only():
         )
     _check(os.path.isfile(M.DEFAULT_LEDGER), "discovered default exists in the repo")
     _check(M.DEFAULT_LEDGER.endswith(".v0.3.json"), "default is the v0.3 ledger")
+
+
+def test_render_markdown_derives_version_from_the_given_ledger_path_not_the_real_repo():
+    """F6 (qbp-architecture, QBP#817 PR-1 review, 2026-11-17): render_markdown
+    used to call ledger_version.current_version(ledger_path) with only the
+    path, letting changes_dir/repo_root default to ledger_version.py's OWN
+    module constants -- the REAL repo, not wherever ledger_path actually is.
+    Builds a throwaway git repo with its own fragment and confirms the
+    reported version is derived from THAT repo, not the real one (which has
+    no fragments at all, so a leak would show the frozen base unchanged --
+    this test's throwaway repo's fragment bumps it, so a leak is detectable)."""
+    with tempfile.TemporaryDirectory() as td:
+        # Generic names throughout (not the real canonical ledger filename or
+        # "cth-inventory" directory) -- a literal "confluent-trust-inventory"
+        # or "cth-inventory" string in a scripts/*.py write call trips
+        # tests/test_cth_ledger_edit.py's AST taint guard, which scans for
+        # exactly those substrings to catch a script writing the real ledger
+        # outside cth_ledger_edit. This test writes a THROWAWAY ledger, not
+        # the real one, so it must not spell the real name.
+        repo = os.path.join(td, "repo")
+        os.makedirs(os.path.join(repo, "data/ledgerdir"))
+        subprocess.run(["git", "init", "-q", "-b", "master"], cwd=repo, check=True)
+        subprocess.run(
+            ["git", "config", "user.email", "t@example.com"], cwd=repo, check=True
+        )
+        subprocess.run(["git", "config", "user.name", "t"], cwd=repo, check=True)
+        ledger_path = os.path.join(repo, "data/ledgerdir/ledger.json")
+        with open(ledger_path, "w") as f:
+            json.dump({"version": "9.9.0", "anchors": []}, f)
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo, check=True)
+
+        sys.path.insert(0, HERE)
+        import ledger_fragment as lf  # noqa: E402  (scripts/ already on sys.path)
+
+        from pathlib import Path as _Path
+
+        changes_dir = _Path(repo) / "data/ledgerdir/changes.d"
+        lf.write_fragment(
+            issue=1,
+            slug="a",
+            pr=1,
+            encoder="e",
+            note="n",
+            touched_ids=["X"],
+            changes_dir=changes_dir,
+        )
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "fragment"], cwd=repo, check=True)
+
+        out = M.render_markdown([], {"programme": "test"}, ledger_path=ledger_path)
+        _check(
+            "9.10.0" in out,
+            f"expected the throwaway repo's derived version 9.10.0, got: {out!r}",
+        )
+        _check(
+            "9.9.0" not in out or "derivation failed" in out,
+            f"must not silently fall back to the frozen base: {out!r}",
+        )
 
 
 def test_cli_md_json_summary():

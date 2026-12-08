@@ -1,13 +1,8 @@
 {
   "programme": "QBP",
-  "version": "6.22.0",
+  "version": "6.25.0",
   "schema_version": "v0.3",
   "timestamp": "2026-05-11T01:29:09Z",
-  "meta_axiom": {
-    "id": "META-1",
-    "name": "Change is constant",
-    "statement": "No framework is guaranteed complete. All knowledge is provisional within its axiomatic system."
-  },
   "axioms": [
     {
       "id": "AXIOM-1",
@@ -372,7 +367,30 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "theorems": [
+        {
+          "name": "eigenvalue_ratios",
+          "status": "verified"
+        },
+        {
+          "name": "eigenvalue_ratio_factor",
+          "status": "verified"
+        },
+        {
+          "name": "nonzero_eigenspace_dims",
+          "status": "verified"
+        },
+        {
+          "name": "hessian_spectrum_moments",
+          "status": "verified"
+        },
+        {
+          "name": "hessian_multiplicities_unique",
+          "status": "verified"
+        }
+      ],
+      "notes": "theorems[] populated per #465 AC5 (oppenheimer locate table, GaugeBosons.lean §A l.73–140). Caveat: the operator spectrum is inherited from PROOF-hessian as hypotheses, not re-derived here (GaugeBosons.lean header item 1)."
     },
     {
       "sorry_count": 0,
@@ -475,7 +493,34 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "theorems": [
+        {
+          "name": "charge_spectrum",
+          "status": "verified"
+        },
+        {
+          "name": "charge_quantisation",
+          "status": "verified"
+        },
+        {
+          "name": "charge_multiplicities",
+          "status": "verified"
+        },
+        {
+          "name": "total_state_count",
+          "status": "verified"
+        },
+        {
+          "name": "particle_charge_sum_value",
+          "status": "verified"
+        },
+        {
+          "name": "anomaly_cancellation",
+          "status": "verified"
+        }
+      ],
+      "notes": "theorems[] populated per #465 AC5 (oppenheimer locate table, GaugeBosons.lean §B l.142–212). Caveat: the 1/3-charge-quantisation's rational consequences are proven; the Cl(6) ⊗ 𝕆 action itself is NOT formalised (GaugeBosons.lean header item 2)."
     },
     {
       "sorry_count": 0,
@@ -518,7 +563,14 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "theorems": [
+        {
+          "name": "im_quaternion_dim_three",
+          "status": "verified"
+        }
+      ],
+      "notes": "theorems[] populated per #465 AC5 (oppenheimer locate table, GaugeBosons.lean §C l.214–235). Caveat: only dim(Im ℍ) = 3 is proven; 'three generations' is an interpretation (already in the description)."
     },
     {
       "sorry_count": 0,
@@ -583,11 +635,10 @@
     {
       "predicted_value": 128.05,
       "last_tested_at": "2026-03-28T00:00:00Z",
-      "discrepancy_pct": 0.08,
-      "measured_error": 0.02,
-      "measured_value": 127.95,
+      "discrepancy_pct": 0.0938,
+      "measured_value": 127.93,
       "predicted_unit": "1/alpha_em at M_Z",
-      "measured_source": "PDG 2024",
+      "measured_source": "PDG 2024 (Phys. Rev. D 110, 030001), Electroweak model review, alpha-hat^(5)(M_Z)^-1 (MS-bar) = 127.930 ± 0.008",
       "description": "From crystallisation profile f(0) = a2/sqrt(2) - 7.",
       "name": "Electromagnetic coupling at M_Z",
       "id": "MEAS-alpha",
@@ -599,17 +650,44 @@
       ],
       "tier": 2,
       "provenance": "P",
-      "status": "coherent",
-      "provenance_kind": "theory"
+      "status": "incoherent",
+      "provenance_kind": "theory",
+      "fit_sigma": 15.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 128.05,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 5.0
+        },
+        {
+          "date": "2026-12-02T18:00:00Z",
+          "predicted_value": 128.05,
+          "source": "QBP#809 phase-2 batch-1 pin (AC2): measured value/error re-pinned to primary text by scripts/encode_809_phase2_batch1.py; prediction unchanged",
+          "ledger_version": "809-phase2-batch1-pins",
+          "fit_sigma": 15.0
+        }
+      ],
+      "measured_error": 0.008,
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": null,
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.2347,
       "last_tested_at": "2026-03-28T00:00:00Z",
-      "discrepancy_pct": 1.5,
-      "measured_error": 0.0002,
-      "measured_value": 0.23122,
+      "discrepancy_pct": 1.47,
+      "measured_value": 0.23129,
       "predicted_unit": "sin^2(theta_W) MS-bar at M_Z",
-      "measured_source": "PDG 2024",
+      "measured_source": "PDG 2024 (Phys. Rev. D 110, 030001), Electroweak model review, MS-bar sin^2 theta_W(M_Z), global fit = 0.23129 ± 0.00004",
       "description": "sin^2(theta_W) from eigenvalue ratio and RGE running.",
       "name": "Weak mixing angle at M_Z",
       "id": "MEAS-sin2tw",
@@ -620,17 +698,44 @@
       ],
       "tier": 2,
       "provenance": "P",
-      "status": "coherent",
-      "provenance_kind": "theory"
+      "status": "incoherent",
+      "provenance_kind": "theory",
+      "fit_sigma": 85.25,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.2347,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 17.4
+        },
+        {
+          "date": "2026-12-02T18:00:00Z",
+          "predicted_value": 0.2347,
+          "source": "QBP#809 phase-2 batch-1 pin (AC2): measured value/error re-pinned to primary text by scripts/encode_809_phase2_batch1.py; prediction unchanged",
+          "ledger_version": "809-phase2-batch1-pins",
+          "fit_sigma": 85.25
+        }
+      ],
+      "measured_error": 4e-05,
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": "MS-bar scheme at M_Z (quoted from predicted_unit)",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.114,
       "last_tested_at": "2026-03-28T00:00:00Z",
-      "discrepancy_pct": -3.3,
-      "measured_error": 0.0009,
-      "measured_value": 0.1179,
+      "discrepancy_pct": -3.39,
+      "measured_value": 0.118,
       "predicted_unit": "alpha_s MS-bar at M_Z",
-      "measured_source": "PDG 2024",
+      "measured_source": "PDG 2024 (Phys. Rev. D 110, 030001), QCD review, Eq. 9.25 (PDG 2023 average, unchanged in 2024), alpha_s(m_Z^2) = 0.1180 ± 0.0009",
       "description": "alpha_s from eigenvalue ratio and RGE running.",
       "name": "Strong coupling at M_Z",
       "id": "MEAS-alphas",
@@ -641,8 +746,36 @@
       ],
       "tier": 2,
       "provenance": "P",
-      "status": "coherent",
-      "provenance_kind": "theory"
+      "status": "marginal",
+      "provenance_kind": "theory",
+      "fit_sigma": 4.444444444,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.114,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 4.333333333
+        },
+        {
+          "date": "2026-12-02T18:00:00Z",
+          "predicted_value": 0.114,
+          "source": "QBP#809 phase-2 batch-1 pin (AC2): measured value/error re-pinned to primary text by scripts/encode_809_phase2_batch1.py; prediction unchanged",
+          "ledger_version": "809-phase2-batch1-pins",
+          "fit_sigma": 4.444444444
+        }
+      ],
+      "measured_error": 0.0009,
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": "MS-bar scheme at M_Z (quoted from predicted_unit)",
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.666667,
@@ -663,7 +796,27 @@
       "tier": 2,
       "provenance": "P",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.6,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.666667,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.6
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-theta"
+        ],
+        "convention": null,
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-theta)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 7.6,
@@ -685,7 +838,25 @@
       "tier": 2,
       "provenance": "D",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.333333333,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 7.6,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.333333333
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 1.53,
@@ -707,7 +878,25 @@
       "tier": 2,
       "provenance": "D",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 1.1,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 1.53,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 1.1
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 46,
@@ -732,7 +921,25 @@
       "tier": 2,
       "provenance": "D",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.2,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 46,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.2
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 11,
@@ -754,7 +961,25 @@
       "tier": 3,
       "provenance": "D",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 11,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 76,
@@ -776,7 +1001,25 @@
       "tier": 2,
       "provenance": "D",
       "status": "incoherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 5.4,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 76,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 5.4
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 53,
@@ -796,7 +1039,27 @@
       "tier": 2,
       "provenance": "D",
       "status": "incoherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 39.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 53,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 39.0
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-TcJ-ratio"
+        ],
+        "convention": null,
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-TcJ-ratio)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 6.7,
@@ -816,7 +1079,25 @@
       "tier": 2,
       "provenance": "D",
       "status": "incoherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 7.4,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 6.7,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 7.4
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 28,
@@ -835,7 +1116,25 @@
       "tier": 2,
       "provenance": "D",
       "status": "incoherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 4.6,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 28,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 4.6
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -855,7 +1154,25 @@
       "tier": 2,
       "provenance": "D",
       "status": "incoherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "testable_when": "EXP-11 (now), IR1 (2026), O5 (2028-2031), LISA (2035+)",
@@ -962,7 +1279,27 @@
       "tier": 2,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 2.28,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 2.28
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "threshold-correction magnitude ε (one-parameter fit; δ ∝ multiplicity map chosen as best of 12 models, analysis/570-constants-target/README.md)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “One-parameter fit chi2=0.006, all other models chi2>7”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -984,7 +1321,25 @@
       "provenance": "T",
       "status": "coherent",
       "provenance_kind": "theory-external",
-      "theory_citation": "Chamseddine, Connes & van Suijlekom 2013; Aydemir et al. 2018"
+      "theory_citation": "Chamseddine, Connes & van Suijlekom 2013; Aydemir et al. 2018",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "theory_citation:Chamseddine, Connes & van Suijlekom 2013; Aydemir et al. 2018",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "testable_when": "Hyper-K (2027+), DUNE (2028+)",
@@ -1049,7 +1404,27 @@
       "tier": 2,
       "provenance": "P",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.37,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 83.51,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.37
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": null,
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.666667,
@@ -1070,7 +1445,27 @@
       "tier": 2,
       "provenance": "P",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 2.778,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.666667,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 2.778
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "quark-triplet choice (scan of 20)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “Post-hoc observation from scanning all 20 quark triplets”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.214,
@@ -1092,7 +1487,27 @@
       "tier": 3,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 1.361702128,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.214,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 1.361702128
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "algebraic-ratio choice (closest of candidates)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “No other parameter-free algebraic quantity from the crystallisation geometry is closer”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.76,
@@ -1113,7 +1528,27 @@
       "tier": 2,
       "provenance": "D",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 21.333333333,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.76,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 21.333333333
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "INST-f0"
+        ],
+        "convention": null,
+        "basis": "R-FREE: record's own `prediction_chain` names a free input (INST-f0)",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1252,7 +1687,25 @@
       "tier": 3,
       "provenance": "D",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 1,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1275,7 +1728,25 @@
       "provenance": "T",
       "status": "coherent",
       "provenance_kind": "theory-external",
-      "theory_citation": "Schnyder, Ryu, Furusaki & Ludwig 2008 (Altland-Zirnbauer tenfold way)"
+      "theory_citation": "Schnyder, Ryu, Furusaki & Ludwig 2008 (Altland-Zirnbauer tenfold way)",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "theory_citation:Schnyder, Ryu, Furusaki & Ludwig 2008 (Altland-Zirnbauer tenfold way)",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1343,7 +1814,25 @@
       "tier": 2,
       "provenance": "D",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 2,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.5774,
@@ -1363,7 +1852,27 @@
       "tier": 3,
       "provenance": "P",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.86,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.5774,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.86
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "algebraic-ratio choice (closest of candidates)"
+        ],
+        "convention": "Bistritzer-MacDonald continuum model",
+        "basis": "R-OVR: record `notes`: “Scanned multiple algebraic ratios; 1/√3 was closest”",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1384,7 +1893,25 @@
       "tier": 3,
       "provenance": "T",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1484,7 +2011,25 @@
       "tier": 2,
       "provenance": "D",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.5,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1507,7 +2052,25 @@
       "provenance": "T",
       "status": "coherent",
       "provenance_kind": "theory-external",
-      "theory_citation": "Kitaev 2006 (Ann. Phys. 321, 2)"
+      "theory_citation": "Kitaev 2006 (Ann. Phys. 321, 2)",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "theory_citation:Kitaev 2006 (Ann. Phys. 321, 2)",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.5,
@@ -1529,7 +2092,25 @@
       "provenance": "T",
       "status": "marginal",
       "provenance_kind": "theory-external",
-      "theory_citation": "Kasahara et al. 2018 (Nature); Yokoi et al. 2021 (Science)"
+      "theory_citation": "Kasahara et al. 2018 (Nature); Yokoi et al. 2021 (Science)",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.5,
+          "source": "theory_citation:Kasahara et al. 2018 (Nature); Yokoi et al. 2021 (Science)",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1559,7 +2140,15 @@
       "tier": 3,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.07,
@@ -1579,17 +2168,34 @@
       "tier": 3,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 1.999986,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.07,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 1.999986
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": -0.556,
       "last_tested_at": "2026-04-08T00:00:00Z",
-      "discrepancy_pct": 1,
-      "measured_error": 0.21,
+      "discrepancy_pct": 1.09,
       "measured_value": -0.55,
       "predicted_unit": "dark energy equation of state w₀",
       "notes": "If DESI precision improves and w₀ converges on -5/9 = -0.5556, this upgrades from marginal to coherent. If w₀ moves away from -5/9, it was noise. The 4/3 ratio is aesthetically appealing (quaternion dimension ratio) but has no derivation.",
-      "measured_source": "DESI BAO 2024 (w₀w_a CDM fit)",
+      "measured_source": "DESI 2024 VI, arXiv:2404.03002, Eq. 5.4, w0 = -0.55 +0.39/-0.21 (DESI BAO alone, w0waCDM; lower side is prior-truncated in the source: a posterior width, not a Gaussian 1-sigma)",
       "description": "If ZD seam fluctuation rate redshifts as a^(-n), the dark energy equation of state is w = -1 + n/3. With n=4/3 (= dim(ℍ)/dim(Im ℍ) = ratio of full quaternion dimension to imaginary/physical part): w₀ = -1 + 4/9 = -5/9 ≈ -0.556. DESI measures w₀ = -0.55 ± 0.21, matching to 0.03σ. POST-HOC OBSERVATION: 4/3 was selected because it matches DESI, not predicted in advance. DESI uncertainties are large. Same epistemic status as OBS-f0-2alpha and OBS-cbt-koide.",
       "name": "DESI w₀ = -5/9 if seam fluctuation redshifts as a^(-4/3) where 4/3=dim(ℍ)/dim(Im ℍ)",
       "id": "OBS-desi-4thirds",
@@ -1600,7 +2206,29 @@
       "tier": 3,
       "provenance": "P",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.028571429,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": -0.556,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.028571429
+        }
+      ],
+      "measured_error_plus": 0.39,
+      "measured_error_minus": 0.21,
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "redshift exponent n = 4/3 (dim(ℍ)/dim(Im ℍ) ratio, selected to match DESI)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “4/3 was selected because it matches DESI, not predicted in advance”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-08T00:00:00Z",
@@ -1618,7 +2246,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "coherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-10T00:00:00Z",
@@ -1652,7 +2288,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "marginal",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1672,7 +2316,25 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "fit_sigma": 0.285714286,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.285714286
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1692,7 +2354,25 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "fit_sigma": 0.285714286,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.285714286
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-10T00:00:00Z",
@@ -1745,7 +2425,25 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "fit_sigma": 0.2,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 1,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.2
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 1,
@@ -1765,7 +2463,25 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 1,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1785,7 +2501,25 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -1803,7 +2537,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": "The tension is 4-6σ depending on methodology",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -1813,7 +2555,7 @@
       "measured_value": 2,
       "predicted_unit": "Δα/α (parts per million)",
       "notes": "Epoch: z ~ 10⁹. Probes f₀ at the earliest accessible epoch. Complementary to quasar absorption (z ~ 1-4) and JWST (z ~ 2.5-9.5). Together these give α at FOUR epoch ranges: BBN (z~10⁹), CMB (z~1100, weaker), quasars (z~1-4), and today (z=0). The crystallisation model must fit all four.",
-      "measured_source": "Martins et al. 2025 (arXiv:2604.04870); PRyMordial BBN code",
+      "measured_source": "Dreyer & Martins, arXiv:2604.04870, Delta alpha/alpha = 2 ± 51 ppm (68%, mass-variation scenario) (abstract)",
       "description": "Probing Unification Scenarios with BBN (Martins+ 2025, arXiv:2604.04870): Extended PRyMordial BBN code constrains α variation at the BBN epoch (z ~ 10⁹, T ~ 1 MeV). Result: Δα/α = 2 ± 51 ppm, consistent with zero. The constraint is weaker than quasar absorption (10⁻⁶) but probes a MUCH earlier epoch. In the crystallisation model, this constrains f₀(z~10⁹)/f₀(0). The ~50 ppm precision means the crystallisation amplitude A was within 0.005% of its final value by the time of BBN.",
       "name": "α at BBN epoch: Δα/α = 2 ± 51 ppm from primordial abundances",
       "id": "MEAS-alpha-bbn",
@@ -1823,7 +2565,25 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "fit_sigma": 0.039215686,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.039215686
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -1872,7 +2632,25 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "fit_sigma": 0.4,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.26,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.4
+        }
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Planck CMB 6-parameter fit assuming ΛCDM",
+        "basis": "R-OVR: record `notes`: “It is not derived from QBP axioms — it is imported from ΛCDM”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -1887,7 +2665,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "incoherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-12T00:00:00Z",
@@ -1968,7 +2754,25 @@
       "status": "coherent",
       "provenance_kind": "theory-external",
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "theory_citation:Stelle 1977 (Phys.Rev.D 16, 953); Stelle 1978 (Gen.Rel.Grav. 9, 353)",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `measured_source`: “Stelle 1977, 1978 (analytic proof)”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -1984,7 +2788,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2000,7 +2812,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2016,7 +2836,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2032,7 +2860,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": "Modified gravity changes the Boltzmann equation predictions, so the '5×' number could shift",
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2048,7 +2884,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0,
@@ -2065,7 +2909,25 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 3e-10,
@@ -2086,7 +2948,25 @@
       "tier": 3,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 6.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 3e-10,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 6.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-13T00:00:00Z",
@@ -2126,7 +3006,7 @@
       "measured_value": 0.35,
       "predicted_unit": "degrees (birefringence angle β)",
       "notes": "Shared prefix — the 14→8⊕3⊕3̄ decomposition is proven mathematics, independent of the dark matter fork. The INTERPRETATION as cosmic birefringence requires the crystallisation model (Branch A native, but the decomposition itself is shared). STATUS: MARGINAL — the observation exists at ~3σ (below 5σ discovery threshold) and the QBP prediction gives the right sign and approximate magnitude but does not yet derive the specific angle 0.35° from first principles. The crystallisation paper predicts β ≠ 0 and parity violation, but the numerical value of β requires a calculation of how much of the chiral asymmetry survives into the CMB, which has not been done. LiteBIRD satellite (launch ~2032) will measure β to ±0.01° precision, making this DEFINITIVE. Distinguishing prediction: 120° angular structure in the birefringence field, not expected from axion-like models.",
-      "measured_source": "Minami & Komatsu 2020 PRL 125, 221301 (β=0.35°±0.14°, 99.2% CL); Diego-Palazuelos+ 2022 PRL 128, 091302 (β=0.30°±0.11°, Planck DR4); Eskilt & Komatsu 2022 PRD 106, 063503 (β=0.33°±0.10°, Planck+WMAP+ACT)",
+      "measured_source": "Minami & Komatsu, PRL 125, 221301, arXiv:2011.11254, beta = 0.35 ± 0.14 deg (68% CL)",
       "description": "The G₂→SU(3) crystallisation breaks 14 generators into 8⊕3⊕3̄. The triplet (3) follows the quaternionic multiplication cycle (ij=k, jk=i, ki=j) and carries a definite chirality. The anti-triplet (3̄) reverses it. The crystallisation selects an ORIENTED subalgebra — the multiplication table has a definite cyclic order — so the 3 and 3̄ are not physically equivalent at the moment of crystallisation. This chiral asymmetry produces a net parity-odd signal in the CMB: nonzero TB and EB cross-correlations (cosmic birefringence). The prediction is frequency-independent and strongest at lowest multipoles (most primordial scales). Distinguishing from axion-like models: the crystallisation predicts specific angular correlations tied to threefold symmetry (120° separations in the birefringence angular power spectrum). Source: QBP Algebraic Crystallisation Paper (Butler, with Claude & Gemini, March 2026).",
       "name": "G₂→SU(3) breaking predicts parity-violating CMB polarisation (cosmic birefringence)",
       "id": "PRED-cosmic-birefringence",
@@ -2139,7 +3019,25 @@
       "provenance": "T",
       "status": "marginal",
       "provenance_kind": "theory-external",
-      "theory_citation": "CITATION-NEEDED (external birefringence measurement, e.g. Minami & Komatsu 2020 PRL) -- Oppenheimer ruling"
+      "theory_citation": "CITATION-NEEDED (external birefringence measurement, e.g. Minami & Komatsu 2020 PRL) -- Oppenheimer ruling",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.35,
+          "source": "theory_citation:CITATION-NEEDED (external birefringence measurement, e.g. Minami & Komatsu 2020 PRL) -- Oppenheimer ruling",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-14T00:00:00Z",
@@ -2202,16 +3100,33 @@
       "tier": 2,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 1.222222222,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.2222222222222222,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 1.222222222
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.8165,
       "last_tested_at": "2026-04-14T00:00:00Z",
-      "measured_error": 0.008,
-      "measured_value": 0.814,
+      "measured_value": 0.826,
       "predicted_unit": "Wolfenstein A parameter (dimensionless)",
       "notes": "Shared prefix. Connection: A = √Q links mixing hierarchy to mass hierarchy.",
-      "measured_source": "PDG 2024 CKM global fit",
+      "measured_source": "PDG 2024 (Phys. Rev. D 110, 030001), CKM review, Eq. 12.26, A = 0.826 +0.016/-0.015",
       "description": "CONJECTURE (Session 12): The Wolfenstein parameter A = √(2/3) = √Q, linking the CKM hierarchy directly to the Koide ratio. With λ = sin(π/14) from Fano and A = √(2/3), the predicted θ₂₃ = arcsin(Aλ²) = 2.32° vs measured 2.38° (error 2.6%). √(2/3) = 0.8165 falls within the PDG range [0.807, 0.822]. Part of the CKM chain: 6 of 7 CKM parameters now have algebraic candidates, all matching observations. The CP phase δ_CP remains the single undetermined parameter.",
       "name": "Wolfenstein A = √Q = √(2/3): CKM hierarchy from Koide ratio",
       "id": "PRED-wolfenstein-A-sqrt-Q",
@@ -2221,16 +3136,42 @@
       "tier": 2,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.633333333,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.8165,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.3125
+        },
+        {
+          "date": "2026-12-02T18:00:00Z",
+          "predicted_value": 0.8165,
+          "source": "QBP#809 phase-2 batch-1 pin (AC2): measured value/error re-pinned to primary text by scripts/encode_809_phase2_batch1.py; prediction unchanged",
+          "ledger_version": "809-phase2-batch1-pins",
+          "fit_sigma": 0.633333333
+        }
+      ],
+      "measured_error_plus": 0.016,
+      "measured_error_minus": 0.015,
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 69.3,
       "last_tested_at": "2026-04-14T00:00:00Z",
-      "measured_error": 2,
-      "measured_value": 68,
+      "measured_value": 65.72,
       "predicted_unit": "degrees (CKM CP-violating phase)",
       "notes": "Shared prefix. The prediction tan(δ_CP) = √7 uses ONLY dim(Im 𝕆) = 7, which is the number of Fano lines (Lean-proven) and the number of quaternionic subalgebras in the octonion. The mechanism (why sin² = imaginary/total fraction) is heuristic, not derived from the spectral action. STATUS: MARGINAL because the match is within 1σ but the mechanism is not proven. The prediction is FALSIFIABLE: future precision measurements of γ at LHCb Upgrade II (expected ±0.4° by ~2035) will test arctan(√7) = 69.295° definitively. [FAULT-S4-005 / C5 remediation, 2026-09-01] Lean 4 verifies the trig identity of the DEFINED angle delta_CP := arctan(sqrt 7) (cos^2=1/8, sin^2=7/8, tan=sqrt 7), axiom-clean. The physical link 7/8 = dim(Im O)/dim O is prose-only, NOT Lean-derived, so status stays MARGINAL and this does NOT flip the anchor to PROVEN (AC3 needs provenance_kind=proof AND status=coherent). Verbatim #print axioms per qbp-oppenheimer 2026-09-01.",
-      "measured_source": "PDG 2024 global CKM fit; direct γ measurement 65.7±3.4° (Belle+LHCb)",
+      "measured_source": "PDG 2024 (Phys. Rev. D 110, 030001), CKM review, Eq. 12.28, delta = 1.147 ± 0.026 rad (SM-unitarity global fit: the prediction is for the phase delta, so not the direct gamma = 65.7 ± 3.0, Eq. 12.25), converted to degrees (x 180/pi: 65.72 ± 1.49)",
       "description": "CONJECTURE (Session 12): sin²(δ_CP) = dim(Im 𝕆)/dim(𝕆) = 7/8, giving δ_CP = arctan(√7) ≈ 69.3°. Measured: 68° ± 2° (PDG global fit), within 0.6σ. The algebraic identity sin²(δ) = 7/8 ⟹ tan(δ) = √7 = √(number of Fano lines). Physical interpretation: the CP phase measures the fraction of the parent 𝕆 algebra's structure that is anti-commutative (CP-odd). The imaginary part (7 units) anti-commutes; the real part (1 unit) commutes. The ratio 7:1 sets sin²:cos² = 7:1. COMPLETES the CKM chain: all 8 flavour parameters now have algebraic candidates, all matching observations within 3%. The chain: Q=2/3 → δ_Koide=2/9 → mass ratios → λ=sin(π/14) → A=√Q → θ₂₃ → δ_CP=arctan(√7).",
       "name": "CKM CP phase δ_CP = arctan(√7) ≈ 69.3° from octonion dimensionality",
       "id": "PRED-ckm-cp-phase-arctan-sqrt7",
@@ -2287,7 +3228,33 @@
       },
       "foundation_batch": "#466",
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "fit_sigma": 2.402684564,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 69.3,
+          "source": "foundation_batch:#466",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.65
+        },
+        {
+          "date": "2026-12-02T18:00:00Z",
+          "predicted_value": 69.3,
+          "source": "QBP#809 phase-2 batch-1 pin (AC2): measured value/error re-pinned to primary text by scripts/encode_809_phase2_batch1.py; prediction unchanged",
+          "ledger_version": "809-phase2-batch1-pins",
+          "fit_sigma": 2.402684564
+        }
+      ],
+      "measured_error": 1.49,
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-THM: `lean_theorem: QBP.Foundations.CPPhase.cos_sq_delta_CP` (sorry 0, verified) forces the algebraic identity; whether its physical identification was derived or chosen is not on record — ruling: derived ⇒ FORCED, chosen among candidates ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-18T00:00:00Z",
@@ -2305,7 +3272,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-25T00:00:00Z",
@@ -2335,7 +3310,15 @@
       "provenance": "T",
       "status": "coherent",
       "provenance_kind": "theory-external",
-      "theory_citation": "Jido, Nagahiro & Hirenzaki 2011/2012 (Kyoto/Nara)"
+      "theory_citation": "Jido, Nagahiro & Hirenzaki 2011/2012 (Kyoto/Nara)",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “At nuclear saturation density ρ₀, ~30% chiral condensate reduction produces ~100 MeV η′ mass reduction”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2351,7 +3334,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2367,7 +3358,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 39.9,
@@ -2387,7 +3386,25 @@
       "tier": 2,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.075,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 39.9,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.075
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2405,7 +3422,15 @@
       "tier": 3,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "measurement-only",
+        "free_parameters": [],
+        "convention": "Range: 2.0-2.4 M☉ depending on EOS.",
+        "basis": "R-MEAS: record carries `measured_value` and no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` or `prediction_chain` may be present) — a measured value with no predicted number; no QBP-side number to be forced or selected",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 2.2,
@@ -2426,7 +3451,25 @@
       "status": "marginal",
       "provenance_kind": "theory",
       "physical_mapping_status": "falsified-as-global",
-      "regime_of_validity": "bump-peak rho_c only — see PRED-tov-mass-at-bump-peak (the regime-specific re-scope that survives). Global M_max reading falsified by the stream's own EOS-integration results (INSIGHT-eos-integration-shifts-tov-by-30pct: robust QBP TOV in [2.6, 2.8] M_sun, mutually exclusive with 2.20)."
+      "regime_of_validity": "bump-peak rho_c only — see PRED-tov-mass-at-bump-peak (the regime-specific re-scope that survives). Global M_max reading falsified by the stream's own EOS-integration results (INSIGHT-eos-integration-shifts-tov-by-30pct: robust QBP TOV in [2.6, 2.8] M_sun, mutually exclusive with 2.20).",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 2.2,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 3,
@@ -2443,7 +3486,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.3333,
@@ -2460,7 +3511,26 @@
       "provenance": "T",
       "status": "coherent",
       "provenance_kind": "theory-external",
-      "theory_citation": "CITATION-NEEDED (standard QCD conformal limit c_s^2=1/3 for massless quarks) -- Oppenheimer ruling"
+      "theory_citation": "CITATION-NEEDED (standard QCD conformal limit c_s^2=1/3 for massless quarks) -- Oppenheimer ruling",
+      "fit_sigma": null,
+      "fit_sigma_reason": "no usable measured 1σ error recorded (measured_error / measured_error_plus+measured_error_minus absent) — pending AC2/AC3 backfill (QBP#809 phase 2)",
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.3333,
+          "source": "theory_citation:CITATION-NEEDED (standard QCD conformal limit c_s^2=1/3 for massless quarks) -- Oppenheimer ruling",
+          "ledger_version": "6.24.0",
+          "fit_sigma": null
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.6667,
@@ -2477,7 +3547,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2509,7 +3587,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.333,
@@ -2524,7 +3610,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.1111,
@@ -2541,7 +3635,26 @@
       "provenance": "T",
       "status": "coherent",
       "provenance_kind": "theory-external",
-      "theory_citation": "CITATION-NEEDED (direct-URCA threshold, e.g. Lattimer, Pethick, Prakash & Haensel 1991 PRL 66, 2701) -- Oppenheimer ruling"
+      "theory_citation": "CITATION-NEEDED (direct-URCA threshold, e.g. Lattimer, Pethick, Prakash & Haensel 1991 PRL 66, 2701) -- Oppenheimer ruling",
+      "fit_sigma": null,
+      "fit_sigma_reason": "no usable measured 1σ error recorded (measured_error / measured_error_plus+measured_error_minus absent) — pending AC2/AC3 backfill (QBP#809 phase 2)",
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.1111,
+          "source": "theory_citation:CITATION-NEEDED (direct-URCA threshold, e.g. Lattimer, Pethick, Prakash & Haensel 1991 PRL 66, 2701) -- Oppenheimer ruling",
+          "ledger_version": "6.24.0",
+          "fit_sigma": null
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 3,
@@ -2559,7 +3672,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
@@ -2605,7 +3726,7 @@
       "measured_value": 0.685,
       "predicted_unit": "Ω_Λ (dimensionless DE density parameter)",
       "notes": "Shared prefix. CAUTION: The transition redshift z_t = 0.7 is an INPUT (calibrated to the observed deceleration-acceleration transition), not a prediction. The model EXPLAINS Λ but doesn't PREDICT its value from pure algebra without the z_t input. To predict Λ from first principles would require deriving z_t from the accretion physics in Universe 1.",
-      "measured_source": "Planck 2018: Ω_Λ = 0.685 ± 0.007",
+      "measured_source": "Planck 2018 VI, arXiv:1807.06209, Table 2, Omega_Lambda = 0.6847 ± 0.0073 (TT,TE,EE+lowE+lensing); stored 0.685 ± 0.007 is that value rounded",
       "description": "DERIVED (Session 12): With Ṁ = Ṁ₀ + βM² (constant + Bondi), the boundary Hubble rate is H_B = A(1+z) + B/(1+z) where A = Ṁ₀/M₀, B = βM₀. H_B² = A²(1+z)² + 2AB + B²(1+z)⁻². The constant term 2AB behaves as an effective cosmological constant. Λ_eff is NOT a fundamental constant — it's the interference term between two accretion modes. Its value is set by the product of the early (constant) and late (Bondi) accretion rates. With transition at z_t ≈ 0.7: A ≈ 0.21, B ≈ 0.62, 2AB ≈ 0.26 ≈ Ω_Λ. The 120 orders of magnitude problem is reframed: Λ is not the vacuum energy of QFT. It's a cross-term in an accretion rate expansion.",
       "name": "Effective Λ as cross-term 2AB between early and late accretion modes",
       "id": "PRED-lambda-as-cross-term",
@@ -2615,12 +3736,32 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.714285714,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.69,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.714285714
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "calibrated-input",
+        "free_parameters": [
+          "z_t = 0.7 (calibrated input)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `notes`: “The transition redshift z_t = 0.7 is an INPUT (calibrated to the observed deceleration-acceleration transition), not a prediction”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-27T00:00:00Z",
       "predicted_unit": "w(z) curve (dimensionless)",
-      "notes": "Shared prefix. The H(z) curves differ from ΛCDM by 3-5% at z = 0.3-0.7.",
+      "notes": "Shared prefix. The H(z) curves differ from ΛCDM by 3-5% at z = 0.3-0.7.\n\nE-axis update (QBP#791 AC3, writer lane, 2026-11-20): e_axis set to falsified for the recorded reading-I density as fitted (model A, z_t fixed at 0.70), via the pre-registered qbp-desi-fit round-1 fit (QBP#775/#782). ΔAIC(A - ΛCDM) = +109.734 against the frozen rule \"disfavoured iff ΔAIC >= +2\" (see evidence_ref for the pre-reg and raw-output pointers). post_hoc: true -- z_t and (A+B)^2 = Omega_DE were set from the same data families this fit uses (frozen contamination guard, answered YES), so this round's best possible NON-falsifying outcome was \"consistent (post-hoc)\"; falsified is a terminal e_axis outcome and is not bounded by that ceiling. Scoped to this candidate formulation only: says nothing about reading II of the records, the free-transition variant B (QBP#774, record only -- not as good as CPL, Δχ² = +92.354), or the COMP-cmb-power-spectrum-accretion CAMB re-run (QBP#772 AC3, separate). Paper write-back: QBP#792 (merged `c0597b6`). Physics sign: qbp-oppenheimer, QBP#791 AC1, 2026-10-29. Kill-condition review (frozen §5): qbp-oppenheimer, QBP#772 issuecomment-7048003226, 2026-11-20, passes (pipeline reproduces ΛCDM/CPL known answers; SNe and BAO each disfavour A; fails at every z_t in 0.1-2.0). See the `review_flag` field for the separate, unfolded sign-labelling fact (QBP#772 AC1).",
       "measured_source": "DESI Y1 hints at w ≠ -1 (2-3σ). Euclid data expected 2025-2030.",
       "description": "PREDICTION (Session 12): The accretion model gives w_eff(z) that varies: w ≈ -1 at z_t ≈ 0.7 (where the cross-term dominates), w > -1 at z < z_t (quintessence-like), w < -1 at z > z_t (phantom-like). This is qualitatively consistent with DESI Year 1 results (w₀ = -0.55±0.21, w_a = -1.3±0.7) which deviate from ΛCDM at 2-3σ. TESTABLE: DESI Year 2+ and Euclid will measure w(z) to ±0.05 precision. The accretion model predicts a SPECIFIC w(z) curve determined by the ratio A/B which is set by z_t. This can be distinguished from simple CPL (w₀ + w_a z/(1+z)) parameterisations by the third term B²(1+z)⁻² which adds curvature to w(z).",
       "name": "Dark energy w(z) ≠ -1: accretion model predicts dynamical DE",
@@ -2631,7 +3772,36 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "review_flag": "Sign review (QBP#772 AC1): this anchor's own description prose (\"w > -1 at z < z_t ... w < -1 at z > z_t\") is wrong-signed relative to the sign-corrected reading-I density (QBP PR #774 v0.2, `ec47285`): w_eff(z) = -1 + (2/3)[(1+z)^2 - (1+z_t)^2]/[(1+z)^2 + (1+z_t)^2] gives w < -1 (phantom) below z_t and w > -1 (quintessence-like) above it -- the opposite sense. The description text is left as originally written; a steward re-signs it separately (not this issue's scope). Kept unfolded from the e_axis falsification below (QBP#791 AC1, qbp-architecture confirmation, 2026-10-29): one is a labelling defect in this anchor's own prose, the other is an empirical result against the (correctly-signed) recorded density -- two different facts.",
+      "e_axis": {
+        "value": "falsified",
+        "post_hoc": true
+      },
+      "evidence_ref": [
+        {
+          "kind": "internal",
+          "value": 109.734,
+          "systematics": "Pantheon+ STAT+SYS covariance and the Planck 2018 compressed-prior covariance used verbatim; no additional systematics budget beyond the published covariances (qbp-desi-fit-r1-results.md, deviations 2-7)",
+          "threshold": "disfavoured iff ΔAIC(A - ΛCDM) >= +2 (frozen §4 Q1, spikes/prereg/qbp-desi-fit-r1-prereg-FROZEN-v1.md)",
+          "measurement_chain": "DESI DR2 BAO (CobayaSampler/bao_data@b7b8a36) + Pantheon+SH0ES (PantheonPlusSH0ES/DataRelease@7fc6805, STAT+SYS covariance, M marginalised analytically) + Planck 2018 compressed distance priors (arXiv:1808.05724, Chen/Huang/Wang 2019 convention) -> joint L-BFGS-B+Nelder-Mead fit, z_t fixed at 0.70 (the recorded reading-I density; cosmo.py/likelihoods.py/fit.py@425761f) -> AIC relative to LCDM (spikes/qbp-desi-fit/qbp-desi-fit-r1-results.md §Q1)",
+          "pre_registered": true,
+          "pre_reg_ref": "spikes/prereg/qbp-desi-fit-r1-prereg-FROZEN-v1.md sha256 f6a186169d9dae577d61f626578bc0d166314b6d1f8041bcbd3f3c788337090a @ 0a59a59",
+          "pre_reg_timestamp": "2026-10-27T19:52:36-04:00",
+          "dataset_ref": "spikes/qbp-desi-fit/raw/qbp-desi-fit-r1-raw-2026-10-27.json sha256 e143b83503a17f487f1ecebf23ad25388d62e3be6d907d94e2f0290f9834700a @ 421aa94"
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "calibrated-input",
+        "free_parameters": [
+          "z_t = 0.7 (calibrated input)",
+          "(A+B)^2 = Omega_DE (calibrated input)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `notes`: “z_t and (A+B)^2 = Omega_DE were set from the same data families this fit uses”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-29T00:00:00Z",
@@ -2693,7 +3863,15 @@
       "tier": 2,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-30T00:00:00Z",
@@ -2731,7 +3909,25 @@
       "provenance": "T",
       "status": "untested",
       "provenance_kind": "theory",
-      "review_flag": "prediction_chain depends on PROOF-division-algebra-entropy-cone-mapping which is now incoherent (2026-06-01). Re-evaluate basis; do not treat as 'untested' with a dead dependency. @cth-implementor judgment."
+      "review_flag": "prediction_chain depends on PROOF-division-algebra-entropy-cone-mapping which is now incoherent (2026-06-01). Re-evaluate basis; do not treat as 'untested' with a dead dependency. @cth-implementor judgment.",
+      "fit_sigma": 0.08,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 5.36,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.08
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-04-30T00:00:00Z",
@@ -2772,7 +3968,15 @@
       "tier": 2,
       "provenance": "E",
       "status": "coherent",
-      "provenance_kind": "experiment"
+      "provenance_kind": "experiment",
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-datum",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-EXT: `prediction_chain: []`, `provenance_kind: experiment`, no predicted number (no `predicted_value` or other predicted-side number; a `predicted_unit` may be present) — external datum; no QBP number in the record",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 21,
@@ -2790,7 +3994,26 @@
       "status": "coherent",
       "provenance_kind": "theory",
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "fit_sigma": null,
+      "fit_sigma_reason": "no usable measured 1σ error recorded (measured_error / measured_error_plus+measured_error_minus absent) — pending AC2/AC3 backfill (QBP#809 phase 2)",
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 21,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": null
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 0.04,
@@ -2809,7 +4032,25 @@
       "tier": 2,
       "provenance": "T",
       "status": "incoherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.04,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.0
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-05-04T00:00:00Z",
@@ -2838,7 +4079,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-05-10T00:00:00Z",
@@ -2871,7 +4120,15 @@
       "tier": 1,
       "provenance": "T",
       "status": "marginal",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 504000000000000000,
@@ -2888,7 +4145,15 @@
       "tier": 1,
       "provenance": "I",
       "status": "marginal",
-      "provenance_kind": "internal-compute"
+      "provenance_kind": "internal-compute",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "predicted_value": 50.27,
@@ -2907,7 +4172,27 @@
       "tier": 2,
       "provenance": "T",
       "status": "untested",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": 0.7,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 50.27,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.7
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "algebraic-expression choice (closest of candidates)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “The closest algebraic expression is 16π = 50.27 (2.9% off)”",
+        "ruled_by": null
+      }
     },
     {
       "last_tested_at": "2026-05-08T00:00:00Z",
@@ -2968,7 +4253,26 @@
       "tier": 3,
       "provenance": "T",
       "status": "incoherent",
-      "provenance_kind": "theory"
+      "provenance_kind": "theory",
+      "fit_sigma": null,
+      "fit_sigma_reason": "no usable measured 1σ error recorded (measured_error / measured_error_plus+measured_error_minus absent) — pending AC2/AC3 backfill (QBP#809 phase 2)",
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": null
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "DEFN-cayley-dickson-doubling",
@@ -3107,7 +4411,26 @@
       "last_tested_at": "2026-05-01T00:00:00Z",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "fit_sigma": null,
+      "fit_sigma_reason": "no usable measured 1σ error recorded (measured_error / measured_error_plus+measured_error_minus absent) — pending AC2/AC3 backfill (QBP#809 phase 2)",
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 2.2,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": null
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "INSIGHT-cross-platform-per-feature-class",
@@ -3145,7 +4468,15 @@
       "last_tested_at": "2026-05-01T00:00:00Z",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "INSIGHT-gamma-needs-cross-platform",
@@ -3162,33 +4493,15 @@
       "notes": "\n[Session 17, cross-platform Γ test] Synthetic 7-platform test with platform-specific non-exponential bumps gives 6.7σ separation between QBP (universal Γ) and null (platform-specific Γ) medians. 100% of QBP trials below null 5%-threshold. Pipeline characterised; real-data extension awaits IBM/NIST/Lukin/PHAIDRA curves (not just T_decay summaries).\n[Session 21] Refined: cross-platform pooling works WITHIN a feature class, not ACROSS. The variance metric washes out when feature shapes vary between platforms. Right design: group by feature class (revival/oscillation, gaussian/Lorentzian, power-law) and test universality within each.",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
-    },
-    {
-      "id": "META-physical-mapping-status-field",
-      "name": "CTH schema extension: physical_mapping_status field on PRED-* anchors",
-      "tier": 3,
-      "provenance": "P",
-      "status": "coherent",
-      "description": "Distinguishes algebraic identity (Lean-formal rational fact) from physical-claim status (does the algebra → mapping → observation chain hold). Three values: verified, conjectural, falsified. First applied this session: PRED-TOV-limit-sqrt-7-over-3 = falsified. Same pattern likely applies to PROOF-cl6 (algebra real, physical chain has caveats) and the CKM-chain anchors (algebra real, trials-factor mitigates).",
-      "last_tested_at": "2026-05-01T00:00:00Z",
-      "prediction_chain": [],
-      "provenance_kind": "theory",
-      "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
-    },
-    {
-      "id": "META-regime-of-validity-field",
-      "name": "CTH schema extension: regime_of_validity field",
-      "tier": 3,
-      "provenance": "P",
-      "status": "coherent",
-      "description": "Each PRED-* anchor that wraps an algebraic identity has an implicit regime of validity (bump_peak, virial_saturation, de_era, etc.). The regime is what makes the prediction a precise statement about a specific configuration rather than a vague universal claim. Adding this field makes the regime explicit and lets the engine test predictions in their proper context.",
-      "last_tested_at": "2026-05-01T00:00:00Z",
-      "prediction_chain": [],
-      "provenance_kind": "theory",
-      "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "OBS-btfr-z-range-validity",
@@ -3235,7 +4548,15 @@
       "notes": "Caveats: (1) σ < 40 is itself an upper limit (MCMC ran into prior); (2) M_dyn has ±0.6 dex uncertainty from inclination degeneracy; (3) 3σ velocity-gradient detection is 'tentative' per Schouws+ 2025 themselves. The authors call for deeper ALMA or NIRSpec IFS follow-up. This anchor holds the literature-derived lower bound; the cube-level verdict will replace it when the data is fetched.",
       "provenance_kind": "experiment",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "OPEN-Q-parent-bh-retardation-derivation",
@@ -3325,7 +4646,15 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-THM: `lean_theorem: QBP.Cosmo.RedshiftEvolution.a0_redshift_evolution` (sorry 0, verified) forces the algebraic identity; whether its physical identification was derived or chosen is not on record — ruling: derived ⇒ FORCED, chosen among candidates ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-a0-saturating-Fmax-7",
@@ -3367,7 +4696,15 @@
       "provenance_kind": "theory",
       "intake_note": "DOWNGRADED coherent->marginal by Oppenheimer: own Session-22 note records IFU best-fit F_max=13.4 vs claimed 7; coherent against 2x tension with own data is the self-deception pattern the rebuild kills. Reopens via OPEN-Q-parent-bh-retardation-derivation.",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-a0-saturating-matter-era",
@@ -3394,7 +4731,28 @@
       "notes": "\n[Session 20] First-principles derivation attempt: parent-BH dynamical retardation gives saturation form 1/(1+(1+z)/F_max). Empirical best-fit F_max = 7 = dim(Im 𝕆) (number of Fano lines). BTFR RMS sensitivity table: F_max=7 gives 0.047 dex (best), F_max=10 gives 0.051 dex, F_max=14 gives 0.054 dex. The number of Fano lines is the empirically-best AND cleanest QBP-algebraic saturation factor. Pre-registered: a₀(14)/a₀(0) = 4.69.",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "fit_sigma": null,
+      "fit_sigma_reason": "no usable measured 1σ error recorded (measured_error / measured_error_plus+measured_error_minus absent) — pending AC2/AC3 backfill (QBP#809 phase 2)",
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.051,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": null
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "F_max (BTFR best-fit)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “Empirical fit to BTFR data”",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-a0-saturation-factor-fano",
@@ -3415,7 +4773,28 @@
       "provenance_kind": "internal-compute",
       "intake_note": "Reconciled to match PRED-a0-saturating-Fmax-7 downgrade (7-vs-13.4 tension recorded).",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "fit_sigma": null,
+      "fit_sigma_reason": "no usable measured 1σ error recorded (measured_error / measured_error_plus+measured_error_minus absent) — pending AC2/AC3 backfill (QBP#809 phase 2)",
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 7,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": null
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "F_max (BTFR best-fit)"
+        ],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “The empirical best-fit a₀(z) saturation factor matches dim(Im 𝕆) = 7”",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-btfr-mass-correction",
@@ -3482,7 +4861,15 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-THM: `lean_theorem: QBP.Cosmo.RedshiftEvolution.btfr_mass_correction` (sorry 0, verified) forces the algebraic identity; whether its physical identification was derived or chosen is not on record — ruling: derived ⇒ FORCED, chosen among candidates ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-hypergraph-cmb-camb-rerun",
@@ -3577,7 +4964,15 @@
       "notes": "\n[Session 23, 2026-05-04] Literature search added: Schouws+ 2025 ALMA [OIII]88μm rotation on JADES-GS-z14-0 gives v_rot > 100 km/s (lower bound from σ<40 + v_rot/σ>2.5). Sits ABOVE saturating prediction (88) and BELOW linear prediction (118) — preliminary directional indication: linear marginally favoured. Decisive cube-level adjudication awaits actual ALMA cube fetch + pipeline run.",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PRED-tov-mass-at-bump-peak",
@@ -3604,7 +4999,26 @@
       "last_tested_at": "2026-05-01T00:00:00Z",
       "provenance_kind": "internal-compute",
       "intake_batch": "509-A",
-      "intake_source": "v5.13 (federation-tenancy stream)"
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "fit_sigma": null,
+      "fit_sigma_reason": "no usable measured 1σ error recorded (measured_error / measured_error_plus+measured_error_minus absent) — pending AC2/AC3 backfill (QBP#809 phase 2)",
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 2.2,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": null
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "PROOF-alpha-particle-quaternion",
@@ -4682,7 +6096,29 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "fit_sigma": null,
+      "fit_sigma_reason": "no usable measured 1σ error recorded (measured_error / measured_error_plus+measured_error_minus absent) — pending AC2/AC3 backfill (QBP#809 phase 2)",
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 3.0,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": null
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "fitted-input",
+        "free_parameters": [
+          "imposed target f2/f0=3",
+          "imposed target f4=0"
+        ],
+        "convention": null,
+        "basis": "R-FIT: record declares the fit (`independent: false`)",
+        "ruled_by": null
+      }
     },
     {
       "id": "FLAG-ngc2683-mass-discrepancy",
@@ -4706,7 +6142,26 @@
       "last_tested_at": "2026-05-26T12:30:00Z",
       "provenance_kind": "experiment",
       "intake_batch": "509-C",
-      "intake_source": "v5_24 (QBP-web continued lineage)"
+      "intake_source": "v5_24 (QBP-web continued lineage)",
+      "fit_sigma": null,
+      "fit_sigma_reason": "measured_error is 0 but predicted_value != measured_value (discrepancy=69.80000000000001) — fit_sigma undefined at zero denominator",
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 145.2,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": null
+        }
+      ],
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "FLAG-seam-dynamics-open",
@@ -4725,7 +6180,15 @@
       "notes": "|Stab|=168/7=24 is correct; the dynamics are not established. Open high-priority item (see QBP-Theory v3.1 sec 9).",
       "provenance_kind": "theory",
       "intake_batch": "509-C",
-      "intake_source": "v5_24 (QBP-web continued lineage)"
+      "intake_source": "v5_24 (QBP-web continued lineage)",
+      "alignment": {
+        "tag": "UNDECIDED",
+        "basis_kind": "unruled",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "default: no R-FIT / R-OVR / R-FREE / R-EXT / R-MEAS / R-THM rule fired; this rule inspects no record text and no theorem metadata — ruling: Lean derivation from the chain ⇒ FORCED, a named selection step ⇒ SELECTED",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-buchholtz-rijke-cd-hott",
@@ -4794,7 +6257,7 @@
     },
     {
       "id": "INSIGHT-octonion-quaternion-branching",
-      "name": "γ(a,b) ∈ Aut(𝕆) for pairs fixing the hosted ℍ — kernel-proven (OctonionAutBranching: gamma_mul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective, gammaAut). The 7 = (3,1)⊕(2,2) branching under that action is computationally verified only (#559) and is NOT claimed by this anchor.",
+      "name": "γ(a,b) ∈ Aut(𝕆) for pairs fixing the hosted ℍ — kernel-proven (OctonionAutBranching: gamma_mul, gamma_add, gamma_smul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective; packaged as the def `gammaAut : CDAut 3`). The 7 = (3,1)⊕(2,2) branching under that action is computationally verified only (#559) and is NOT claimed by this anchor.",
       "description": "γ(a,b) ∈ Aut(𝕆) — the SO(4) ⊂ G₂ octonion-automorphism family, CORE kernel-PROVED (QBP#755, proofs/QBP/Foundations/OctonionAutBranching.lean, namespace QBP.Foundations.OctonionAutBranching). For unit quaternions a,b : CDAlg ℝ 2 (N a = N b = 1) the coordinate-packaged map γ(a,b)(x₁,x₂) = (a·x₁·ā, b·x₂·ā) on 𝕆 = CDAlg ℝ 3 is: multiplicative on ALL of 𝕆 (`gamma_mul`) — the hard, non-vacuous fact, proved through the four-term Cayley–Dickson expansion using associativity of ℍ = CDAlg ℝ 2 ONLY, never associativity of 𝕆 (which fails, cf. Artin.lean); fixes the hosted quaternion subalgebra {x | oHi x = 0} setwise (`gamma_fixes_hosted`); equals the identity iff trivial (`gamma_id_iff`); is bijective (`gamma_bijective`); packaged as `gammaAut : CDAut 3` (def). Each kernel-checked, 0 sorry, 0 native_decide, #print axioms ⊆ {propext, Classical.choice, Quot.sound}. HONEST FRAMING (#755): the mathematics is CLASSICAL — the standard Spin(4) → SO(4) ⊂ G₂ = Aut(𝕆) construction (Conway–Smith / Baez). What is new is ONLY the kernel-checked formalization in QBP's CDAlg framework proving multiplicativity via ℍ-associativity alone; NOT a novel mathematical result. NOT CLAIMED (AC4 exclusions — these remain theory/computational, NOT upgraded by this proof): (1) the 7 = (3,1) ⊕ (2,2) imaginary-octonion irrep branching (retained Im(ℍ) = (3,1), lost (2,2) bi-doublet) — VERIFIED only computationally (#559 analysis/559-generator-dof-map/verify_g2_so4_branching.py, 2000-trial), NOT kernel-proven; (2) 'SO(4) is the FULL stabiliser of ℍ in G₂' — needs Aut(𝕆) ≅ G₂ (#622), unproven here (γ gives the ⊆ direction: an SO(4) worth of automorphisms fixing ℍ, not maximality). ATTRIBUTION (AC5): the Lean proof was authored by claude-sonnet-5 as the Sonnet arm of deming's 2026-09-30 cost-calibration harness (~10 iterations; Gemini-pro failed, Opus skipped) and independently kernel-verified by deming (Nidavellir-bench-staging/results/VERIFICATION-RECORD-octonion-node.md). Provenance metadata only — does not affect the PA grade. PA (pa_local/pa_effective) 0/0, ungraded — no Notary proof-assistant evidence recorded yet (Seam: PA stays 0/0 until Notary evidence lands; research-tier). Prior computational branching result retained as the node's theory context (#559/#539/#560); this upgrade promotes ONLY the γ-family core.",
       "tier": 1,
       "provenance": "T",
@@ -4807,7 +6270,7 @@
         "PROOF-cd-associator-formula"
       ],
       "last_tested_at": "2026-06-14T00:00:00Z",
-      "notes": "analysis/559-generator-dof-map/verify_g2_so4_branching.py. The (2,2) is the SO(4)-VECTOR rep.",
+      "notes": "analysis/559-generator-dof-map/verify_g2_so4_branching.py. The (2,2) is the SO(4)-VECTOR rep. `gammaAut` (def) packages γ as `CDAut 3`; its bijectivity field is `gamma_bijective`, its ℝ-linearity fields are `gamma_add` / `gamma_smul`.",
       "proof_file": "proofs/QBP/Foundations/OctonionAutBranching.lean",
       "proof_language": "lean4",
       "proof_state": "verified",
@@ -4817,7 +6280,8 @@
         "QBP.Foundations.OctonionAutBranching.gamma_fixes_hosted",
         "QBP.Foundations.OctonionAutBranching.gamma_id_iff",
         "QBP.Foundations.OctonionAutBranching.gamma_bijective",
-        "QBP.Foundations.OctonionAutBranching.gammaAut"
+        "QBP.Foundations.OctonionAutBranching.gamma_add",
+        "QBP.Foundations.OctonionAutBranching.gamma_smul"
       ],
       "theorems": [
         {
@@ -4837,7 +6301,11 @@
           "status": "verified"
         },
         {
-          "name": "gammaAut",
+          "name": "gamma_add",
+          "status": "verified"
+        },
+        {
+          "name": "gamma_smul",
           "status": "verified"
         }
       ],
@@ -4854,7 +6322,7 @@
           }
         },
         "verified_at": "2026-10-29T00:00:00Z",
-        "verifier": "QBP#755 AC4 (qbp-implementor writer lane), PR #787 branch foundations/755-gamma-aut-proof. #print axioms on the 5 γ witnesses captured under run-bounded 6G at head 43ae30a (analysis/755-gamma-axioms.json); every closure = {propext, Classical.choice, Quot.sound} (C3-FULL PASS, 0 sorry / 0 native_decide). Proof authored by claude-sonnet-5 (Sonnet arm, deming 2026-09-30 harness), deming-verified (VERIFICATION-RECORD-octonion-node.md). Theory→PROOF upgrade; theory-axis co-sign @qbp-oppenheimer, schema-axis co-sign @cth-implementor.",
+        "verifier": "QBP#755 AC4 (qbp-implementor writer lane), PR #787 branch foundations/755-gamma-aut-proof. #print axioms on the 5 γ witnesses captured under run-bounded 6G at head 43ae30a (analysis/755-gamma-axioms.json); every closure = {propext, Classical.choice, Quot.sound} (C3-FULL PASS, 0 sorry / 0 native_decide). Proof authored by claude-sonnet-5 (Sonnet arm, deming 2026-09-30 harness), deming-verified (VERIFICATION-RECORD-octonion-node.md). Theory→PROOF upgrade; theory-axis co-sign @qbp-oppenheimer, schema-axis co-sign @cth-implementor. QBP#851 update: the 5 constants captured at 43ae30a were gamma_mul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective and the def gammaAut; the witnesses are now the 4 theorems plus gamma_add and gamma_smul (6). gamma_add / gamma_smul were NOT separately captured: their axiom closures are DERIVED as subsets of gammaAut's captured closure, because gammaAut's body (OctonionAutBranching.lean l.687-693 at 43ae30a, l.683-689 at master 574d999; the block is byte-identical at both) references both. Theory ruling: qbp-oppenheimer.",
         "result": "verified",
         "axiom_closure": [
           "propext",
@@ -4866,7 +6334,8 @@
           "QBP.Foundations.OctonionAutBranching.gamma_fixes_hosted",
           "QBP.Foundations.OctonionAutBranching.gamma_id_iff",
           "QBP.Foundations.OctonionAutBranching.gamma_bijective",
-          "QBP.Foundations.OctonionAutBranching.gammaAut"
+          "QBP.Foundations.OctonionAutBranching.gamma_add",
+          "QBP.Foundations.OctonionAutBranching.gamma_smul"
         ]
       },
       "pa_local": 0,
@@ -6459,7 +7928,8 @@
       "lean_companion_theorems": [
         "QBP.Foundations.CDAlg.basis_expansion",
         "QBP.Foundations.CDAlg.mulCoeff_props",
-        "QBP.Foundations.CDAlg.cdAlg_sq_eq"
+        "QBP.Foundations.CDAlg.cdAlg_sq_eq",
+        "QBP.Foundations.CDAlg.mul_coord_matrix"
       ],
       "theorems": [
         {
@@ -6476,6 +7946,10 @@
         },
         {
           "name": "cdAlg_sq_eq",
+          "status": "verified"
+        },
+        {
+          "name": "mul_coord_matrix",
           "status": "verified"
         }
       ],
@@ -8082,8 +9556,7 @@
         "QBP.Foundations.CDAlg.sAll_coord_zero",
         "QBP.Foundations.CDAlg.sAll_components_commute",
         "QBP.Foundations.CDAlg.N_sAll",
-        "QBP.Foundations.CDAlg.sAll_left_mul_sq_via_T2c",
-        "QBP.Foundations.CDAlg.mul_coord_matrix"
+        "QBP.Foundations.CDAlg.sAll_left_mul_sq_via_T2c"
       ],
       "theorems": [
         {
@@ -8124,10 +9597,6 @@
         },
         {
           "name": "sAll_left_mul_sq_via_T2c",
-          "status": "verified"
-        },
-        {
-          "name": "mul_coord_matrix",
           "status": "verified"
         }
       ],
@@ -9492,7 +10961,9 @@
         "QBP.Substrate.Hosting.universeSpace_ne_stateSphere",
         "QBP.Substrate.Hosting.normalise_mem_stateSphere",
         "QBP.Substrate.Hosting.isVacuum_smul_iff",
-        "QBP.Substrate.Hosting.hosting_equivariant_grade"
+        "QBP.Substrate.Hosting.hosting_equivariant_grade",
+        "QBP.Substrate.HostingSeamBridge.potential_eq_potV",
+        "QBP.Substrate.HostingSeamBridge.potential_eq_potV_fun"
       ],
       "theorems": [
         {
@@ -9601,6 +11072,14 @@
         },
         {
           "name": "hosting_equivariant_grade",
+          "status": "verified"
+        },
+        {
+          "name": "potential_eq_potV",
+          "status": "verified"
+        },
+        {
+          "name": "potential_eq_potV_fun",
           "status": "verified"
         }
       ],
@@ -11135,7 +12614,25 @@
       "measured_error": 0.09,
       "predicted_value": 0.96,
       "predicted_unit": "a₊/|a₋| (dimensionless)",
-      "notes": "a₋ = −850(20) a₀; a₊ = 1060(70) a₀. The 0.96(3) is the zero-range universal prediction; the ≈3σ gap is understood in the subsequent literature through finite-range corrections to that baseline. The record's status describes the ledger record (an external result on file), not agreement with zero-range theory."
+      "notes": "a₋ = −850(20) a₀; a₊ = 1060(70) a₀. The 0.96(3) is the zero-range universal prediction; the ≈3σ gap is understood in the subsequent literature through finite-range corrections to that baseline. The record's status describes the ledger record (an external result on file), not agreement with zero-range theory.",
+      "fit_sigma": 3.222222222,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.96,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 3.222222222
+        }
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `notes`: “The 0.96(3) is the zero-range universal prediction”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-gross-2009",
@@ -11152,7 +12649,25 @@
       "measured_value": 0.92,
       "measured_error": 0.14,
       "predicted_value": 0.96,
-      "predicted_unit": "a₊/|a₋| (dimensionless)"
+      "predicted_unit": "a₊/|a₋| (dimensionless)",
+      "fit_sigma": 0.285714286,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 0.96,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.285714286
+        }
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “consistent with the zero-range prediction 0.96(3)”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-pollack-2009",
@@ -11170,7 +12685,27 @@
       "measured_error": 2.2,
       "predicted_value": 22.694,
       "predicted_unit": "ratio of consecutive Efimov feature positions a_{n+1}/a_n (dimensionless)",
-      "notes": "Two independent ratios: 22.5(22)(11) and 21.1(11)(24) (statistical)(systematic); measured_error is the statistical error of the first. Caveat: the same group reanalysed exactly these positions with finite-range corrections — Dyke, Pollack & Hulet, Phys. Rev. A 88, 023625 (2013) — recorded here as a caveat only (not re-read in the sweep). Universal prediction from zero-range three-body theory (Efimov 1970; Braaten & Hammer, Phys. Rep. 428, 259 (2006)): consecutive Efimov features scale by e^{π/s₀} = 22.694 for three identical bosons (s₀ = 1.00624)."
+      "notes": "Two independent ratios: 22.5(22)(11) and 21.1(11)(24) (statistical)(systematic); measured_error is the statistical error of the first. Caveat: the same group reanalysed exactly these positions with finite-range corrections — Dyke, Pollack & Hulet, Phys. Rev. A 88, 023625 (2013) — recorded here as a caveat only (not re-read in the sweep). Universal prediction from zero-range three-body theory (Efimov 1970; Braaten & Hammer, Phys. Rep. 428, 259 (2006)): consecutive Efimov features scale by e^{π/s₀} = 22.694 for three identical bosons (s₀ = 1.00624).",
+      "fit_sigma": 0.088181818,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 22.694,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 0.088181818
+        }
+      ],
+      "alignment": {
+        "tag": "SELECTED",
+        "basis_kind": "candidate-scan",
+        "free_parameters": [
+          "first of two reported ratios (22.5 vs 21.1)"
+        ],
+        "convention": "the same group reanalysed exactly these positions with finite-range corrections",
+        "basis": "R-OVR: record `notes`: “measured_error is the statistical error of the first”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-huang-2014",
@@ -11180,7 +12715,7 @@
       "provenance_kind": "experiment",
       "status": "coherent",
       "description": "Innsbruck. Cs-133 at large scattering length: observation of the second (excited) triatomic recombination resonance and its ratio to the first, λ = 21.0(1.3), against the universal e^{π/s₀} = 22.694: the 1σ width is 6.2 % of the value and the central offset is 7.5 % below the universal number — a test of discrete scale invariance in a homonuclear system. QBP relevance (#669): the cleanest three-body number in physics; the observable any hosted composite-system rule must reproduce (FLAG-hosted-composite-rule-open). No QBP prediction is recorded here.",
-      "measured_source": "Huang, B., Sidorenkov, L. A., Grimm, R., Hutson, J. M., Phys. Rev. Lett. 112, 190401 (2014). doi:10.1103/PhysRevLett.112.190401",
+      "measured_source": "Huang et al., PRL 112, 190401, arXiv:1402.6161, scaling factor 21.0 ± 1.3",
       "prediction_chain": [],
       "last_tested_at": "2026-09-21T00:00:00Z",
       "intake_source": "#669 Efimov side project (beekeeper 2026-09-21); docs/research/efimov-experiments-2026-09-21.md (verified tier)",
@@ -11188,7 +12723,25 @@
       "measured_error": 1.3,
       "predicted_value": 22.694,
       "predicted_unit": "Efimov scaling factor λ = a₋⁽¹⁾/a₋⁽⁰⁾ (dimensionless)",
-      "notes": "Universal prediction from zero-range three-body theory (Efimov 1970; Braaten & Hammer, Phys. Rep. 428, 259 (2006)): consecutive Efimov features scale by e^{π/s₀} = 22.694 for three identical bosons (s₀ = 1.00624)."
+      "notes": "Universal prediction from zero-range three-body theory (Efimov 1970; Braaten & Hammer, Phys. Rep. 428, 259 (2006)): consecutive Efimov features scale by e^{π/s₀} = 22.694 for three identical bosons (s₀ = 1.00624).",
+      "fit_sigma": 1.303076923,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 22.694,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 1.303076923
+        }
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “No QBP prediction is recorded here.”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-efimov-li6-three-component-2009",
@@ -11210,16 +12763,34 @@
       "tier": 2,
       "provenance": "E",
       "provenance_kind": "experiment",
-      "status": "coherent",
+      "status": "marginal",
       "description": "Heidelberg (Weidemüller). Li-6/Cs-133 mixture (heavy-heavy-light): consecutive Cs–Cs–Li Efimov resonances with measured scaling 4.0(3) against the mass-ratio-universal e^{π/s₀} ≈ 4.9 for this system — the scaling factor depends on masses and statistics, not on the species' potentials. The paper attributes the deviation from 4.9 to the Cs–Cs intraspecies scattering length (the three-body parameter's dependence on it).",
-      "measured_source": "Ulmanis, J., Häfner, S., Pires, R., Kuhnle, E. D., Wang, Y., Greene, C. H., Weidemüller, M., Phys. Rev. Lett. 117, 153201 (2016). doi:10.1103/PhysRevLett.117.153201",
+      "measured_source": "Ulmanis et al., PRL 117, 153201, arXiv:1608.01477, scaling factor 4.0(3)",
       "prediction_chain": [],
       "last_tested_at": "2026-09-21T00:00:00Z",
       "intake_source": "#669 Efimov side project (beekeeper 2026-09-21); docs/research/efimov-experiments-2026-09-21.md (verified tier)",
       "measured_value": 4.0,
       "measured_error": 0.3,
       "predicted_value": 4.9,
-      "predicted_unit": "heteronuclear Efimov scaling factor (dimensionless)"
+      "predicted_unit": "heteronuclear Efimov scaling factor (dimensionless)",
+      "fit_sigma": 3.0,
+      "fit_history": [
+        {
+          "date": "2026-11-15T17:59:52Z",
+          "predicted_value": 4.9,
+          "source": "unresolved — pre-#809 ledger value; phase-2 backfill (QBP#809 AC2) will cite the originating PR/spike/leader per anchor",
+          "ledger_version": "6.24.0",
+          "fit_sigma": 3.0
+        }
+      ],
+      "alignment": {
+        "tag": "FORCED",
+        "basis_kind": "external-theorem",
+        "free_parameters": [],
+        "convention": null,
+        "basis": "R-OVR: record `description`: “against the mass-ratio-universal e^{π/s₀} ≈ 4.9 for this system”",
+        "ruled_by": null
+      }
     },
     {
       "id": "REF-moretti-oppio-2019",
@@ -11947,7 +13518,8 @@
         ]
       },
       "pa_local": 0,
-      "pa_effective": 0
+      "pa_effective": 0,
+      "notes": "QBP#683 AC6 bridge: Hosting.potential = SeamSpectrum.potV (rfl, definitional), proofs/QBP/Substrate/HostingSeamBridge.lean (potential_eq_potV / potential_eq_potV_fun) — witnessed on PROOF-substrate-hosting-definition; this seam anchor's potV is the bridged target."
     },
     {
       "id": "PROOF-seam-right-gram-equals-left",
@@ -12621,6 +14193,54 @@
       "layer_tag": "H",
       "last_tested_at": "2026-10-30T00:00:00Z",
       "notes": "QBP#797 (qbp-kz-g2 spike; director qbp-oppenheimer, minted via the qbp-implementor writer lane per the beekeeper's 2026-10-30 approved-list ruling). FIRST hypothesis-kind anchor in the ledger. F = napkin (qbp-compute-unit#94: every MDCU-derived result is F = napkin — research is only the ceiling after the engineering path, not the current grade; arch #801 §I4 seq425. The two-axis FormalityF has no typed schema field yet — inter#241 ontology-adopted, not schema-realized; migrates to a typed F-field when it lands). CONFRONTATION — two claims, two E rows (arch seq4058 / cth seq4063; E-axis not yet schema-typed, recorded as scoped prose): (i) the quasi-static-crossing claim over τ_Q 1600–12800 → E = falsified, as implemented in the spike harness at qbp-compute-unit aa04139 (notary VERIFIED, QBP PR#796; rounds 1–2 hysteresis 0.52 → 0.48 of S_max over τ_Q 1600–12800). (ii) the anchor's own claim (continuous ordering transition in EQUILIBRIUM) → E = unconfronted, until round 3. APPEND-ONLY: a continuous round-3 reading ADDS a new E row on the dynamics claim; it NEVER edits row (i); rounds 1–2 verdicts are immutable. EVIDENCE (rows, not edges): Landau-cubic argument — the projector order parameter ⇒ tr(Π³) ⇒ first-order a priori (inter#249 wisdom); round records qbp-compute-unit#92/#93 + QBP PR#796. OPEN QUESTION (decision_state:open convention — typed decision_state/kill_condition are unenforced on anchors, so recorded here pending cth's typed-hypothesis-key schema surface): \"Is the ordering transition first-order or continuous in equilibrium (no ramp)?\" KILL: a pre-registered equilibrium finite-size test (energy/S histograms + Binder cumulant at L = 8, 12, 16) reads first-order by its frozen rule ⇒ the hypothesis is falsified; reads continuous ⇒ the rate-scale falsification (row i) is reclassified as dynamics and the KZ premise is restored (this reclassification branch is legitimate only because it is FROZEN into the kill before round 3 runs — arch seq4058 point 2). CLOSURE: measurement (the equilibrium finite-size test). DISCHARGE: QBP#797. SUBSTRATE GAP: no existing anchor carries the G₂/SO(4) associative-3-plane-field model (oppenheimer checked 0/346) — filed as a substrate-doc item, not minted in passing; prediction_chain stays [] until one is minted. Physics signed qbp-oppenheimer; encoding with cth-implementor (schema) + qbp-architecture (ontology, inter#241); cth schema co-sign on the mint PR."
+    },
+    {
+      "id": "DEFN-physical-mapping-status-field",
+      "name": "CTH schema extension: physical_mapping_status field on PRED-* anchors",
+      "tier": 3,
+      "provenance": "P",
+      "status": "coherent",
+      "description": "Distinguishes algebraic identity (Lean-formal rational fact) from physical-claim status (does the algebra → mapping → observation chain hold). Three values: verified, conjectural, falsified. First applied this session: PRED-TOV-limit-sqrt-7-over-3 = falsified. Same pattern likely applies to PROOF-cl6 (algebra real, physical chain has caveats) and the CKM-chain anchors (algebra real, trials-factor mitigates).",
+      "last_tested_at": "2026-05-01T00:00:00Z",
+      "prediction_chain": [],
+      "provenance_kind": "theory",
+      "intake_batch": "509-A",
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "id_history": [
+        "META-physical-mapping-status-field"
+      ]
+    },
+    {
+      "id": "DEFN-regime-of-validity-field",
+      "name": "CTH schema extension: regime_of_validity field",
+      "tier": 3,
+      "provenance": "P",
+      "status": "coherent",
+      "description": "Each PRED-* anchor that wraps an algebraic identity has an implicit regime of validity (bump_peak, virial_saturation, de_era, etc.). The regime is what makes the prediction a precise statement about a specific configuration rather than a vague universal claim. Adding this field makes the regime explicit and lets the engine test predictions in their proper context.",
+      "last_tested_at": "2026-05-01T00:00:00Z",
+      "prediction_chain": [],
+      "provenance_kind": "theory",
+      "intake_batch": "509-A",
+      "intake_source": "v5.13 (federation-tenancy stream)",
+      "id_history": [
+        "META-regime-of-validity-field"
+      ]
+    },
+    {
+      "id": "WISDOM-change-is-constant",
+      "name": "Change is constant",
+      "tier": 1,
+      "provenance": "T",
+      "provenance_kind": "theory",
+      "status": "coherent",
+      "description": "No framework is guaranteed complete. All knowledge is provisional within its axiomatic system.",
+      "prediction_chain": [],
+      "statement": "No framework is guaranteed complete. All knowledge is provisional within its axiomatic system.",
+      "id_history": [
+        "META-1"
+      ],
+      "last_tested_at": "2026-11-16T16:45:00Z",
+      "notes": "QBP#655 (#654 D6): reclassified out of the root population per qbp-oppenheimer's theory ruling — META-1 is an epistemic meta-principle about the ledger itself, not a physical root; grepping the ledger confirms no record cites META-1 via derived_from/prediction_chain/forced_by. Moved from the single-object `meta_axiom` top-level key (now removed entirely — not in inventory.schema.v0.3.json's top-level `required` list) into `anchors[]` under a WISDOM- id: `anchors[]` is not one of root_audit.py's ROOT_LISTS, so this removes META-1 from the D1 root gate structurally. `name`/`statement` text unchanged from META-1 (also carried as `description` to satisfy the Anchor schema's required field). `id_history: [\"META-1\"]` preserves the prior id. Register: docs/cth/root-audit-register.json's open_roots META-1 entry removed in the same PR (shrink-only)."
     }
   ],
   "inputs": [
@@ -13272,9 +14892,34 @@
       "version": "6.22.0",
       "date": "2026-10-30T00:00:00Z",
       "note": "QBP#797: minted HYP-g2so4-planefield-continuous-transition — the ledger's first provenance_kind:hypothesis anchor (G₂/SO(4) plane-field continuous-transition / Kibble–Zurek premise), before the qbp-kz-g2 round-3 run. tier 3, status contested; F=napkin (notes + qbp-compute-unit#94); two E rows in notes [(i) rate-scale quasi-static-crossing τ_Q 1600–12800 = falsified @ harness aa04139, notary VERIFIED PR#796; (ii) equilibrium-continuity = unconfronted until round 3]; open-question + kill + closure=measurement + discharge-#797 in notes (convention route — decision_state/kill_condition unenforced on anchors, cth typed-key surface pending); prediction_chain [] (no substrate anchor carries the G₂/SO(4) associative-3-plane-field model — substrate-doc gap, oppenheimer-filed). Physics qbp-oppenheimer; encoding cth (schema) + arch (ontology inter#241); cth schema co-sign on the mint PR."
+    },
+    {
+      "version": "6.23.0",
+      "date": "2026-11-01T00:00:00Z",
+      "note": "Housekeeping close-out batch (oppenheimer seq4276). #465 AC5: theorems[] populated on PROOF-eigenratios / PROOF-cl6 / PROOF-3gen from the GaugeBosons.lean §A/§B/§C locate table (all names resolve @ master; caveats in notes; derivation anchors, proof_file unchanged; theory statements signed by qbp-oppenheimer). #657 (#654 D1): META-physical-mapping-status-field / META-regime-of-validity-field renamed out of the root prefix space to DEFN-* (id_history kept, citations re-pointed) — field-documentation, not roots; the two open_roots register entries are removed in the companion root-audit-register.json edit (shrink-only). cth-implementor schema co-sign on the PR."
+    },
+    {
+      "version": "6.23.0",
+      "date": "2026-11-01T00:00:00Z",
+      "note": "QBP#789: re-home mul_coord_matrix (Alternator.lean, generic CDAlg structural lemma) off PROOF-sedenion-dirac-sum-kill (witness-home-collision, not a kill dependency) to PROOF-cd-product-formula — cth-named target home (seq4279/4281), oppenheimer conditional met (seq4280). Rides the #804 housekeeping batch; cth schema co-signs the re-home."
+    },
+    {
+      "version": "6.23.1",
+      "date": "2026-11-15T00:00:00Z",
+      "note": "PR #804 Gemini F1 fix (issuecomment-6863989282): encode_housekeeping_batch.py overwrote `verification.verified_at`/`verifier` on PROOF-eigenratios / PROOF-cl6 / PROOF-3gen when it populated theorems[]/notes for #465 AC5. Restored both fields to their original Lean proof-checking provenance (2026-09-02, #621 FAULT-S4-005) byte-for-byte; the housekeeping attribution stays in notes/changelog, which already carry it. No other field on these anchors changes."
+    },
+    {
+      "version": "6.24.0",
+      "date": "2026-11-15T17:59:52Z",
+      "note": "QBP#809 phase 1 (AC4): scripts/compute_fit_sigma.py evaluated all 64 anchors with both a numeric predicted_value and measured_value — 54 got a real fit_sigma, 10 got fit_sigma:null + fit_sigma_reason (no usable 1σ error yet, pending AC2/AC3 phase-2 backfill). REPORT MODE (T1, qbp-oppenheimer issuecomment-6886846959): status is NOT written here — 7 anchor(s) would be capped once AC2 pins a real source (listed in the PR/run output), by the fed-sigma-v1 thresholds (fit_sigma > 5.0 -> incoherent-or-worse; > 2.0 -> marginal-or-worse; inter#238 D3). fit_history[] appended on every evaluated anchor. AC1 schema fields (measured_error 1σ convention, measured_error_plus/minus, measured_source minLength, fit_sigma/fit_sigma_reason/fit_history) in docs/cth/inventory.schema.v0.3.json 0.3.6. AC2/AC3/AC5/AC6 remain phase 2."
+    },
+    {
+      "version": "6.25.0",
+      "date": "2026-11-16T16:45:00Z",
+      "note": "QBP#655 (#654 D6): reclassified META-1 out of the root population — removed the single-object `meta_axiom` top-level key (not schema-required) and minted WISDOM-change-is-constant in `anchors[]` (not a ROOT_LISTS key) carrying the same name/statement text + id_history:['META-1']. Theory ruling: qbp-oppenheimer (META-1 is an epistemic meta-principle about the ledger, cited by nothing via derived_from/prediction_chain/forced_by). Encoding: qbp-implementor writer lane. docs/cth/root-audit-register.json's open_roots META-1 entry removed in the same PR (shrink-only)."
     }
   ],
-  "last_updated": "2026-10-30T00:00:00Z",
+  "last_updated": "2026-11-16T16:45:00Z",
   "update_provenance": "qbp-oppenheimer 2026-09-18: ruling bundle v0.7 sort encoded (PR #652; nothing ruled)",
   "retired_axioms": [
     {

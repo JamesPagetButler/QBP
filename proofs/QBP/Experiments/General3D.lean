@@ -133,8 +133,7 @@ theorem expectation_azimuthal_invariance (θ α φ β δ : ℝ) :
     expectationValue (psiGeneral θ (φ + δ)) (obsGeneral α (β + δ)) =
     expectationValue (psiGeneral θ φ) (obsGeneral α β) := by
   rw [expectation_general, expectation_general]
-  congr 1
-  congr 1
-  ring_nf
+  have hang : φ + δ - (β + δ) = φ - β := by ring
+  rw [hang]
 
 end QBP.Experiments.General3D

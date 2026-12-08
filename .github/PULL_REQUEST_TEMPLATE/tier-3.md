@@ -42,7 +42,7 @@ labels: tier-3-review
 <!-- Body claims are not evidence. Every box needs a pointer a reviewer can click.
      A claim without a link is treated by reviewers as UNVERIFIED. -->
 
-- [ ] CI green at the head sha — evidence box: the notifier (`pr-check-status.yml`) ticks it at ALL-GREEN and un-ticks it at RED; do not hand-tick (#538)
+- [ ] CI green at the head sha — evidence box: the notifier (`pr-check-status.yml`) ticks it once every technical check passes (TECH-GREEN) and un-ticks it at RED; do not hand-tick (#538)
 - [ ] Clean-checkout build: <!-- CI run link — a green run from YOUR working dir does not count -->
 - [ ] Gate scripts (foundations ratchet / layer imports / anchor impact): <!-- CI link -->
 - [ ] Differential oracle (PhysLean↔QBP): PASS / FAIL+table / N-A: <!-- run output or link -->
@@ -129,6 +129,16 @@ Routing rubric: docs/workflows/pr7_conflict_routing_rubric.md (v0.2)
 - [ ] quaternion_physics.md updated (if applicable)
 - [ ] CTH anchor impact declared above
 - [ ] Every substantive claim terminates at one of the 5 anchor types
+
+<!-- Tier 3 is theory: HVR and Merge authorized are never ⊘-nil'd here (beekeeper ruling
+     2026-11-24, QBP#714 issuecomment-7147354671; CONTRIBUTING.md §Housekeeping vs theory). -->
+
+## Sign-off required (merge-blocking):
+
+- [ ] Red Team review (Claude)
+- [ ] Gemini review (real API)
+- [ ] Human Visual Review (beekeeper)
+- [ ] Merge authorized (beekeeper; QBP lane)
 
 ---
 *Tier 3: Full panel review required (Red Team + Blue Team, sequential)*

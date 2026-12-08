@@ -1,0 +1,378 @@
+{
+ "auditor": "/home/prime/Documents/QBP/.claude/worktrees/v436-bump-build/scripts/LeanAxiomAudit.lean",
+ "drivers": [
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_0.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_0.out",
+   "root": "QBP",
+   "label": "QBP",
+   "nonce": "1ae83f837bbedfd1da6fe86c33ed1f3b",
+   "imports": [
+    "QBP"
+   ],
+   "modules": [
+    "QBP.Basic",
+    "QBP.Foundations.SedenionOctonionCount",
+    "QBP.Foundations.FanoOrientationF3",
+    "QBP.Foundations.CDAlg",
+    "QBP.Foundations.CDLifting",
+    "QBP.Foundations.CDBridge",
+    "QBP.Foundations.OctonionLaws",
+    "QBP.Foundations.Alternator",
+    "QBP.Foundations.ArtinCore",
+    "QBP.Foundations.ArtinTrace",
+    "QBP.Foundations.ArtinSpan",
+    "QBP.Foundations.Artin",
+    "QBP.Foundations.CDDimension",
+    "QBP.Foundations.CPPhase",
+    "QBP.Foundations.Breakdown",
+    "QBP.Foundations.CrossProduct",
+    "QBP.Foundations.NoAutonomousDynamics",
+    "QBP.Foundations.DeltaLandscape",
+    "QBP.Foundations.CrystalHosting",
+    "QBP.Foundations.Exp",
+    "QBP.Foundations.FanoGenesis",
+    "QBP.Foundations.NormForm",
+    "QBP.Foundations.HolographicSubalgebra",
+    "QBP.Foundations.Hurwitz",
+    "QBP.Foundations.InFlightAlgebra",
+    "QBP.Foundations.SpatialFirstLink",
+    "QBP.Foundations.SpectralMoments",
+    "QBP.Foundations.UnitQuaternion",
+    "QBP.Foundations.OctonionAutBranching",
+    "QBP.Foundations.FanoSubalgebras",
+    "QBP.Foundations.TowerLaws",
+    "QBP.Foundations.TransitionState",
+    "QBP.Foundations.LeftMulDet",
+    "QBP.Foundations.LieAlgebraIso",
+    "QBP.Foundations.LocaleDynamics",
+    "QBP.Foundations.Operations",
+    "QBP.Foundations.Octonion32Count",
+    "QBP.Foundations.QBPHorizonFoundations",
+    "QBP.Foundations.G2Transitivity",
+    "QBP.Foundations.SeamKernel",
+    "QBP.Foundations.SeamSpectrum",
+    "QBP.Foundations",
+    "QBP.Experiments.SternGerlach",
+    "QBP.Experiments.DoubleSlit",
+    "QBP.Experiments.AngleDependent",
+    "QBP.Experiments.General3D",
+    "QBP.Optics.Fraunhofer",
+    "QBP.Units.Constants",
+    "QBP.Units.ScaleFactors",
+    "QBP.GaugeBosons",
+    "QBP.Cosmo.Nucleosynthesis",
+    "QBP.Cosmo.DenseMatter",
+    "QBP.Cosmo.SeedMass",
+    "QBP.Cosmo.FanoChoiceInformation",
+    "QBP.Cosmo.RedshiftEvolution",
+    "QBP.Cosmo",
+    "QBP.SpectralAction.ProfileFit",
+    "QBP.SpectralAction",
+    "QBP.Substrate.Hosting",
+    "QBP.Substrate.RuleFlow",
+    "QBP.Substrate.RuleFlowInvariants",
+    "QBP.Substrate.RuleFlowBridge",
+    "QBP.Substrate.RuleFlowLeafFoliation",
+    "QBP.Substrate.HostingSeamBridge",
+    "QBP.Substrate",
+    "QBP"
+   ]
+  },
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_1.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_1.out",
+   "root": "Bi2Se3",
+   "label": "Bi2Se3",
+   "nonce": "edc19c0607b1eb6032f33f5563e76d4f",
+   "imports": [
+    "Bi2Se3"
+   ],
+   "modules": [
+    "Bi2Se3"
+   ]
+  },
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_2.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_2.out",
+   "root": "Crystallisation",
+   "label": "Crystallisation",
+   "nonce": "6e4131387209395a7d102a5791b3ffc4",
+   "imports": [
+    "Crystallisation"
+   ],
+   "modules": [
+    "Crystallisation"
+   ]
+  },
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_3.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_3.out",
+   "root": "Elements",
+   "label": "Elements",
+   "nonce": "7ba4c6df6bbce0df680ed71ce0e6f8e2",
+   "imports": [
+    "Elements"
+   ],
+   "modules": [
+    "Elements"
+   ]
+  },
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_4.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_4.out",
+   "root": "Graphene",
+   "label": "Graphene",
+   "nonce": "3bb60c814a1a92424bb29229ddf48f46",
+   "imports": [
+    "Graphene"
+   ],
+   "modules": [
+    "Graphene"
+   ]
+  },
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_5.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_5.out",
+   "root": "Kitaev",
+   "label": "Kitaev",
+   "nonce": "e0e626ee04c69811df46f251c687c8c3",
+   "imports": [
+    "Kitaev"
+   ],
+   "modules": [
+    "Kitaev"
+   ]
+  },
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_6.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_6.out",
+   "root": "Quaternion",
+   "label": "Quaternion",
+   "nonce": "e746ea212cc08e3a41d525f161b18051",
+   "imports": [
+    "Quaternion"
+   ],
+   "modules": [
+    "Quaternion"
+   ]
+  },
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_7.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_7.out",
+   "root": "Sedenion",
+   "label": "Sedenion",
+   "nonce": "d097c4b89e731a9a9f3780ef1d18e6e1",
+   "imports": [
+    "Sedenion"
+   ],
+   "modules": [
+    "Sedenion"
+   ]
+  },
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_8.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_8.out",
+   "root": "SedenionHessianTraceSq",
+   "label": "SedenionHessianTraceSq",
+   "nonce": "9642cc9a9d2614c2c25d139488e6888c",
+   "imports": [
+    "SedenionHessianTraceSq"
+   ],
+   "modules": [
+    "Sedenion",
+    "SedenionHessianTraceSq"
+   ]
+  },
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_9.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_9.out",
+   "root": "QBP.Oracle.Main",
+   "label": "QBP.Oracle.Main",
+   "nonce": "fdaef3fbf35282a78d36f484caacf117",
+   "imports": [
+    "QBP.Oracle.Main"
+   ],
+   "modules": [
+    "QBP.Oracle.FloatCompute",
+    "QBP.Oracle.Main"
+   ]
+  },
+  {
+   "args": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_10.args",
+   "output": "/tmp/claude-1000/-home-prime-Documents-QBP-implementor/5c522f35-64ff-4b9e-918e-e7a8d87cba43/scratchpad/proofs-bump/axiom-audit-after/AxiomAudit_10.out",
+   "root": "QBP.Units.GenTestVectors",
+   "label": "QBP.Units.GenTestVectors",
+   "nonce": "455003dd6781daa9de7184d51894e586",
+   "imports": [
+    "QBP.Units.GenTestVectors"
+   ],
+   "modules": [
+    "QBP.Units.Oracle",
+    "QBP.Units.GenTestVectors"
+   ]
+  }
+ ],
+ "in_scope": [
+  "QBP.Basic",
+  "QBP.Foundations.SedenionOctonionCount",
+  "QBP.Foundations.FanoOrientationF3",
+  "QBP.Foundations.CDAlg",
+  "QBP.Foundations.CDLifting",
+  "QBP.Foundations.CDBridge",
+  "QBP.Foundations.OctonionLaws",
+  "QBP.Foundations.Alternator",
+  "QBP.Foundations.ArtinCore",
+  "QBP.Foundations.ArtinTrace",
+  "QBP.Foundations.ArtinSpan",
+  "QBP.Foundations.Artin",
+  "QBP.Foundations.CDDimension",
+  "QBP.Foundations.CPPhase",
+  "QBP.Foundations.Breakdown",
+  "QBP.Foundations.CrossProduct",
+  "QBP.Foundations.NoAutonomousDynamics",
+  "QBP.Foundations.DeltaLandscape",
+  "QBP.Foundations.CrystalHosting",
+  "QBP.Foundations.Exp",
+  "QBP.Foundations.FanoGenesis",
+  "QBP.Foundations.NormForm",
+  "QBP.Foundations.HolographicSubalgebra",
+  "QBP.Foundations.Hurwitz",
+  "QBP.Foundations.InFlightAlgebra",
+  "QBP.Foundations.SpatialFirstLink",
+  "QBP.Foundations.SpectralMoments",
+  "QBP.Foundations.UnitQuaternion",
+  "QBP.Foundations.OctonionAutBranching",
+  "QBP.Foundations.FanoSubalgebras",
+  "QBP.Foundations.TowerLaws",
+  "QBP.Foundations.TransitionState",
+  "QBP.Foundations.LeftMulDet",
+  "QBP.Foundations.LieAlgebraIso",
+  "QBP.Foundations.LocaleDynamics",
+  "QBP.Foundations.Operations",
+  "QBP.Foundations.Octonion32Count",
+  "QBP.Foundations.QBPHorizonFoundations",
+  "QBP.Foundations.G2Transitivity",
+  "QBP.Foundations.SeamKernel",
+  "QBP.Foundations.SeamSpectrum",
+  "QBP.Foundations",
+  "QBP.Experiments.SternGerlach",
+  "QBP.Experiments.DoubleSlit",
+  "QBP.Experiments.AngleDependent",
+  "QBP.Experiments.General3D",
+  "QBP.Optics.Fraunhofer",
+  "QBP.Units.Constants",
+  "QBP.Units.ScaleFactors",
+  "QBP.GaugeBosons",
+  "QBP.Cosmo.Nucleosynthesis",
+  "QBP.Cosmo.DenseMatter",
+  "QBP.Cosmo.SeedMass",
+  "QBP.Cosmo.FanoChoiceInformation",
+  "QBP.Cosmo.RedshiftEvolution",
+  "QBP.Cosmo",
+  "QBP.SpectralAction.ProfileFit",
+  "QBP.SpectralAction",
+  "QBP.Substrate.Hosting",
+  "QBP.Substrate.RuleFlow",
+  "QBP.Substrate.RuleFlowInvariants",
+  "QBP.Substrate.RuleFlowBridge",
+  "QBP.Substrate.RuleFlowLeafFoliation",
+  "QBP.Substrate.HostingSeamBridge",
+  "QBP.Substrate",
+  "QBP",
+  "Bi2Se3",
+  "Crystallisation",
+  "Elements",
+  "Graphene",
+  "Kitaev",
+  "Quaternion",
+  "Sedenion",
+  "SedenionHessianTraceSq",
+  "QBP.Oracle.FloatCompute",
+  "QBP.Oracle.Main",
+  "QBP.Units.Oracle",
+  "QBP.Units.GenTestVectors"
+ ],
+ "all_modules": [
+  "Bi2Se3",
+  "Crystallisation",
+  "Elements",
+  "FanoSnapshotGen",
+  "Graphene",
+  "Kitaev",
+  "QBP",
+  "QBP.Basic",
+  "QBP.Cosmo",
+  "QBP.Cosmo.DenseMatter",
+  "QBP.Cosmo.FanoChoiceInformation",
+  "QBP.Cosmo.Nucleosynthesis",
+  "QBP.Cosmo.RedshiftEvolution",
+  "QBP.Cosmo.SeedMass",
+  "QBP.Experiments.AngleDependent",
+  "QBP.Experiments.DoubleSlit",
+  "QBP.Experiments.General3D",
+  "QBP.Experiments.SternGerlach",
+  "QBP.Foundations",
+  "QBP.Foundations.Alternator",
+  "QBP.Foundations.Artin",
+  "QBP.Foundations.ArtinCore",
+  "QBP.Foundations.ArtinSpan",
+  "QBP.Foundations.ArtinTrace",
+  "QBP.Foundations.Breakdown",
+  "QBP.Foundations.CDAlg",
+  "QBP.Foundations.CDBridge",
+  "QBP.Foundations.CDDimension",
+  "QBP.Foundations.CDLifting",
+  "QBP.Foundations.CPPhase",
+  "QBP.Foundations.CrossProduct",
+  "QBP.Foundations.CrystalHosting",
+  "QBP.Foundations.DeltaLandscape",
+  "QBP.Foundations.Exp",
+  "QBP.Foundations.FanoGenesis",
+  "QBP.Foundations.FanoOrientationF3",
+  "QBP.Foundations.FanoSubalgebras",
+  "QBP.Foundations.G2Transitivity",
+  "QBP.Foundations.HolographicSubalgebra",
+  "QBP.Foundations.Hurwitz",
+  "QBP.Foundations.InFlightAlgebra",
+  "QBP.Foundations.LeftMulDet",
+  "QBP.Foundations.LieAlgebraIso",
+  "QBP.Foundations.LocaleDynamics",
+  "QBP.Foundations.NoAutonomousDynamics",
+  "QBP.Foundations.NormForm",
+  "QBP.Foundations.Octonion32Count",
+  "QBP.Foundations.OctonionAutBranching",
+  "QBP.Foundations.OctonionLaws",
+  "QBP.Foundations.Operations",
+  "QBP.Foundations.QBPHorizonFoundations",
+  "QBP.Foundations.SeamKernel",
+  "QBP.Foundations.SeamSpectrum",
+  "QBP.Foundations.SedenionOctonionCount",
+  "QBP.Foundations.SpatialFirstLink",
+  "QBP.Foundations.SpectralMoments",
+  "QBP.Foundations.TowerLaws",
+  "QBP.Foundations.TransitionState",
+  "QBP.Foundations.UnitQuaternion",
+  "QBP.GaugeBosons",
+  "QBP.Optics.Fraunhofer",
+  "QBP.Oracle.FFI",
+  "QBP.Oracle.FloatCompute",
+  "QBP.Oracle.Main",
+  "QBP.SpectralAction",
+  "QBP.SpectralAction.ProfileFit",
+  "QBP.Substrate",
+  "QBP.Substrate.Hosting",
+  "QBP.Substrate.HostingSeamBridge",
+  "QBP.Substrate.RuleFlow",
+  "QBP.Substrate.RuleFlowBridge",
+  "QBP.Substrate.RuleFlowInvariants",
+  "QBP.Substrate.RuleFlowLeafFoliation",
+  "QBP.Units.Constants",
+  "QBP.Units.GenTestVectors",
+  "QBP.Units.Oracle",
+  "QBP.Units.ScaleFactors",
+  "Quaternion",
+  "Sedenion",
+  "SedenionHessianTraceSq"
+ ]
+}

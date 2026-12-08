@@ -23,18 +23,813 @@ assessable", fail-closed R3) and the PR templates do not yet carry the region
 everywhere.  The check passes with a `::warning::` that names the fix.  To make
 absence blocking later, pass `--absent-blocks` in the workflow step (one line).
 
+Beekeeper-box scope guard (#835; beekeeper ruling 2026-11-24, QBP#714
+issuecomment-7147354671).  Active when the workflow passes `--labels` and
+`--changed-file` (a changed rename contributes BOTH its old and new path):
+
+  pure housekeeping = label `housekeeping` AND not theory-bearing AND touches
+                      no merge-lane file.
+  theory-bearing    = any changed path under THEORY_PATHS (the union of
+                      PR Process Lints §1 and the tier-3 gate's THEORY_GLOBS),
+                      or the `tier-3-review` label.  Paths decide; the label can
+                      only ADD theory status, never remove it (a GITHUB_TOKEN
+                      label does not re-trigger this job — F2 on PR #838).
+  merge-lane file   = NARROW set (beekeeper 2026-11-26): CONTRIBUTING.md,
+                      review_tiers.md, the PR templates, any CODEOWNERS, the lane
+                      workflows (review state / boxes / labels / tiers / merge and
+                      close gates), the scripts they reference + import, and any
+                      changed workflow that grants write or calls gh pr
+                      merge|edit|close / gh issue close|reopen|edit (a job-level
+                      grant is exempt only via the pinned, base-read allowlist
+                      docs/workflows/lane-power-allowlist.json, itself a lane
+                      file — r10).  Ordinary CI
+                      and proof tooling stays housekeeping.  Those PRs stay the
+                      beekeeper's (CLAUDE.md delegation rule).
+
+  0. Scope inputs supplied, theory-bearing or merge-lane PR, and NO §2.2 region
+     → exit 1 (the no-region warn-only policy, #781, stays for every other PR).
+  1. A ⊘-nil'd beekeeper box (HVR / merge authorized / beekeeper, matched after
+     NFKC + zero-width + markdown removal) on a PR that is not pure housekeeping
+     → exit 1.  The match is a first line only: cross-script lookalikes and
+     spaced letters evade it, and rule 2 backstops them.
+  2. Positive requirement: on a PR with a §2.2 region that is neither pure
+     housekeeping nor plain Tier 1 (`tier-1-review` label, no theory, no lane
+     file), the region must hold a TICKED Human Visual Review box AND a TICKED
+     Merge authorized box → else exit 1 (a deleted or renamed box cannot pass).
+  Without the scope inputs, rule 1 fails closed and rule 2 is not evaluated.
+
 Usage: merge_blocking_check.py [--body-file F | reads stdin] [--absent-blocks]
+                               [--labels="a,b"] [--changed-file=F] [--head-root=DIR]
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
+import hashlib
+import json
 import os
+import re
 import sys
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from pr_merge_blocking_boxes import parse  # noqa: E402
+
+# Normalisation before any name match: NFKC, zero-width / soft-hyphen removal,
+# markdown emphasis + strike markers dropped, case-folded.
+_ZW_RE = re.compile("[\u00ad\u200b-\u200f\u2060\ufeff]")
+_MD_RE = re.compile(r"[~*_`]")
+# A NIL'd box naming the beekeeper's sign-off (wide on purpose, but NOT every
+# spelling: cross-script lookalikes (Cyrillic/Greek) and spaced letters evade it;
+# rule 2's positive requirement is the backstop — the canonical box is then missing).
+BEEKEEPER_NIL_RE = re.compile(
+    r"visual\W*review|beekeeper|\bh\W?v\W?r|merge\W*authori[sz]|merge\W*approv"
+)
+# The two boxes a non-housekeeping Tier 2+ PR must carry TICKED (canonical names).
+HVR_BOX_RE = re.compile(r"human\W*visual\W*review|\bhvr\b")
+MA_BOX_RE = re.compile(r"merge\W*authori[sz]ed")
+HOUSEKEEPING_LABEL = "housekeeping"
+TIER1_LABEL = "tier-1-review"
+
+# Theory-bearing paths: the UNION of PR Process Lints §1
+# (`check_pr_prose_claims.THEORY_PATHS`) and the tier-3 gate
+# (`check_tier3_label.THEORY_GLOBS` prefixes), as path prefixes (stricter than the
+# globs: any file under them).  Kept as a local copy so the base-sha judge stays
+# the two files the verdict selector requires; the test suite asserts this is a
+# superset of both sources, so neither can widen without this following.
+THEORY_PATHS = (
+    "proofs/",
+    "docs/theory/",
+    "docs/foundations/",
+    "paper/",
+    "archive/cth-inventory/",
+)
+THEORY_LABEL = "tier-3-review"
+# Merge-lane / governance machinery: a PR touching any of these is never pure
+# housekeeping — the beekeeper merges it (CLAUDE.md: "A PR that changes this
+# delegation or any seat's merge lane is merged by the beekeeper").  NARROW set
+# (beekeeper decision 2026-11-26, PR #838 issuecomment-7196437075): ordinary CI
+# and proof tooling (e.g. PR #826 Agda CI, PR #778 Lean CI) stay housekeeping.
+#   1. LANE_PATHS: the tier/lane docs and the PR templates; any CODEOWNERS.
+#   2. LANE_WORKFLOWS: the workflows that read or write PR review state, boxes,
+#      labels or tiers, or that gate merges or issue closes.
+#   3. every `scripts/…` path those workflows reference, plus the `scripts/`
+#      modules those scripts import (transitively) — derived at run time from the
+#      JUDGING copy, so a PR cannot drop its own gate from the set.  Any
+#      unreadable / missing lane workflow or script → None → fail closed (every
+#      `scripts/` and `.github/workflows/` path counts as lane).
+#   4. backstop: any CHANGED workflow whose head copy grants write permissions or
+#      calls `gh pr merge|edit|close` / `gh issue close|reopen|edit` (no head
+#      copy supplied → every changed workflow counts).
+LANE_ALLOWLIST = "docs/workflows/lane-power-allowlist.json"
+LANE_PATHS = (
+    "CONTRIBUTING.md",
+    "docs/workflows/review_tiers.md",
+    ".github/PULL_REQUEST_TEMPLATE/",
+    LANE_ALLOWLIST,  # r10: adding an exemption is itself a merge-lane change
+)
+LANE_WORKFLOWS = (
+    "merge-blocking-boxes.yml",
+    "tier-3-review-gate.yml",
+    "pr-check-status.yml",
+    "pr-process-lints.yml",
+    "closing-ac-guard.yml",
+    "reopen-falsely-closed.yml",
+    "closed-ac-sweep-tests.yml",
+    "pending-upgrades.yml",
+)
+WF_DIR = ".github/workflows/"
+REPO_ROOT = os.path.dirname(HERE)
+_WF_SCRIPT_RE = re.compile(r"(?<![\w.-])scripts/[A-Za-z0-9_./-]*[A-Za-z0-9_]")
+# Backstop "power" (F2 on PR #838 round 5, made structural in round 6 / G2).
+#  - Permissions are read STRUCTURALLY: the head file is parsed with
+#    yaml.safe_load (anchors, aliases, block scalars and escapes all resolve), and
+#    every `permissions` key at any depth is walked: `write-all`, or any scope
+#    whose value is `write` (except NON_MERGE_WRITE_SCOPES), is power.  A parse
+#    failure, a missing PyYAML, or a non-mapping document is power (fail closed).
+#    The text regex below stays as a second line.
+#  - Secrets: ANY `secrets` token is power unless it is exactly
+#    `secrets.GITHUB_TOKEN` or `secrets['GITHUB_TOKEN']` — this covers
+#    `secrets[format(...)]`, `toJSON(secrets)`, `secrets: inherit`, a mention in
+#    a comment (fails closed), and any other expression.
+#  - The gh merge/edit/close and issue close/reopen/edit verbs.
+# The permission walk relies on the repo setting default_workflow_permissions:
+# read (beekeeper-only): with read defaults, an ungranted token cannot write.
+# Left-anchored (H4 on PR #838 round 7): without the lookbehind, every start
+# position inside a long letter run re-scanned the run — quadratic, a 1 MiB
+# plain workflow hung the judge.  With it, a start inside a word fails at once,
+# so the scan is linear.
+_WF_WRITE_SCOPE_RE = re.compile(
+    r"(?<![A-Za-z0-9_-])[\"']?([a-z][a-z-]*)[\"']?\s*:\s*[\"']?write\b"
+)
+# The ONE exempt write scope (G3): `security-events` uploads SARIF / manages
+# code-scanning alerts (CodeQL in ci.yml — keeps PR #778 housekeeping).  It cannot
+# label, comment, post a status/check or merge.  This holds ONLY while the master
+# ruleset has no `code_scanning` rule and CodeQL is not a required context;
+# adding either makes this exemption wrong — remove it then.
+NON_MERGE_WRITE_SCOPES = frozenset({"security-events"})
+_WF_POWER_RE = re.compile(
+    r"\bwrite-all\b"
+    r"|\bgh\s+pr\s+(?:merge|edit|close)\b|\bgh\s+issue\s+(?:close|reopen|edit)\b"
+    # r12 (PR #838 arch B1): ANY gh-api call (the `api` subcommand), not only
+    # `-X POST|PATCH|…`:
+    # `-f` / `-F` / `--input` switch gh-api to POST implicitly and a call can
+    # span lines, so a method/path regex is easy to evade.  Today every
+    # gh-api call in .github/ sits in a LANE_WORKFLOWS file (already lane), so this
+    # adds no false positive; a future read-only use costs one beekeeper HVR.
+    r"|\bgh\s+api\b"
+    # case-insensitive (H1): GitHub expression contexts/properties are
+    r"|(?i:\bsecrets\b(?!\.GITHUB_TOKEN\b|\[\s*['\"]GITHUB_TOKEN['\"]\s*\]))"
+)
+
+
+def _permissions_power(text: str, exempt_jobs=frozenset()) -> bool:
+    """Structural permission walk (G2).  True = power (incl. any parse failure).
+
+    `exempt_jobs` (r10): job ids whose `jobs.<id>.permissions` grant was already
+    cleared by the pinned allowlist (`_allowlisted_jobs`).  Only that exact path
+    is skipped — a workflow-level grant, or the same mapping anywhere else, is
+    still power."""
+    try:
+        import yaml  # PyYAML: on the runner (the base self-test already imports it)
+
+        doc = yaml.safe_load(text)
+    except Exception:
+        return True
+    if doc is None:
+        return False
+    if not isinstance(doc, dict):
+        return True
+
+    def grant(v) -> bool:
+        if isinstance(v, str):
+            return v.strip() == "write-all"
+        if isinstance(v, dict):
+            return any(
+                str(val).strip() == "write" and str(k) not in NON_MERGE_WRITE_SCOPES
+                for k, val in v.items()
+            )
+        return v is not None and not isinstance(v, (list, int, float, bool))
+
+    seen = set()  # H2: aliases are shared nodes — visit each once (linear, cycle-safe)
+
+    def walk(node, at=()) -> bool:
+        # `at`: the key path from the root, kept only for the top three levels
+        # (jobs → <id> → permissions); deeper nodes carry None.
+        if isinstance(node, (dict, list)):
+            if id(node) in seen:
+                return False
+            seen.add(id(node))
+        if isinstance(node, dict):
+            for k, v in node.items():
+                here = at + (k,) if at is not None and len(at) < 3 else None
+                exempt = (
+                    here is not None
+                    and len(here) == 3
+                    and here[0] == "jobs"
+                    and here[2] == "permissions"
+                    and here[1] in exempt_jobs
+                )
+                if str(k) == "permissions" and not exempt and grant(v):
+                    return True
+                if walk(v, here):
+                    return True
+        elif isinstance(node, list):
+            return any(walk(x, None) for x in node)
+        return False
+
+    try:
+        return walk(doc)
+    except RecursionError:
+        return True  # pathologically deep input: fail closed
+
+
+# --- r10: the reviewed lane-power allowlist (PR #838, after PR #864) ---------
+# A job-level write grant is NOT lane power when that exact (workflow, job) is
+# listed in LANE_ALLOWLIST with (a) the job's write scopes within the entry's
+# `scopes`, and (b) `pin` equal to job_pin() of the job as it stands in the
+# head copy.  Everything else fails closed:
+#  - the allowlist is read from REPO_ROOT, i.e. the JUDGING (base) copy — a PR
+#    cannot allowlist itself; editing the file is a lane change (LANE_PATHS);
+#  - a missing, oversize, symlinked or unparseable allowlist, or ANY malformed
+#    entry, voids every exemption;
+#  - a workflow-level grant is never exempt;
+#  - the job must parse under the strict loader: no anchors / aliases / merge
+#    keys, no duplicate keys anywhere (GitHub's parser and PyYAML may disagree
+#    on those), a single mapping document;
+#  - a job that calls a reusable workflow (`uses:`) is never exempt;
+#  - r12 (arch B1): the pin bounds only code it can SEE, so every step must be
+#    an inline `run:` or a `uses:` of `owner/repo[/path]@<40-hex sha>` (an
+#    immutable remote action); no `./` local action, no `docker://`, no
+#    `actions/checkout` anywhere in the job (without a checkout, `run:` cannot
+#    execute repo files), and no job `container` / `services` (mutable images).
+#  - r13 (Gemini t2 r3): no data from an UNPINNED upstream job may reach the
+#    exempt job: no `needs` reference in any expression (`${{ … }}`, or a bare
+#    job / step `if:`) other than `needs.<id>.result` / `needs.*.result`
+#    (so `needs.x.outputs.y`, `needs['x']`, `toJSON(needs)` are refused), and
+#    no `*download-artifact*` or `actions/cache` action (any owner for the
+#    former, any ref).
+#    REVIEWER duty on every allowlist entry (the gate cannot always see
+#    these): (a) each pinned `uses:` sha is a commit of the named owner/repo,
+#    not a 40-hex-named tag or branch, and not an imposter commit reachable
+#    only from a fork; (b) no step is an action that clones or checks out repo
+#    content under another name (a renamed or forked checkout action); (c) no
+#    step fetches artifacts or repo content (`gh run download`,
+#    `actions/github-script` calls that download artifacts or read repo
+#    content, `curl …/raw/… | bash`, `git clone`) or other data an unpinned
+#    job produced; (d) `runs-on` labels are trusted to route to GitHub-hosted
+#    runners, so the reviewer confirms in the repo settings that no
+#    self-hosted runner is registered with a hosted-looking label;
+#  - r15 (arch B2): the job must run on a GitHub-HOSTED runner, because a
+#    self-hosted runner's `$GITHUB_WORKSPACE` persists between jobs, so `run:`
+#    could execute files an earlier job (e.g. a PR-head checkout) left there.
+#    `runs-on` must be ONE plain or quoted string from the closed set
+#    HOSTED_RUNNER_LABELS; refused: `self-hosted`, any list (even all-hosted),
+#    the `group:` / `labels:` mapping form, any `${{ }}` expression, a missing
+#    `runs-on`, and a key or value whose source spelling differs from what the
+#    parser read (YAML escapes such as "ubuntu\x2dlatest", block scalars, tags);
+#  - the pin covers the WHOLE job mapping (steps, permissions, env, if, needs,
+#    runs-on, container, defaults …) plus every top-level workflow key except
+#    `jobs` (on, permissions, concurrency, env, defaults, name, run-name …),
+#    which also shape when and how the job runs (pull_request_target, BASH_ENV).
+_PIN_RE = re.compile(r"sha256:[0-9a-f]{64}\Z")
+# owner starts alphanumeric (so `./…` never matches), optional path, 40-hex sha
+_PINNED_USES_RE = re.compile(
+    r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}\Z"
+)
+CHECKOUT_ACTION = "actions/checkout"
+CACHE_ACTION = "actions/cache"
+# r13: the only `needs` forms an exempt job may use
+_NEEDS_RESULT_RE = re.compile(
+    r"\bneeds\s*\.\s*(?:\*|[A-Za-z_][A-Za-z0-9_-]*)\s*\.\s*result\b", re.I
+)
+_NEEDS_RE = re.compile(r"\bneeds\b", re.I)
+# r15 (arch B2): GitHub-hosted standard runner image labels (closed set; a new
+# image is a reviewed edit here).  Larger-runner custom labels are excluded:
+# their names cannot be told apart from a self-hosted runner's.
+HOSTED_RUNNER_LABELS = frozenset(
+    {
+        "ubuntu-latest",
+        "ubuntu-24.04",
+        "ubuntu-22.04",
+        "ubuntu-24.04-arm",
+        "ubuntu-22.04-arm",
+        "windows-latest",
+        "windows-2025",
+        "windows-2022",
+        "windows-11-arm",
+        "macos-latest",
+        "macos-15",
+        "macos-14",
+    }
+)
+
+
+def _hosted_runner(job: dict) -> bool:
+    """r15 (arch B2): True iff the job's `runs-on` is a single string in
+    HOSTED_RUNNER_LABELS.  A list, a mapping (`group:` / `labels:`), an
+    expression, `self-hosted` or a missing key → False (no exemption)."""
+    ro = job.get("runs-on")
+    return isinstance(ro, str) and ro in HOSTED_RUNNER_LABELS
+
+
+def _runs_on_spelled_as_parsed(text: str, job_id: str) -> bool:
+    """r15: the job's `runs-on` key and value, as SPELLED in the source, must
+    be exactly what the parser read: key `runs-on` (plain or quoted) and the
+    value a plain or single/double-quoted scalar whose raw text is the label
+    itself (no escapes, no block scalar, no tag).  Any doubt → False.
+
+    r15c (Gemini t2 HIGH): the walk is duplicate-proof on its own — safe_load
+    keeps the LAST duplicate key, so `child()` refuses any mapping on the path
+    (root, `jobs`, the job) that holds a duplicate key, or more than one match;
+    and the node's value must be a hosted label equal to what safe_load read."""
+    try:
+        import yaml
+
+        root = yaml.compose(text, Loader=yaml.SafeLoader)
+        parsed = yaml.safe_load(text)
+        parsed = parsed["jobs"][job_id]["runs-on"]
+    except Exception:
+        return False
+
+    def child(node, key):
+        if not isinstance(node, yaml.MappingNode):
+            return None, None
+        seen = set()
+        hits = []
+        for kn, vn in node.value:
+            if not isinstance(kn, yaml.ScalarNode):
+                return None, None
+            if kn.value in seen:
+                return None, None  # a duplicate key anywhere on the path
+            seen.add(kn.value)
+            if kn.value == key:
+                hits.append((kn, vn))
+        return hits[0] if len(hits) == 1 else (None, None)
+
+    _, jobs = child(root, "jobs")
+    _, job = child(jobs, job_id)
+    kn, vn = child(job, "runs-on")
+    if kn is None or not isinstance(vn, yaml.ScalarNode):
+        return False
+    if vn.tag != "tag:yaml.org,2002:str" or vn.style not in (None, "'", '"'):
+        return False
+    if vn.value not in HOSTED_RUNNER_LABELS or vn.value != parsed:
+        return False
+    raw_k = text[kn.start_mark.index : kn.end_mark.index]
+    raw_v = text[vn.start_mark.index : vn.end_mark.index]
+    q = vn.style or ""
+    return raw_k in ("runs-on", '"runs-on"', "'runs-on'") and raw_v == (
+        q + vn.value + q
+    )
+
+
+def _needs_data_leak(job: dict) -> bool:
+    """True if ANY string in the job (every value, and every key except the
+    job's own `needs:` key) still names `needs` once the allowed
+    `needs.<id>.result` / `needs.*.result` forms are removed — an unpinned
+    upstream job's outputs could otherwise reach this one.
+
+    r14 (Gemini t2 r4): not limited to `${{ … }}` spans — a non-greedy span
+    match ends early on a quoted `'}}'` literal and missed the leak; scanning
+    every string fails closed (a plain-text word `needs` also refuses)."""
+    strings = []
+    stack = [job]
+    while stack:
+        n = stack.pop()
+        if isinstance(n, dict):
+            for k, v in n.items():
+                if str(k) != "needs":
+                    strings.append(str(k))
+                stack.append(v)
+        elif isinstance(n, list):
+            stack.extend(n)
+        elif isinstance(n, str):
+            strings.append(n)
+    return any(_NEEDS_RE.search(_NEEDS_RESULT_RE.sub("", x)) for x in strings)
+
+
+_SCOPE_NAME_RE = re.compile(r"[a-z][a-z-]*\Z")
+_ALLOW_ENTRY_KEYS = frozenset({"workflow", "job", "scopes", "reason", "pin"})
+
+
+def load_lane_allowlist(root: str = None):
+    """{(workflow, job): (frozenset(scopes), pin)}, or None (fail closed) if the
+    allowlist is missing, unreadable, a symlink, not JSON, or has ANY bad entry."""
+    full = os.path.join(REPO_ROOT if root is None else root, LANE_ALLOWLIST)
+    if os.path.islink(full):
+        return None
+    text = _read(full)
+    if text is None:
+        return None
+    try:
+        doc = json.loads(text)
+    except ValueError:
+        return None
+    if (
+        not isinstance(doc, dict)
+        or "entries" not in doc
+        or not set(doc) <= {"description", "entries"}
+        or not isinstance(doc["entries"], list)
+    ):
+        return None
+    out = {}
+    for e in doc["entries"]:
+        if not isinstance(e, dict) or set(e) != _ALLOW_ENTRY_KEYS:
+            return None
+        wf, job, scopes = e["workflow"], e["job"], e["scopes"]
+        reason, pin = e["reason"], e["pin"]
+        if not (
+            isinstance(wf, str)
+            and wf.startswith(WF_DIR)
+            and wf.endswith((".yml", ".yaml"))
+            and "/" not in wf[len(WF_DIR) :]
+            and isinstance(job, str)
+            and job
+            and isinstance(scopes, list)
+            and scopes
+            and all(isinstance(x, str) and _SCOPE_NAME_RE.match(x) for x in scopes)
+            and len(set(scopes)) == len(scopes)
+            and isinstance(reason, str)
+            and reason.strip()
+            and "\n" not in reason
+            and isinstance(pin, str)
+            and _PIN_RE.match(pin)
+        ):
+            return None
+        if (wf, job) in out:
+            return None
+        out[(wf, job)] = (frozenset(scopes), pin)
+    return out
+
+
+def _strict_doc(text: str):
+    """The workflow as a dict under the strict loader, or None: any anchor,
+    alias, merge key, duplicate mapping key, multi-document stream, non-mapping
+    root, parse failure or missing PyYAML → None (no exemption possible)."""
+    try:
+        import yaml
+
+        for ev in yaml.parse(text, Loader=yaml.SafeLoader):
+            if isinstance(ev, yaml.AliasEvent) or getattr(ev, "anchor", None):
+                return None
+        root = yaml.compose(text, Loader=yaml.SafeLoader)
+        stack = [root] if root is not None else []
+        while stack:
+            n = stack.pop()
+            if isinstance(n, yaml.MappingNode):
+                keys = set()
+                for kn, vn in n.value:
+                    if kn.tag == "tag:yaml.org,2002:merge" or not isinstance(
+                        kn, yaml.ScalarNode
+                    ):
+                        return None
+                    key = (kn.tag, kn.value)
+                    if key in keys:
+                        return None
+                    keys.add(key)
+                    stack.append(vn)
+            elif isinstance(n, yaml.SequenceNode):
+                stack.extend(n.value)
+        doc = yaml.safe_load(text)
+    except Exception:
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
+def _canon(node):
+    """JSON-able canonical form: keys tagged with their YAML type, so `1` and
+    `"1"` (or `on` → True) never collide; non-JSON scalars by type + repr."""
+    if isinstance(node, dict):
+        return {f"{type(k).__name__}:{k}": _canon(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_canon(x) for x in node]
+    if node is None or isinstance(node, (str, bool, int, float)):
+        return node
+    return {"__yaml__": type(node).__name__, "repr": repr(node)}
+
+
+def job_pin(text: str, job_id: str):
+    """`sha256:<hex>` over the canonical JSON of {the job, and EVERY top-level
+    key of the workflow except `jobs`}, or None when the job cannot be pinned
+    (strict load fails, no such job, job not a mapping, or the triggers are
+    spelled both `on` and as YAML 1.1's `True`).  The helper the allowlist's
+    `pin` comes from.
+
+    r11 (Gemini t2 r1 on PR #838): the triggers are pinned — a new
+    `pull_request_target` / `workflow_run` trigger would run the same steps,
+    with the same grant, in a new context.  r12 (arch N1): every top-level key
+    but `jobs` is pinned (on, permissions, concurrency, env, defaults, name,
+    run-name and any future key), not a named list."""
+    doc = _strict_doc(text)
+    if doc is None:
+        return None
+    jobs = doc.get("jobs")
+    if not isinstance(jobs, dict) or not isinstance(jobs.get(job_id), dict):
+        return None
+    # PyYAML (YAML 1.1) reads an unquoted `on` key as True
+    if "on" in doc and True in doc:
+        return None
+    # a bare `on` (True) and a quoted "on" pin the same
+    workflow = {("on" if k is True else k): v for k, v in doc.items() if k != "jobs"}
+    payload = {"job": jobs[job_id], "workflow": workflow}
+    try:
+        blob = json.dumps(
+            _canon(payload), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        )
+    except (ValueError, RecursionError):
+        return None
+    return "sha256:" + hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _steps_bounded(job: dict) -> bool:
+    """r12 (arch B1): True iff everything the job executes is inside its pin —
+    see the rule above `_PIN_RE`.  Anything else → False (no exemption)."""
+    if "container" in job or "services" in job:
+        return False
+    if not _hosted_runner(job):
+        return False  # r15: a self-hosted workspace persists between jobs
+    if _needs_data_leak(job):
+        return False
+    steps = job.get("steps")
+    if not isinstance(steps, list) or not steps:
+        return False
+    for st in steps:
+        if not isinstance(st, dict) or ("run" in st) == ("uses" in st):
+            return False
+        if "run" in st:
+            if not isinstance(st["run"], str):
+                return False
+            continue
+        u = st["uses"]
+        if not isinstance(u, str) or not _PINNED_USES_RE.match(u):
+            return False  # local ./ action, docker://, or a mutable ref
+        repo = "/".join(u.split("@", 1)[0].split("/")[:2]).lower()
+        if repo == CHECKOUT_ACTION:
+            return False  # a checkout puts repo files in reach of `run:`
+        if "download-artifact" in repo:
+            return False  # an artifact an unpinned job uploaded
+        if repo == CACHE_ACTION:
+            return False  # a cache an unpinned job may have written
+    return True
+
+
+def _allowlisted_jobs(path: str, text: str) -> dict:
+    """{job_id: frozenset(write scopes)} for this workflow's jobs that the
+    BASE allowlist clears (scopes within the entry, pin matches); else {}."""
+    allow = load_lane_allowlist()
+    if not allow:
+        return {}
+    mine = {j: v for (wf, j), v in allow.items() if wf == path}
+    if not mine:
+        return {}
+    doc = _strict_doc(text)
+    if doc is None or not isinstance(doc.get("jobs"), dict):
+        return {}
+    out = {}
+    for job, (scopes, pin) in mine.items():
+        j = doc["jobs"].get(job)
+        if not isinstance(j, dict) or "uses" in j:
+            continue
+        if not _steps_bounded(j):
+            continue
+        if not _runs_on_spelled_as_parsed(text, job):
+            continue  # r15: parser and text disagree on the runner
+        perms = j.get("permissions")
+        if not isinstance(perms, dict):
+            continue
+        # any value other than read / none counts as a write here (stricter)
+        writes = {
+            str(k) for k, v in perms.items() if str(v).strip() not in ("read", "none")
+        }
+        if not writes or not writes <= scopes:
+            continue
+        if job_pin(text, job) != pin:
+            continue
+        out[job] = frozenset(writes)
+    return out
+
+
+def _drop_comment_lines(text: str) -> str:
+    """Full-line `#` comments removed (only used once a job is allowlisted: a
+    comment naming the scope must not out-count the one exempt grant).
+    Inline trailing comments are NOT stripped: a scope named there still counts,
+    which can only add power (fails closed)."""
+    return "\n".join(ln for ln in text.split("\n") if not ln.lstrip().startswith("#"))
+
+
+ACTIONS_DIR = ".github/actions/"
+ACTION_FILES = ("action.yml", "action.yaml")
+_HEAD_ROOT = None  # set by check(head_root=...) — the PR head checkout
+
+
+# Bounded reads: no workflow, action or gate script is anywhere near this size.
+# A larger file (or an endless device such as /dev/zero reached some other way)
+# is never slurped: reading stops at MAX_READ_BYTES + 1 and the file counts as
+# unreadable → power / fail closed (2026-11-26 host OOM from an unbounded read).
+MAX_READ_BYTES = 1 << 20
+
+
+def _read(path: str):
+    """File text, or None on ANY read failure (OSError, bad UTF-8, or a file
+    larger than MAX_READ_BYTES — read is bounded, never the whole file)."""
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read(MAX_READ_BYTES + 1)
+    except OSError:
+        return None
+    if len(data) > MAX_READ_BYTES:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def _script_imports(text: str, root: str):
+    """`scripts/<m>.py` modules imported by a script, or None if unparseable."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return None
+    out = set()
+    for node in ast.walk(tree):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            names = [node.module]
+        for n in names:
+            cand = f"scripts/{n.split('.')[0]}.py"
+            if os.path.isfile(os.path.join(root, cand)):
+                out.add(cand)
+    return out
+
+
+def workflow_scripts(root: str = REPO_ROOT):
+    """`scripts/…` paths the lane workflows reference, plus their transitive
+    `scripts/` imports.  None (callers fail closed) if any lane workflow or any
+    referenced .py script cannot be read or parsed — a partial read fails open."""
+    found = set()
+    for n in LANE_WORKFLOWS:
+        text = _read(os.path.join(root, WF_DIR, n))
+        if text is None:
+            return None
+        found.update(_WF_SCRIPT_RE.findall(text))
+    todo = [p for p in found if p.endswith(".py")]
+    while todo:
+        p = todo.pop()
+        if not os.path.isfile(os.path.join(root, p)):
+            continue  # a referenced path that is not a file (fragment / prose)
+        text = _read(os.path.join(root, p))
+        imports = None if text is None else _script_imports(text, root)
+        if imports is None:
+            return None
+        for m in imports - found:
+            found.add(m)
+            todo.append(m)
+    return found
+
+
+def _workflow_has_power(path: str) -> bool:
+    """Backstop (4): True if the changed workflow / composite action's head copy
+    can write or merge.  No head checkout → True (fail closed); a symlink → True
+    WITHOUT reading it (F4: a link to /dev/zero must not hang the judge);
+    unreadable / non-UTF-8 → True; a deleted file → False."""
+    if _HEAD_ROOT is None:
+        return True
+    full = os.path.join(_HEAD_ROOT, path)
+    if os.path.islink(full):
+        return True
+    if not os.path.exists(full):
+        return False
+    text = _read(full)
+    if text is None:
+        return True
+    if _WF_POWER_RE.search(text):
+        return True
+    exempt = {}
+    if path.startswith(WF_DIR) and path.endswith((".yml", ".yaml")):
+        exempt = _allowlisted_jobs(path, text)
+    if path.endswith((".yml", ".yaml")) and _permissions_power(text, frozenset(exempt)):
+        return True
+    # text second line: every `<scope>: write` beyond the allowlisted grants
+    # (one per cleared scope) is power — a duplicate key or a second grant the
+    # parser dropped still out-counts the exemption.  r11: an exempt grant the
+    # text line does NOT see (e.g. a YAML-escaped key) means parser and text
+    # disagree → the whole workflow is power; an exemption never becomes credit.
+    left = {}
+    scan = _drop_comment_lines(text) if exempt else text
+    for m in _WF_WRITE_SCOPE_RE.finditer(scan):
+        if m.group(1) not in NON_MERGE_WRITE_SCOPES:
+            left[m.group(1)] = left.get(m.group(1), 0) + 1
+    need = {}
+    for scopes in exempt.values():
+        for s in scopes:
+            need[s] = need.get(s, 0) + 1
+    for s, n in need.items():
+        if left.get(s, 0) < n:
+            return True
+        left[s] -= n
+    return any(n > 0 for n in left.values())
+
+
+def _action_dir_has_power(path: str) -> bool:
+    """G5: a changed file under .github/actions/ is power if it, or the nearest
+    enclosing action.yml / action.yaml in the head copy, is power.  No enclosing
+    action file, or no head copy → power (fail closed)."""
+    if _HEAD_ROOT is None:
+        return True
+    if _workflow_has_power(path):
+        return True
+    d = os.path.dirname(path)
+    while d.startswith(ACTIONS_DIR.rstrip("/")) and len(d) > len(
+        ACTIONS_DIR.rstrip("/")
+    ):
+        for name in ACTION_FILES:
+            cand = f"{d}/{name}"
+            full = os.path.join(_HEAD_ROOT, cand)
+            if os.path.islink(full) or os.path.exists(full):
+                return _workflow_has_power(cand)
+        d = os.path.dirname(d)
+    return True
+
+
+def _norm(text: str) -> str:
+    return _MD_RE.sub(
+        "", _ZW_RE.sub("", unicodedata.normalize("NFKC", text))
+    ).casefold()
+
+
+def _labels(labels) -> set:
+    return {x.strip().casefold() for x in labels}
+
+
+def is_theory_bearing(labels, changed) -> bool:
+    """Paths decide; the `tier-3-review` label (case-folded) can only add."""
+    if THEORY_LABEL in _labels(labels):
+        return True
+    return any(p.startswith(THEORY_PATHS) for p in changed)
+
+
+def touches_lane(changed, root: str = REPO_ROOT) -> bool:
+    derived = workflow_scripts(root)
+    for p in changed:
+        if any(p == lp or (lp.endswith("/") and p.startswith(lp)) for lp in LANE_PATHS):
+            return True
+        if os.path.basename(p) == "CODEOWNERS":
+            return True
+        if p.startswith(WF_DIR) and p[len(WF_DIR) :] in LANE_WORKFLOWS:
+            return True
+        if derived is None and p.startswith(("scripts/", WF_DIR, ACTIONS_DIR)):
+            return True
+        if derived is not None and p in derived:
+            return True
+        is_wf = p.startswith(WF_DIR) and p.endswith((".yml", ".yaml"))
+        if is_wf and _workflow_has_power(p):
+            return True
+        if p.startswith(ACTIONS_DIR) and _action_dir_has_power(p):
+            return True
+    return False
+
+
+def pure_housekeeping(labels, changed) -> bool:
+    """True iff the PR is pure housekeeping per the 2026-11-24 ruling (#835).
+
+    The `housekeeping` label match is exact (after strip): a near-miss fails closed.
+    """
+    return (
+        HOUSEKEEPING_LABEL in {x.strip() for x in labels}
+        and not is_theory_bearing(labels, changed)
+        and not touches_lane(changed)
+    )
+
+
+def needs_beekeeper_boxes(labels, changed) -> bool:
+    """Tier 2+ and not pure housekeeping → HVR + merge authorized must be ticked."""
+    if pure_housekeeping(labels, changed):
+        return False
+    plain_tier1 = (
+        TIER1_LABEL in _labels(labels)
+        and not is_theory_bearing(labels, changed)
+        and not touches_lane(changed)
+    )
+    return not plain_tier1
+
+
+def _why_not_pure(labels, changed) -> str:
+    if is_theory_bearing(labels, changed):
+        return (
+            "PR is theory-bearing (tier-3-review label or a path under "
+            + ", ".join(THEORY_PATHS)
+            + ")"
+        )
+    if touches_lane(changed):
+        return "PR touches merge-lane / governance files (beekeeper-merged)"
+    return "no `housekeeping` label"
+
 
 DOC_URL = (
     "https://github.com/JamesPagetButler/inter/blob/main/github-best-practices.md"
@@ -64,11 +859,40 @@ def _annot(level: str, msg: str) -> None:
     print(f"::{level}::{esc}")
 
 
-def check(body: str, absent_blocks: bool = False) -> int:
-    """Return the exit code for `body` and print the actionable report."""
+def check(
+    body: str, absent_blocks: bool = False, labels=None, changed=None, head_root=None
+) -> int:
+    """Return the exit code for `body` and print the actionable report.
+
+    `labels`/`changed` are the PR's label names and changed paths; `None`
+    means "not supplied", which fails closed for a nil'd beekeeper box.
+    """
+    global _HEAD_ROOT
+    _HEAD_ROOT = head_root
     res = parse(body)
     n_un, n_t, n_nil = len(res["unticked"]), len(res["ticked"]), len(res["nil"])
-    print(f"unticked={n_un} ticked={n_t} nil={n_nil} region={res['region']}")
+    n_ev = len(res.get("evidence", []))
+    # `evidence=` (the notifier-owned CI-green box, #815) is appended AFTER
+    # `region=` so the stable `unticked=<n> …` prefix is unchanged.
+    print(
+        f"unticked={n_un} ticked={n_t} nil={n_nil} region={res['region']} "
+        f"evidence={n_ev}"
+    )
+    scoped = labels is not None and changed is not None
+    if (
+        res["region"] == "absent"
+        and scoped
+        and (is_theory_bearing(labels, changed) or touches_lane(changed))
+    ):
+        # R1 on PR #838: deleting the region must not switch the #835 rules off.
+        why = _why_not_pure(labels, changed)
+        _annot(
+            "error",
+            f"Merge-blocking boxes: no §2.2 region on a theory / merge-lane PR ({why}) — "
+            f"it must carry the region with ticked Human Visual Review and `merge "
+            f"authorized` boxes (#835). {ABSENT_FIX}.",
+        )
+        return 1
     if res["region"] == "absent":
         msg = f"Merge-blocking boxes: no §2.2 region in the PR body — {ABSENT_FIX}."
         if absent_blocks:
@@ -76,6 +900,55 @@ def check(body: str, absent_blocks: bool = False) -> int:
             return 1
         _annot("warning", msg + f" (not blocking in this configuration) See {DOC_URL}")
         return 0
+    bk_nil = [t for t in res["nil"] if BEEKEEPER_NIL_RE.search(_norm(t))]
+    if bk_nil:
+        if not scoped:
+            ok, why = False, "PR labels/changed files not supplied (fail closed)"
+        else:
+            ok = pure_housekeeping(labels, changed)
+            why = "" if ok else _why_not_pure(labels, changed)
+        if not ok:
+            print(
+                f"\nFAIL — {len(bk_nil)} beekeeper box(es) ⊘-nil'd on a PR that is "
+                f"not pure housekeeping ({why}):"
+            )
+            for t in bk_nil:
+                print(f"  - [ ] {t}")
+                _annot(
+                    "error",
+                    f"⊘-nil'd beekeeper box on a non-housekeeping PR: {t} — HVR and "
+                    f"`merge authorized` may be nil'd only on pure housekeeping "
+                    f"({why}); when in doubt, treat it as theory (#835)",
+                )
+            print(f"Contract: {LOCAL_DOC}")
+            return 1
+    if scoped and needs_beekeeper_boxes(labels, changed):
+        ticked_n = [_norm(t) for t in res["ticked"]]
+        missing = [
+            name
+            for name, rx in (
+                ("Human Visual Review (beekeeper)", HVR_BOX_RE),
+                ("Merge authorized (beekeeper; QBP lane)", MA_BOX_RE),
+            )
+            if not any(rx.search(t) for t in ticked_n)
+            and not any(rx.search(_norm(t)) for t in res["unticked"])
+        ]
+        if missing:
+            why = _why_not_pure(labels, changed)
+            print(
+                f"\nFAIL — required beekeeper box(es) missing from the §2.2 region "
+                f"on a Tier 2+ PR that is not pure housekeeping ({why}):"
+            )
+            for name in missing:
+                print(f"  - [ ] {name}")
+                _annot(
+                    "error",
+                    f"required beekeeper box missing: {name} — Tier 2+ PRs keep HVR and "
+                    f"`merge authorized` except pure housekeeping ({why}); add the box "
+                    f"to the merge-blocking region (#835)",
+                )
+            print(f"Contract: {LOCAL_DOC}")
+            return 1
     if n_un > 0:
         print(
             f"\nFAIL — {n_un} merge-blocking sign-off box(es) unticked "
@@ -91,7 +964,7 @@ def check(body: str, absent_blocks: bool = False) -> int:
     _annot(
         "notice",
         f"Merge-blocking boxes: all clear ({n_t} ticked, {n_nil} ⊘-nil'd, "
-        f"0 unticked in the §2.2 region).",
+        f"{n_ev} notifier-owned CI-green evidence, 0 unticked in the §2.2 region).",
     )
     return 0
 
@@ -104,7 +977,32 @@ def main(argv=None) -> int:
         action="store_true",
         help="also fail when the body has no §2.2 region (beekeeper's flip)",
     )
+    ap.add_argument(
+        "--labels",
+        default=None,
+        help="comma-separated PR label names (enables the #835 beekeeper-box guard; pass as --labels=VALUE)",
+    )
+    ap.add_argument(
+        "--changed-file",
+        default=None,
+        help="file listing the PR's changed paths, one per line (#835 guard)",
+    )
+    ap.add_argument(
+        "--head-root",
+        default=None,
+        help="PR head checkout, read for the changed-workflow backstop (#835)",
+    )
     args = ap.parse_args(argv)
+    labels = changed = None
+    if args.labels is not None:
+        labels = [x.strip() for x in args.labels.split(",") if x.strip()]
+    if args.changed_file is not None:
+        try:
+            with open(args.changed_file, encoding="utf-8") as fh:
+                changed = [ln.strip() for ln in fh if ln.strip()]
+        except OSError as e:
+            _annot("error", f"Merge-blocking boxes: cannot read changed files: {e}")
+            return 2
     try:
         if args.body_file:
             with open(args.body_file, encoding="utf-8") as fh:
@@ -114,7 +1012,13 @@ def main(argv=None) -> int:
     except OSError as e:
         _annot("error", f"Merge-blocking boxes: cannot read PR body: {e}")
         return 2
-    return check(body, absent_blocks=args.absent_blocks)
+    return check(
+        body,
+        absent_blocks=args.absent_blocks,
+        labels=labels,
+        changed=changed,
+        head_root=args.head_root,
+    )
 
 
 if __name__ == "__main__":
