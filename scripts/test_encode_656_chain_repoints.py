@@ -230,10 +230,10 @@ def test_new_ref_anchor_exact(pristine):
     assert "NOT a QBP derivation" in a["description"]
 
 
-# The PR's merge base (git merge-base origin/master HEAD at the fix round). Pinned, not
+# The PR's merge base (git merge-base origin/master HEAD, re-pinned to 317ec8e after merging master for PR #862). Pinned, not
 # origin/master: this test runs in CI on every later PR and on master, where "master" no
 # longer means "the state before this change".
-BASE_SHA = "ce1e9b9823512c75af5e51688d248d3ea4393c7c"
+BASE_SHA = "317ec8ea3230d26ebf4beb7f983289b8786965ac"
 FRAG_PATH = enc.LEDGER.parent / "changes.d" / "656-chain-repoints.json"
 
 
