@@ -132,7 +132,7 @@ NEW_ANCHORS = json.loads(r"""
         "provenance": "T",
         "provenance_kind": "theory-external",
         "status": "coherent",
-        "description": "Renormalization-group (beta-function) running of the SM gauge couplings alpha_s and sin^2(theta_W) between the QBP matching scale and M_Z, with threshold corrections. Standard external method, cited by the QBP ledger for the Materia-era condensed-matter / atomic chains; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
+        "description": "Renormalization-group (beta-function) running of the SM gauge couplings alpha_s and sin^2(theta_W) between the QBP matching scale and M_Z, with threshold corrections. Standard external method, cited by the QBP ledger for the gauge-coupling chains (MEAS-sin2tw, MEAS-alphas); it is NOT a QBP derivation and carries no value, error or degree of freedom.",
         "measured_source": "Machacek, M. E. & Vaughn, M. T., 'Two-loop renormalization group equations in a general quantum field theory: I. Wave function renormalization', Nucl. Phys. B 222, 83-103 (1983), doi:10.1016/0550-3213(83)90610-7",
         "prediction_chain": [],
         "notes": "Cited by MEAS-sin2tw and MEAS-alphas (description: 'from eigenvalue ratio and RGE running'). Cited for 1- and 2-loop running of gauge couplings; loop order not stated in the ledger text. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year); full text not read, so that a given formula appears in the paper is not checked."
