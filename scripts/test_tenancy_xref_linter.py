@@ -306,6 +306,124 @@ def test_fail_on_unverifiable():
     return failures
 
 
+def _steps(job):
+    return job.get("steps", [])
+
+
+def workflow_checks(text):
+    """Structural checks on tenancy-xref-lint.yml. Returns [(name, ok)]."""
+    import yaml
+
+    wf = yaml.safe_load(text)
+    jobs = wf.get("jobs", {})
+    lint = jobs.get("tenancy-xref-lint", {})
+    neg = jobs.get("tenancy-xref-lint-missing-secret-negative-control", {})
+    steps = _steps(lint)
+
+    def run_of(s):
+        return str(s.get("run", ""))
+
+    def with_of(s):
+        return s.get("with", {}) or {}
+
+    lint_cmds = [run_of(s).split() for s in steps]
+    bma = [
+        s
+        for s in steps
+        if str(s.get("uses", "")).startswith("actions/checkout")
+        and with_of(s).get("repository") == "JamesPagetButler/bma-systema"
+    ]
+    guard = [s for s in steps if "check_sibling_token_present.sh" in run_of(s)]
+    neg_steps = _steps(neg)
+    return [
+        (
+            "runs test_tenancy_xref_linter.py as a step",
+            ["python3", "scripts/test_tenancy_xref_linter.py"] in lint_cmds,
+        ),
+        (
+            "lint step runs the linter with --fail-on-unverifiable",
+            ["python3", "scripts/tenancy_xref_linter.py", "--fail-on-unverifiable"]
+            in lint_cmds,
+        ),
+        (
+            "bma-systema checkout uses secrets.SIBLING_READ_TOKEN and persist-credentials: false",
+            len(bma) == 1
+            and with_of(bma[0]).get("token") == "${{ secrets.SIBLING_READ_TOKEN }}"
+            and with_of(bma[0]).get("persist-credentials") is False,
+        ),
+        (
+            "Contextus is cloned by a step (anonymous)",
+            any(
+                "JamesPagetButler/Contextus" in run_of(s) and "git clone" in run_of(s)
+                for s in steps
+            ),
+        ),
+        (
+            "SIBLING_READ_TOKEN is on the guard step only, not at job level",
+            len(guard) == 1
+            and (guard[0].get("env") or {}).get("SIBLING_READ_TOKEN")
+            == "${{ secrets.SIBLING_READ_TOKEN }}"
+            and "SIBLING_READ_TOKEN" not in (lint.get("env") or {}),
+        ),
+        (
+            "the missing-secret negative-control job exists and runs the guard with an empty token",
+            bool(neg_steps)
+            and any(
+                "check_sibling_token_present.sh" in run_of(s)
+                and (s.get("env") or {}).get("SIBLING_READ_TOKEN") == ""
+                for s in neg_steps
+            ),
+        ),
+        (
+            "workflow permissions are contents: read",
+            wf.get("permissions") == {"contents": "read"},
+        ),
+    ]
+
+
+# (mutation id, old text, new text): each must make at least one structural check FAIL.
+WORKFLOW_MUTANTS = [
+    (
+        "M-a: drop --fail-on-unverifiable from the lint step",
+        "run: python3 scripts/tenancy_xref_linter.py --fail-on-unverifiable",
+        "run: python3 scripts/tenancy_xref_linter.py",
+    ),
+    (
+        "M-b: rename the negative-control job",
+        "tenancy-xref-lint-missing-secret-negative-control:",
+        "tenancy-xref-lint-renamed-control:",
+    ),
+    (
+        "M-c: token back at job level",
+        "      QBP_SIBLING_ROOT: ${{ github.workspace }}/.ci-siblings\n",
+        "      QBP_SIBLING_ROOT: ${{ github.workspace }}/.ci-siblings\n      SIBLING_READ_TOKEN: ${{ secrets.SIBLING_READ_TOKEN }}\n",
+    ),
+    (
+        "M-d: persist the token in the sibling clone",
+        "persist-credentials: false",
+        "persist-credentials: true",
+    ),
+    (
+        "M-e: drop the permissions block",
+        "permissions:\n  contents: read\n",
+        "",
+    ),
+]
+
+
+def test_workflow_mutants_are_killed(wf_text):
+    failures = 0
+    for mid, old, new in WORKFLOW_MUTANTS:
+        if wf_text.count(old) != 1:
+            print(f"  [FAIL] mutant {mid}: pattern not found exactly once")
+            failures += 1
+            continue
+        killed = not all(ok for _, ok in workflow_checks(wf_text.replace(old, new)))
+        print(f"  [{'PASS' if killed else 'FAIL'}] mutant killed: {mid}")
+        failures += not killed
+    return failures
+
+
 def main():
     failures = 0
     for name, doc, files, sibs, sroot, env, exp, must, must_not in CASES:
@@ -330,50 +448,16 @@ def main():
     failures += test_fail_on_unverifiable()
     total_cases += 3
 
-    # The CI workflow must run this test file alongside the linter so the
-    # contract above is enforced, not just documented.
+    # The CI workflow must keep its #761 contract. Structural, not substring: the
+    # workflow's comments mention every one of these strings, so a substring check
+    # survives deleting the real thing (Red Team on PR #813: mutants M-a, M-b).
     wf = open(WORKFLOW).read()
-    wf_ok = "scripts/test_tenancy_xref_linter.py" in wf
-    print(
-        f"  [{'PASS' if wf_ok else 'FAIL'}] workflow runs test_tenancy_xref_linter.py"
-    )
-    failures += not wf_ok
-    total_cases += 1
-
-    # #761: the CI workflow must actually pass --fail-on-unverifiable to the
-    # real lint step, and must checkout the siblings the annotations declare
-    # (BMA, Contextus) using SIBLING_READ_TOKEN -- not just claim to in a
-    # comment.
-    wf_strict_ok = "--fail-on-unverifiable" in wf
-    print(
-        f"  [{'PASS' if wf_strict_ok else 'FAIL'}] workflow lint step passes --fail-on-unverifiable"
-    )
-    failures += not wf_strict_ok
-    total_cases += 1
-
-    wf_token_ok = "SIBLING_READ_TOKEN" in wf
-    print(
-        f"  [{'PASS' if wf_token_ok else 'FAIL'}] workflow references SIBLING_READ_TOKEN"
-    )
-    failures += not wf_token_ok
-    total_cases += 1
-
-    wf_bma_ok = "bma-systema" in wf
-    wf_contextus_ok = "JamesPagetButler/Contextus" in wf
-    print(f"  [{'PASS' if wf_bma_ok else 'FAIL'}] workflow checks out bma-systema")
-    print(f"  [{'PASS' if wf_contextus_ok else 'FAIL'}] workflow checks out Contextus")
-    failures += not wf_bma_ok
-    failures += not wf_contextus_ok
-    total_cases += 2
-
-    # #761 point 6 / Red Team note on PR #808: the missing-secret negative
-    # control must exist as an actual job, not just be asserted in prose.
-    wf_negctrl_ok = "tenancy-xref-lint-missing-secret-negative-control" in wf
-    print(
-        f"  [{'PASS' if wf_negctrl_ok else 'FAIL'}] workflow has the missing-secret negative-control job"
-    )
-    failures += not wf_negctrl_ok
-    total_cases += 1
+    for name, ok in workflow_checks(wf):
+        print(f"  [{'PASS' if ok else 'FAIL'}] workflow: {name}")
+        failures += not ok
+        total_cases += 1
+    failures += test_workflow_mutants_are_killed(wf)
+    total_cases += len(WORKFLOW_MUTANTS)
 
     if failures:
         print(f"\n{failures} test(s) FAILED")

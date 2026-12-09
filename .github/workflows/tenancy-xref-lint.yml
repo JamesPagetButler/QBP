@@ -92,6 +92,9 @@ on:
     branches:
       - master
 
+permissions:
+  contents: read
+
 jobs:
   tenancy-xref-lint:
     runs-on: ubuntu-latest
@@ -123,6 +126,7 @@ jobs:
         with:
           repository: JamesPagetButler/bma-systema
           token: ${{ secrets.SIBLING_READ_TOKEN }}
+          persist-credentials: false
           ref: main
           path: .ci-siblings/BMA
           fetch-depth: 1
@@ -147,6 +151,9 @@ jobs:
             echo "::error::bma-systema sibling checkout did not land under \$QBP_SIBLING_ROOT/BMA — the token may be invalid, expired, or missing read access. Failing loudly (QBP#761) instead of letting the linter silently report 'not verifiable here'."
             exit 1
           fi
+
+      - name: "Install pyyaml (the self-test parses this workflow's structure; no prover tools)"
+        run: python3 -m pip install --no-cache-dir pyyaml==6.0.2
 
       - name: "Linter self-tests (#738 / #761 expected-on-sibling contract)"
         run: python3 scripts/test_tenancy_xref_linter.py
