@@ -59,6 +59,12 @@ on:
       - 'scripts/test_compute_fit_sigma.py'
       - 'scripts/test_pa_encoder.py'
       - 'tests/test_cth_ledger_edit.py'
+      # QBP#656: the section-B encoder's replay test (declared records must equal the
+      # encoder's output replayed from the PR's merge base).
+      - 'scripts/encode_656_chain_repoints.py'
+      - 'scripts/test_encode_656_chain_repoints.py'
+      - 'scripts/root_audit.py'
+      - 'docs/cth/root-audit-register.json'
       - '.github/workflows/ledger-bookkeeping-frozen.yml'
   push:
     branches: [master]
@@ -118,6 +124,7 @@ jobs:
             tests/test_cth_ledger_edit.py \
             scripts/test_compute_fit_sigma.py \
             scripts/test_pa_encoder.py \
+            scripts/test_encode_656_chain_repoints.py \
             -v
 
   publish-ledger-changelog-view:

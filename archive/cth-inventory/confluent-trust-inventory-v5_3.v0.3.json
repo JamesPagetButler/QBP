@@ -258,9 +258,9 @@
       "last_tested_at": "2026-03-28T00:00:00Z",
       "proof_file": "proofs/Sprint12-Inherited/Sedenion.lean",
       "lean_theorem": "zero_divisor_count_42",
-      "description": "Exhaustive enumeration of all 14,400 basis-sum pairs. 42 have product norm = 0. Genuinely kernel-proven: `zero_divisor_count_42` is [propext]-clean (kernel `decide`). Recovered from the register (#613) once Sedenion.lean was made native_decide-free (hessian's native_decide theorem split to SedenionHessianTraceSq.lean, #613 option a). #619: the same 42 planes are also witnessed by a distinct Breakdown/CDAlg construction — sedenion_basis_zero_divisor_plane_count_eq_42 and prodIsZero_iff_cdAlg_mul_eq_zero (proofs/QBP/Foundations/Breakdown.lean), folded here as companions rather than a separate anchor.",
+      "description": "Exhaustive enumeration of all 1176 unordered pairs (49 sums e_i+e_j, i∈1..7, j∈9..15). 42 of these have product norm = 0. Genuinely kernel-proven: `zero_divisor_count_42` is [propext]-clean (kernel `decide`). Recovered from the register (#613) once Sedenion.lean was made native_decide-free (hessian's native_decide theorem split to SedenionHessianTraceSq.lean, #613 option a). #619: the same 42 planes are also witnessed by a distinct Breakdown/CDAlg construction — sedenion_basis_zero_divisor_plane_count_eq_42 and prodIsZero_iff_cdAlg_mul_eq_zero (proofs/QBP/Foundations/Breakdown.lean), folded here as companions rather than a separate anchor. Not a contradiction: the Breakdown.lean companion's \"42 planes\" and the #682 anchors' 84 signed basis-sum elements are other objects with the same count 42.",
       "proof_system": "lean4",
-      "name": "Exactly 42 basis-sum zero divisors in sedenions",
+      "name": "Exactly 42 zero-divisor pairs among the 1176 unordered pairs of cross-copy basis sums",
       "id": "PROOF-42zd",
       "proof_language": "lean4",
       "prediction_chain": [
@@ -3012,7 +3012,7 @@
       "id": "PRED-cosmic-birefringence",
       "prediction_chain": [
         "PROOF-g2",
-        "PROOF-fano",
+        "PROOF-fano-genesis",
         "PROOF-3gen"
       ],
       "tier": 3,
@@ -3506,7 +3506,9 @@
       "description": "The conformal limit of the speed of sound in QCD matter — c_s² = 1/3 for massless quarks — IS 1/dim(Im ℍ). This known QCD result acquires algebraic meaning in QBP: when the crystallisation fully melts (chiral symmetry restored, quarks deconfined), the sound speed is set by the inverse of the number of generations. The number 1/3 is not accidental — it reflects that the restored phase has dim(Im ℍ) = 3 deconfined flavour directions sharing the pressure equally. This is an IDENTIFICATION (mapping a known result onto the algebraic framework), not a new prediction.",
       "name": "Conformal sound speed c_s² = 1/dim(Im ℍ) = 1/3 at full chiral restoration",
       "id": "PRED-conformal-sound-speed-1-over-3",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "PROOF-3gen"
+      ],
       "tier": 2,
       "provenance": "T",
       "status": "coherent",
@@ -3606,7 +3608,9 @@
       "description": "QBP CONJECTURE: The maximum fraction of gravitational binding energy stored in the magnetic field of a magnetar is 1/dim(Im ℍ) = 1/3. One generation's worth of the gravitational energy goes magnetic. This connects to the conformal sound speed (c_s² = 1/3), the chiral restoration density (3ρ₀), and the Koide ratio (Q = 2/3 = 1 - 1/3). CAVEAT: The direct computation E_B = B²V/(2μ₀) for observed magnetar fields (~10¹¹ T) gives E_B/E_grav ~ 10⁻⁶, far below 1/3. The 1/3 may apply to the INTERIOR field (which could be 100-1000× the surface dipole) or to the total magnetic + rotational energy at birth. Needs careful treatment of internal vs external field geometry.",
       "name": "Magnetar energy fraction E_B/E_grav = 1/dim(Im ℍ) = 1/3",
       "id": "PRED-magnetar-energy-fraction-1-over-3",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "PROOF-3gen"
+      ],
       "tier": 2,
       "provenance": "T",
       "status": "untested",
@@ -4667,7 +4671,7 @@
       "prediction_chain": [
         "PRED-a0-redshift-linear",
         "DERIV-sedenion",
-        "PROOF-fano"
+        "PROOF-fano-genesis"
       ],
       "physical_mapping_type": "type_2_integrated",
       "integration_test_status": "verified",
@@ -5139,7 +5143,7 @@
       "description": "Iron-56, the most stable nucleus (binding-energy peak), has mass number 56 = 7 × 8 = dim(Im 𝕆) × dim 𝕆. Equivalently 56 = 14 × 4 = dim G₂ × dim ℍ (fourteen α-particles, where 14 is the dimension of Aut(𝕆)). The end of stellar nucleosynthesis is algebraically the product of the two octonionic dimensions. Formal version of `INSIGHT-iron-handoff-...`. Verified: the arithmetic identity 56 = 7 × 8 = dim(Im 𝕆) × dim 𝕆 (`iron_56_double_octet`); the identification with Iron-56 nuclear stability (the binding-energy peak) is a derivation/interpretation, NOT a proven physics theorem.",
       "prediction_chain": [
         "PROOF-alpha-particle-quaternion",
-        "PROOF-fano"
+        "PROOF-cd-algebra-finrank-2n"
       ],
       "last_tested_at": "2026-04-30T00:00:00Z",
       "physical_mapping_type": "type_1_direct",
@@ -5337,7 +5341,7 @@
       "description": "Silicon-28 (the dominant Si isotope, 92% terrestrial abundance) has mass number 28 = 7 × 4 = dim(Im 𝕆) × dim ℍ. Seven α-particles, one per Fano line. The alpha-process ladder ¹²C→¹⁶O→²⁰Ne→²⁴Mg→²⁸Si exhausts the seven Fano lines exactly. CPU silicon traces back to this structure. Verified: the arithmetic identity 28 = 7 × 4 = dim(Im 𝕆) × dim ℍ (`silicon_28_alpha_ladder`); the identification with Silicon-28 abundance/nuclear structure is a derivation/interpretation, NOT a proven physics theorem.",
       "prediction_chain": [
         "PROOF-alpha-particle-quaternion",
-        "PROOF-fano"
+        "PROOF-cd-algebra-finrank-2n"
       ],
       "last_tested_at": "2026-04-30T00:00:00Z",
       "physical_mapping_type": "type_1_direct",
@@ -5771,7 +5775,7 @@
       "status": "coherent",
       "description": "Tests James's proposed path: locales-from-condensed-sets => black-hole formation => crystallization => CD tower => particular physics. The FIRST LINK was computed concretely (2026-05-22).\n\nVERIFIED (spatial case): for profinite / compact-Hausdorff spaces, the locale IS expressible from the condensed set. Demonstrated on the Cantor set C = 2^N = lim 2^n: clopen Boolean algebras B_n = P(2^n) computed at each stage; the projection pullback B_n -> B_(n+1) verified (exhaustively, small n) to be an injective Boolean homomorphism that doubles cardinality, so the colimit B (countable atomless Boolean algebra) is well-defined; frame axioms verified exhaustively on the truncation P(2^2) (4096 instances of finite-meet-over-join distributivity); and O(C) = Idl(B) by Stone duality. The condensed-set data (maps from test objects 2^n into C) determines the clopen algebra, hence the frame, hence the locale. Rests on the foundational Clausen-Scholze embedding CompHaus -> Cond and Stone duality, both solid.\n\nTHE STRUCTURAL CATCH: this works because the Cantor set is SPATIAL (has points) and the condensed test objects (profinite sets) are themselves POINT-HAVING (inverse limits of finite sets). The locales expressible this way are the SPATIAL ones (compact-regular = compact Hausdorff). But the transition state needs POINTLESS locales — the crystallization in flight is the regime where points are not yet available. Condensed math de-emphasizes points in the ambient object but its PROBES are point-having. Whether the condensed topos can faithfully express genuinely pointless locales (as INTERNAL locales) is unsettled, and it is exactly the case QBP needs. UPDATE 2026-09-05 (#473, PR #631/#634, beekeeper rulings): the spatial first link is now PROVED in Lean (PROOF-spatial-first-link-condensed-locale) — this entry's spatial claim stays coherent and the Cantor calculation was never load-bearing. The FORCING extension ('the pointless case gates the physics path' as a route to a forced measure/rule) is KILLED (KILLED-locale-forcing-route; Prop 12 ratified). The pointless / in-flight regime itself is re-scoped as a HOSTING question — AC1 (hosting) clause (c), #639 — where circularity with the algebra is permitted. UPDATE 2026-09-25 (#473 ruling): the forcing extension's 'KILLED (Prop 12 ratified)' status above was WITHDRAWN by beekeeper ruling — not proof-backed; the kill's conclusion unreversed — and the route is reopened as FLAG-locale-forcing-route-reopened (kill = Prop 13(b), honest class). See docs/foundations/473-ac1-v0.6-addendum-2026-09-25.md.",
       "prediction_chain": [
-        "CONJ-condensed-math-for-transition-state"
+        "PROOF-spatial-first-link-condensed-locale"
       ],
       "converges_with": [
         "CONJ-condensed-math-for-transition-state",
@@ -5780,7 +5784,7 @@
         "AXIOM-1"
       ],
       "last_tested_at": "2026-09-25T00:00:00Z",
-      "notes": "GRADED DEPENDENCY CHAIN (James's path, each link marked):\n\nLink 1 — locales expressible from condensed sets. SPATIAL CASE: VERIFIED (Cantor-set calc above). POINTLESS CASE: OPEN, and structural (point-having probes), and it is the case the transition state needs.\n\nLink 2 — express black-hole formation. REACHABLE-WITH-WORK, but BLOCKED on link 1's pointless case. EEG's explicit transition-state metric gives the locale and the DSS gives the automorphism, but near the SSH/naked singularity (where EEG's own chart breaks down) points fail and the pointless case is required. Not independently reachable.\n\nLink 3 — express crystallization. SAME STATUS AS LINK 2: in QBP, black-hole formation in Universe 1 IS the O->H crystallization seeding Universe 2. No new obstruction; link 2 viewed from the algebra side.\n\nLink 4 — express the CD tower. SPLITS: (4a) the tower as a STATIC object is finite-dim algebra, captured by CLASSICAL Hochschild cohomology (per v5.6), needs no condensed math — effectively the foundations-rebuild work. (4b) the tower as the OUTPUT of the crystallization (the tower EMERGING from the transition) needs links 2-3.\n\nLink 5 — particular physics. NOT YET FORMULABLE. Needs the spectral action on the emerged algebra (CCvS thread) -> needs link 4b -> needs links 2-3 -> needs link 1's pointless case.\n\nVERDICT: the path is CLEAR (every link well-defined, dependencies explicit) but not WALKABLE today, because link 1's pointless case is a single load-bearing gap everything downstream rests on.\n\nTHE ONE GATING CALCULATION (sharply identified): can a genuinely POINTLESS locale be expressed as an INTERNAL locale in the condensed topos? This is a specific, answerable topos-theory question, not a vague 'more research'. Conjecture (Red Team): the resolution runs through the INTERNAL locale notion — locales inside the condensed topos, where the topos's own intuitionistic logic supplies the missing points internally exactly where the classical manifold cannot. If so, the condensed topos supplies points internally precisely in the regime the transition state needs them, and the whole chain becomes a research program with no conceptual blocker (only hard work). If pointless locales are NOT faithfully expressible even internally, the chain breaks at link 1 and QBP needs a different point-free framework or a hybrid.\n\nCONFIDENCE: the spatial-case calculation is solid (sympy-verified + standard duality). The 'internal locale supplies points intuition' is a Red Team conjecture, not established. The gating question is well-posed and is the correct next target for the condensed thread, ahead of any black-hole / crystallization construction.\n\n===== GATING QUESTION — FORCING MECHANISM (added 2026-05-22) =====\n\nThe gating question ('can a pointless locale be expressed as an internal locale in the condensed topos, supplying the missing points?') was investigated. Verified facts + the rigorous mechanism + the open part:\n\nCORRECTION: 'condensed topos' is loose. Condensed sets form an infinitary PRETOPOS, not a topos; the topos arena is PYKNOTIC sets (coherent topos) or kappa-condensed sets (each a Grothendieck topos). See REF-pyknotic-condensed-topos-status. Internal-locale theory needs an actual topos, so use pyknotic/kappa-condensed.\n\nLAYER 1 (trivial, supplies nothing): any external locale L pulls back to a CONSTANT internal locale Delta(L) in any topos. So 'expressible' is trivially yes — but constant, uses no condensed structure, supplies no points. Not what is wanted.\n\nLAYER 2 (rigorous mechanism — FORCING): the prototype of a pointless locale acquiring a point INTERNALLY is forcing. Take an atomless complete Boolean algebra B (e.g. the measure algebra of [0,1], Borel mod null) — genuinely POINTLESS as a locale (every singleton is null = 0, so no completely prime filter). Pass to Sh(B) = the Boolean-valued model V^B. INTERNALLY B acquires a generic point (the random real) that does NOT exist externally in Set. Formal core (REF-internal-locales-toposes): internal points are frame-homs O(L)->Omega, and Omega is richer than 2 in a non-Boolean topos, so internal points exist where external O(L)->2 points do not. This is EXACTLY 'the topos supplies the missing points'. Rigorous, not speculative.\n\nLAYER 3 (is pyknotic the right host?): ENCOURAGING verified fact — the pyknotic/condensed topos is NON-LOCALIC (a gros topos of generalized spaces; objects like R are not subterminal-generated). A localic topos can only host internal locales that are ~sublocales of its defining locale ('thin'); a NON-localic topos has room for richer non-constant internal locales. So pyknotic is the KIND of topos that CAN host nontrivial internal locales — necessary condition, and it holds. A localic host would have been a dead end; it is not one.\n\nVERIFIED PROTOTYPE (sympy, 2026-05-22): the Cantor profinite tower 2^0 <- 2^1 <- ... — the SAME tower used to show spatial-locale<->condensed (Step 1-4 above) — IS the Cohen forcing poset (finite binary strings ordered by extension). Its points (= locale points = completely prime filters = frame-homs O(C)->2 = infinite branches) exist ONLY in the completed inverse limit, never at any finite stage: (1) every finite stage 2^n is a finite antichain with no branch inside it — point invisible at every finite resolution; (2) a point is a compatible thread through ALL stages = an inverse-limit element, supplied only by completion; (3) branches <-> points verified on truncations. So the two halves of the question meet in ONE object: the Cantor tower is simultaneously the condensed test object AND the Cohen forcing poset whose generic is the prototype internally-supplied point.\n\nSHARPENED CONJECTURE (now attackable): the crystallization locale L_cryst is pointless externally (points = settled spacetime events, absent mid-transition). It embeds as a NON-CONSTANT internal locale in the kappa-condensed/pyknotic topos. The profinite probes — the SCALE HIERARCHY of the crystallization, each finite quotient a resolution level / harmonic — play the forcing-poset role and supply, internally, a generic point = the settled spacetime event that exists once one passes to the topos's internal logic but not before. Forcing (Layer 2) is the rigorous template; the profinite scale-tower is the forcing poset; the Cohen/Cantor case is the verified prototype.\n\nSTATUS LEDGER:\n  ESTABLISHED: pretopos-vs-topos correction; pyknotic non-localic (has room); internal-locale theory exists; forcing supplies points internally (rigorous); Cantor tower = Cohen poset, points only in the limit (verified).\n  CONJECTURE (open): that L_cryst specifically embeds as a non-constant internal locale in pyknotic; that the crystallization scale-tower is a forcing poset whose generic is the settled spacetime event. The Cohen/Cantor case is the TEMPLATE, not the crystallization. This makes the gating question precise and attackable; it does NOT confirm it.\n\nNEXT CONCRETE STEP: identify the crystallization's analogue of the binary-string tree — what are the 'finite conditions' (partial crystallizations / coarse resolution levels) and what generic do they force? If the EEG echoing levels (tau mod Delta resolution tower) form a forcing poset, its generic branch is a candidate 'settled event', directly linking the EEG bridge (v5.17/5.18) to the forcing mechanism. [2026-09-05: superseded on the forcing reading — see KILLED-locale-forcing-route; the pointless / in-flight regime is now AC1-hosting clause (c), #639.]",
+      "notes": "GRADED DEPENDENCY CHAIN (James's path, each link marked):\n\nLink 1 — locales expressible from condensed sets. SPATIAL CASE: VERIFIED (Cantor-set calc above). POINTLESS CASE: OPEN, and structural (point-having probes), and it is the case the transition state needs.\n\nLink 2 — express black-hole formation. REACHABLE-WITH-WORK, but BLOCKED on link 1's pointless case. EEG's explicit transition-state metric gives the locale and the DSS gives the automorphism, but near the SSH/naked singularity (where EEG's own chart breaks down) points fail and the pointless case is required. Not independently reachable.\n\nLink 3 — express crystallization. SAME STATUS AS LINK 2: in QBP, black-hole formation in Universe 1 IS the O->H crystallization seeding Universe 2. No new obstruction; link 2 viewed from the algebra side.\n\nLink 4 — express the CD tower. SPLITS: (4a) the tower as a STATIC object is finite-dim algebra, captured by CLASSICAL Hochschild cohomology (per v5.6), needs no condensed math — effectively the foundations-rebuild work. (4b) the tower as the OUTPUT of the crystallization (the tower EMERGING from the transition) needs links 2-3.\n\nLink 5 — particular physics. NOT YET FORMULABLE. Needs the spectral action on the emerged algebra (CCvS thread) -> needs link 4b -> needs links 2-3 -> needs link 1's pointless case.\n\nVERDICT: the path is CLEAR (every link well-defined, dependencies explicit) but not WALKABLE today, because link 1's pointless case is a single load-bearing gap everything downstream rests on.\n\nTHE ONE GATING CALCULATION (sharply identified): can a genuinely POINTLESS locale be expressed as an INTERNAL locale in the condensed topos? This is a specific, answerable topos-theory question, not a vague 'more research'. Conjecture (Red Team): the resolution runs through the INTERNAL locale notion — locales inside the condensed topos, where the topos's own intuitionistic logic supplies the missing points internally exactly where the classical manifold cannot. If so, the condensed topos supplies points internally precisely in the regime the transition state needs them, and the whole chain becomes a research program with no conceptual blocker (only hard work). If pointless locales are NOT faithfully expressible even internally, the chain breaks at link 1 and QBP needs a different point-free framework or a hybrid.\n\nCONFIDENCE: the spatial-case calculation is solid (sympy-verified + standard duality). The 'internal locale supplies points intuition' is a Red Team conjecture, not established. The gating question is well-posed and is the correct next target for the condensed thread, ahead of any black-hole / crystallization construction.\n\n===== GATING QUESTION — FORCING MECHANISM (added 2026-05-22) =====\n\nThe gating question ('can a pointless locale be expressed as an internal locale in the condensed topos, supplying the missing points?') was investigated. Verified facts + the rigorous mechanism + the open part:\n\nCORRECTION: 'condensed topos' is loose. Condensed sets form an infinitary PRETOPOS, not a topos; the topos arena is PYKNOTIC sets (coherent topos) or kappa-condensed sets (each a Grothendieck topos). See REF-pyknotic-condensed-topos-status. Internal-locale theory needs an actual topos, so use pyknotic/kappa-condensed.\n\nLAYER 1 (trivial, supplies nothing): any external locale L pulls back to a CONSTANT internal locale Delta(L) in any topos. So 'expressible' is trivially yes — but constant, uses no condensed structure, supplies no points. Not what is wanted.\n\nLAYER 2 (rigorous mechanism — FORCING): the prototype of a pointless locale acquiring a point INTERNALLY is forcing. Take an atomless complete Boolean algebra B (e.g. the measure algebra of [0,1], Borel mod null) — genuinely POINTLESS as a locale (every singleton is null = 0, so no completely prime filter). Pass to Sh(B) = the Boolean-valued model V^B. INTERNALLY B acquires a generic point (the random real) that does NOT exist externally in Set. Formal core (REF-internal-locales-toposes): internal points are frame-homs O(L)->Omega, and Omega is richer than 2 in a non-Boolean topos, so internal points exist where external O(L)->2 points do not. This is EXACTLY 'the topos supplies the missing points'. Rigorous, not speculative.\n\nLAYER 3 (is pyknotic the right host?): ENCOURAGING verified fact — the pyknotic/condensed topos is NON-LOCALIC (a gros topos of generalized spaces; objects like R are not subterminal-generated). A localic topos can only host internal locales that are ~sublocales of its defining locale ('thin'); a NON-localic topos has room for richer non-constant internal locales. So pyknotic is the KIND of topos that CAN host nontrivial internal locales — necessary condition, and it holds. A localic host would have been a dead end; it is not one.\n\nVERIFIED PROTOTYPE (sympy, 2026-05-22): the Cantor profinite tower 2^0 <- 2^1 <- ... — the SAME tower used to show spatial-locale<->condensed (Step 1-4 above) — IS the Cohen forcing poset (finite binary strings ordered by extension). Its points (= locale points = completely prime filters = frame-homs O(C)->2 = infinite branches) exist ONLY in the completed inverse limit, never at any finite stage: (1) every finite stage 2^n is a finite antichain with no branch inside it — point invisible at every finite resolution; (2) a point is a compatible thread through ALL stages = an inverse-limit element, supplied only by completion; (3) branches <-> points verified on truncations. So the two halves of the question meet in ONE object: the Cantor tower is simultaneously the condensed test object AND the Cohen forcing poset whose generic is the prototype internally-supplied point.\n\nSHARPENED CONJECTURE (now attackable): the crystallization locale L_cryst is pointless externally (points = settled spacetime events, absent mid-transition). It embeds as a NON-CONSTANT internal locale in the kappa-condensed/pyknotic topos. The profinite probes — the SCALE HIERARCHY of the crystallization, each finite quotient a resolution level / harmonic — play the forcing-poset role and supply, internally, a generic point = the settled spacetime event that exists once one passes to the topos's internal logic but not before. Forcing (Layer 2) is the rigorous template; the profinite scale-tower is the forcing poset; the Cohen/Cantor case is the verified prototype.\n\nSTATUS LEDGER:\n  ESTABLISHED: pretopos-vs-topos correction; pyknotic non-localic (has room); internal-locale theory exists; forcing supplies points internally (rigorous); Cantor tower = Cohen poset, points only in the limit (verified).\n  CONJECTURE (open): that L_cryst specifically embeds as a non-constant internal locale in pyknotic; that the crystallization scale-tower is a forcing poset whose generic is the settled spacetime event. The Cohen/Cantor case is the TEMPLATE, not the crystallization. This makes the gating question precise and attackable; it does NOT confirm it.\n\nNEXT CONCRETE STEP: identify the crystallization's analogue of the binary-string tree — what are the 'finite conditions' (partial crystallizations / coarse resolution levels) and what generic do they force? If the EEG echoing levels (tau mod Delta resolution tower) form a forcing poset, its generic branch is a candidate 'settled event', directly linking the EEG bridge (v5.17/5.18) to the forcing mechanism. [2026-09-05: superseded on the forcing reading — see KILLED-locale-forcing-route; the pointless / in-flight regime is now AC1-hosting clause (c), #639.]\n\nOpen dependency (not ground): CONJ-condensed-math-for-transition-state, the pointless/transition case.",
       "maturity": "nascent",
       "layer_tag": "substrate",
       "intake_rider": "ledger entry only — authorizes NO Foundations/Substrate Lean footprint (empty-Substrate rule; the #471 lesson)",
@@ -8824,7 +8828,9 @@
       "provenance": "T",
       "status": "coherent",
       "description": "GATING PREMISE: the QBP Born/measurement ansatz (probUp/expectationValue defs). Given that ansatz, an x-prepared spin measured along z gives ⟨x⟩=0 and P(up)=P(down)=1/2. True GIVEN the QBP ansatz — NOT a model-independent result. Lean backbone kernel-verified (SternGerlach.lean).",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "DERIV-born"
+      ],
       "provenance_kind": "derivation",
       "proof_system": "lean4",
       "proof_language": "lean4",
@@ -8879,7 +8885,9 @@
       "provenance": "T",
       "status": "coherent",
       "description": "GATING PREMISE: the QBP measurement ansatz. Given it, the angle-dependent expectation and P(up)=cos²(θ/2), P(down)=sin²(θ/2), with the θ=0,π,π/2 special cases. True GIVEN the QBP ansatz, not model-independent. Lean backbone kernel-verified (AngleDependent.lean).",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "DERIV-born"
+      ],
       "provenance_kind": "derivation",
       "proof_system": "lean4",
       "proof_language": "lean4",
@@ -8959,7 +8967,9 @@
       "provenance": "T",
       "status": "coherent",
       "description": "GATING PREMISE: the QBP measurement ansatz. Given it, the general-direction expectation and probabilities, same-direction and axis special cases, and azimuthal invariance. True GIVEN the QBP ansatz, not model-independent. Lean backbone kernel-verified (General3D.lean).",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "DERIV-born"
+      ],
       "provenance_kind": "derivation",
       "proof_system": "lean4",
       "proof_language": "lean4",
@@ -9089,7 +9099,9 @@
       "provenance": "T",
       "status": "coherent",
       "description": "GATING PREMISE: the QBP measurement ansatz (probUp / expectationValue definitions). Given the ansatz, orthogonal expectation is 0 and P(up)=1/2. True GIVEN the ansatz definitions, not a model-independent theorem. Lean backbone kernel-verified (Basic.lean).",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "DERIV-born"
+      ],
       "provenance_kind": "derivation",
       "proof_system": "lean4",
       "proof_language": "lean4",
@@ -9432,7 +9444,10 @@
       "provenance": "T",
       "status": "coherent",
       "description": "GATING PREMISE: the spectral-action moment law. Given it, the moment-scaling hierarchy, convergence ordering, variation correlation and growth enhancement hold. True GIVEN the spectral-action model, not model-independent. Lean backbone kernel-verified (Crystallisation.lean).",
-      "prediction_chain": [],
+      "prediction_chain": [
+        "PROOF-spectral-action-moment-scaling",
+        "REF-spectral-action-principle"
+      ],
       "provenance_kind": "derivation",
       "proof_system": "lean4",
       "proof_language": "lean4",
@@ -11868,7 +11883,7 @@
       "tier": 2,
       "provenance": "T",
       "status": "marginal",
-      "description": "The rule (#635) is a postulate: first-order overdamped descent of the potential V in the metric N (the only metric on record; hosting definition §0 table). Its flow is numerical only (`flow_big.py`, #629; endpoint statistics 0.146 quench / ≈1/3 anneal / 1 ℓ-axis). No Lean statement of the flow exists (Hosting.lean states that `potential` is a function, not a gradient field), no normed structure is placed on CDAlg, and no omega-limit map is defined. AXIOM-1's kill (question 1) fires only on such a proven flow whose omega-limit map is non-injective on positive measure; its own text records that first-order semiflows are injective at finite time. Feasibility read (2026-09-20) recorded in PR #667's body and RuleFlow.lean's docstring, not restated here. Nothing here is ruled: the flow's FORM is what #635 already states.",
+      "description": "The rule (#635) is a postulate: first-order overdamped descent of the potential V in the metric N (the only metric on record; hosting definition §0 table). Its flow is numerical only (`flow_big.py`, #629; endpoint statistics 0.146 quench / ≈1/3 anneal / 1 ℓ-axis). Lean states results conditional on a given descent curve (PROOF-rule-descent-straight-ray, PROOF-rule-descent-avoids-zero-divisors), but not existence or uniqueness of the flow; no normed structure is placed on CDAlg, and no omega-limit map is defined. AXIOM-1's kill (question 1) fires on a proven flow (existence of the flow is unproven) under which the initial states whose omega-limit set meets the zero-divisor locus have positive measure for the working ensemble (horn 1: N's normalised surface measure on StateSphere), or on a verified anchor asserting information loss from a stated process; its discharge is full-measure avoidance of the locus. The earlier omega-injectivity criterion is retired (#668). Feasibility read (2026-09-20) recorded in PR #667's body and RuleFlow.lean's docstring, not restated here. Nothing here is ruled: the flow's FORM is what #635 already states.",
       "prediction_chain": [
         "PROOF-substrate-hosting-definition"
       ],
@@ -13036,7 +13051,7 @@
           }
         },
         "verified_at": "2026-09-25T00:00:00Z",
-        "verifier": "run-bounded 6G 1800 taskset -c 3-5 lake build QBP.Foundations.TransitionState (2952 jobs, exit 0; TransitionState built in 6.2 s; CI lake build PASS at 0d09538) + #print axioms on all 17 audited declarations (note §10, verbatim from the build log; qbp-oppenheimer, 2026-09-24; PR #679 Red Team Tier 3 APPROVE-WITH-CONCERN at e556473 with M1–M4 applied at 0d09538, Gemini Tier 3 APPROVE at 0d09538)",
+        "verifier": "run-bounded 6G 1800 taskset -c 3-5 lake build QBP.Foundations.TransitionState (2952 jobs, exit 0; TransitionState built in 6.2 s; CI lake build PASS at 0d09538) + #print axioms on all 17 audited declarations (note §10, verbatim from the build log; qbp-oppenheimer, build run 2026-09-24 (America/New_York); verified_at is the UTC date; PR #679 Red Team Tier 3 APPROVE-WITH-CONCERN at e556473 with M1–M4 applied at 0d09538, Gemini Tier 3 APPROVE at 0d09538)",
         "result": "verified",
         "axiom_closure": [
           "propext",
@@ -13091,7 +13106,7 @@
           }
         },
         "verified_at": "2026-09-25T00:00:00Z",
-        "verifier": "run-bounded 6G 1800 taskset -c 3-5 lake build QBP.Foundations.TransitionState (2952 jobs, exit 0; TransitionState built in 6.2 s; CI lake build PASS at 0d09538) + #print axioms on all 17 audited declarations (note §10, verbatim from the build log; qbp-oppenheimer, 2026-09-24; PR #679 Red Team Tier 3 APPROVE-WITH-CONCERN at e556473 with M1–M4 applied at 0d09538, Gemini Tier 3 APPROVE at 0d09538)",
+        "verifier": "run-bounded 6G 1800 taskset -c 3-5 lake build QBP.Foundations.TransitionState (2952 jobs, exit 0; TransitionState built in 6.2 s; CI lake build PASS at 0d09538) + #print axioms on all 17 audited declarations (note §10, verbatim from the build log; qbp-oppenheimer, build run 2026-09-24 (America/New_York); verified_at is the UTC date; PR #679 Red Team Tier 3 APPROVE-WITH-CONCERN at e556473 with M1–M4 applied at 0d09538, Gemini Tier 3 APPROVE at 0d09538)",
         "result": "verified",
         "axiom_closure": [
           "propext",
@@ -13203,7 +13218,7 @@
           }
         },
         "verified_at": "2026-09-25T00:00:00Z",
-        "verifier": "run-bounded lake build of the Substrate aggregator (QBP.Substrate.RuleFlowInvariants; 3126 jobs, exit 0, peak 3.7 GB) + #print axioms on all 93 declarations (82 theorems + 11 defs) of the file's §8 audit (qbp-oppenheimer, 2026-09-24; PR #681 Red Team APPROVE, Gemini APPROVE)",
+        "verifier": "run-bounded lake build of the Substrate aggregator (QBP.Substrate.RuleFlowInvariants; 3126 jobs, exit 0, peak 3.7 GB) + #print axioms on all 93 declarations (82 theorems + 11 defs) of the file's §8 audit (qbp-oppenheimer, build run 2026-09-24 (America/New_York); verified_at is the UTC date; PR #681 Red Team APPROVE, Gemini APPROVE)",
         "result": "verified",
         "axiom_closure": [
           "propext",
@@ -13265,7 +13280,7 @@
           }
         },
         "verified_at": "2026-09-25T00:00:00Z",
-        "verifier": "run-bounded lake build of the Substrate aggregator (QBP.Substrate.RuleFlowInvariants; 3126 jobs, exit 0, peak 3.7 GB) + #print axioms on all 93 declarations (82 theorems + 11 defs) of the file's §8 audit (qbp-oppenheimer, 2026-09-24; PR #681 Red Team APPROVE, Gemini APPROVE)",
+        "verifier": "run-bounded lake build of the Substrate aggregator (QBP.Substrate.RuleFlowInvariants; 3126 jobs, exit 0, peak 3.7 GB) + #print axioms on all 93 declarations (82 theorems + 11 defs) of the file's §8 audit (qbp-oppenheimer, build run 2026-09-24 (America/New_York); verified_at is the UTC date; PR #681 Red Team APPROVE, Gemini APPROVE)",
         "result": "verified",
         "axiom_closure": [
           "propext",
@@ -13323,7 +13338,7 @@
           }
         },
         "verified_at": "2026-09-25T00:00:00Z",
-        "verifier": "run-bounded lake build of the Substrate aggregator (QBP.Substrate.RuleFlowInvariants; 3126 jobs, exit 0, peak 3.7 GB) + #print axioms on all 93 declarations (82 theorems + 11 defs) of the file's §8 audit (qbp-oppenheimer, 2026-09-24; PR #681 Red Team APPROVE, Gemini APPROVE)",
+        "verifier": "run-bounded lake build of the Substrate aggregator (QBP.Substrate.RuleFlowInvariants; 3126 jobs, exit 0, peak 3.7 GB) + #print axioms on all 93 declarations (82 theorems + 11 defs) of the file's §8 audit (qbp-oppenheimer, build run 2026-09-24 (America/New_York); verified_at is the UTC date; PR #681 Red Team APPROVE, Gemini APPROVE)",
         "result": "verified",
         "axiom_closure": [
           "propext",
@@ -13379,7 +13394,7 @@
           }
         },
         "verified_at": "2026-09-25T00:00:00Z",
-        "verifier": "run-bounded lake build of the Substrate aggregator (QBP.Substrate.RuleFlowInvariants; 3126 jobs, exit 0, peak 3.7 GB) + #print axioms on all 93 declarations (82 theorems + 11 defs) of the file's §8 audit (qbp-oppenheimer, 2026-09-24; PR #681 Red Team APPROVE, Gemini APPROVE)",
+        "verifier": "run-bounded lake build of the Substrate aggregator (QBP.Substrate.RuleFlowInvariants; 3126 jobs, exit 0, peak 3.7 GB) + #print axioms on all 93 declarations (82 theorems + 11 defs) of the file's §8 audit (qbp-oppenheimer, build run 2026-09-24 (America/New_York); verified_at is the UTC date; PR #681 Red Team APPROVE, Gemini APPROVE)",
         "result": "verified",
         "axiom_closure": [
           "propext",
@@ -14241,6 +14256,18 @@
       ],
       "last_tested_at": "2026-11-16T16:45:00Z",
       "notes": "QBP#655 (#654 D6): reclassified out of the root population per qbp-oppenheimer's theory ruling — META-1 is an epistemic meta-principle about the ledger itself, not a physical root; grepping the ledger confirms no record cites META-1 via derived_from/prediction_chain/forced_by. Moved from the single-object `meta_axiom` top-level key (now removed entirely — not in inventory.schema.v0.3.json's top-level `required` list) into `anchors[]` under a WISDOM- id: `anchors[]` is not one of root_audit.py's ROOT_LISTS, so this removes META-1 from the D1 root gate structurally. `name`/`statement` text unchanged from META-1 (also carried as `description` to satisfy the Anchor schema's required field). `id_history: [\"META-1\"]` preserves the prior id. Register: docs/cth/root-audit-register.json's open_roots META-1 entry removed in the same PR (shrink-only)."
+    },
+    {
+      "id": "REF-spectral-action-principle",
+      "name": "The spectral action principle (Chamseddine-Connes, external model)",
+      "tier": 3,
+      "provenance": "T",
+      "provenance_kind": "theory-external",
+      "status": "coherent",
+      "description": "The spectral action principle: the bosonic action of a noncommutative-geometry model is Tr f(D/Lambda) for the Dirac operator D of the spectral triple. An external standard model of the action, chosen by QBP for the crystallisation moment law; it is NOT a QBP derivation and carries no value, error or degree of freedom.",
+      "measured_source": "Chamseddine, A. H. & Connes, A., 'The Spectral Action Principle', Commun. Math. Phys. 186, 731-750 (1997), doi:10.1007/s002200050126",
+      "prediction_chain": [],
+      "notes": "Cited by DERIV-crystallisation-spectral-moments, whose moment law is true GIVEN this model. Reference checked against Crossref metadata only (title, authors, journal, volume, pages, year; DOI 10.1007/s002200050126); full text not read, so that a given statement appears in the paper is not checked."
     }
   ],
   "inputs": [

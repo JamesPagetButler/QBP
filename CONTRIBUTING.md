@@ -899,6 +899,8 @@ Unsure?                                → Tier 2
 
 James can upgrade or downgrade any PR's tier.
 
+**Gemini model per tier (deming, beekeeper-directed 2026-11-22):** the review tier picks the Gemini MCP `profile=`, whatever the work type. Use `t3` for Tier 3, and the profile matching the tier below that (`t2`, `t1` or `t0`); today all three serve the same model, so they are interchangeable. Every Gemini answer is stamped with the model that served it, and a "Gemini review" box cites that stamp. The table of record is Nidavellir `ops/model-routing/gemini-profiles.json` (Nidavellir#147).
+
 #### Housekeeping vs theory: HVR and `merge authorized`
 
 Beekeeper ruling, approved 2026-11-24 ([QBP#714 issuecomment-7147354671](https://github.com/JamesPagetButler/QBP/issues/714#issuecomment-7147354671)): *"I work with the notary on permission and they should be able to merge housekeeping work, I still hold a hrv and accept to merge on theory work."* This overrides the Tier 2 HVR requirement for pure housekeeping.
