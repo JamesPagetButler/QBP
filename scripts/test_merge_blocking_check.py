@@ -1969,6 +1969,175 @@ def test_r15d_every_yaml_parse_names_the_safe_loader():
         ), (n.func.attr, n.lineno)
 
 
+# ---- #877: scripts run by a write-holding NON-lane workflow are lane ----------
+R877_WRITE_WF = (
+    "name: impact\non: pull_request\npermissions:\n  contents: read\n"
+    "  pull-requests: write\njobs:\n  a:\n    runs-on: ubuntu-latest\n"
+    "    steps:\n      - run: python3 scripts/impact_x.py\n"
+)
+R877_READ_WF = (
+    "name: lint\non: pull_request\npermissions:\n  contents: read\n"
+    "jobs:\n  a:\n    runs-on: ubuntu-latest\n"
+    "    steps:\n      - run: python3 scripts/lint_ro.py\n"
+)
+
+
+def _r877_repo(d, extra_wfs):
+    """A judging copy: every lane workflow present (no power, no scripts), plus
+    `extra_wfs` {name: text}; scripts impact_x → helper_z, lint_ro, other."""
+    wf = os.path.join(d, ".github", "workflows")
+    os.makedirs(wf)
+    for n in c.LANE_WORKFLOWS:
+        with open(os.path.join(wf, n), "w") as fh:
+            fh.write("name: x\n")
+    for n, text in extra_wfs.items():
+        with open(os.path.join(wf, n), "w") as fh:
+            fh.write(text)
+    _tree(
+        d,
+        {
+            "impact_x.py": "import helper_z\n",
+            "helper_z.py": "Z = 1\n",
+            "lint_ro.py": "import os\n",
+            "other.py": "X = 1\n",
+        },
+    )
+
+
+def _r877_mutant_lane_only():
+    """Source-substitution mutant: `workflow_scripts` with the power-workflow
+    follow removed, i.e. restricted back to LANE_WORKFLOWS (pre-#877)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
+    start = src.index("    try:\n        names = sorted(os.listdir(")
+    end = src.index("    todo = [p for p in found")
+    mutated = src[:start] + src[end:]
+    assert "_text_has_power(" in src and "_text_has_power(" not in mutated
+    ns = dict(c.__dict__)
+    exec(compile(mutated, "<mutant-877>", "exec"), ns)
+    return ns["workflow_scripts"]
+
+
+def _r877_ac1_holds(ws, root):
+    """AC1's claim under the derivation `ws`: the write-holding workflow's
+    script and its import are derived (hence lane); the read-only one's is not."""
+    derived = ws(root)
+    return (
+        derived is not None
+        and "scripts/impact_x.py" in derived
+        and "scripts/helper_z.py" in derived
+    )
+
+
+def test_r877_ac1_script_of_write_holding_workflow_is_lane():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"cth-impact.yml": R877_WRITE_WF})
+        assert _r877_ac1_holds(c.workflow_scripts, d)
+        # the script, and the module it imports, each alone are lane
+        assert c.touches_lane(["scripts/impact_x.py"], root=d)
+        assert c.touches_lane(["scripts/helper_z.py"], root=d)
+        assert not c.touches_lane(["scripts/other.py"], root=d)
+        # every power form the backstop knows makes the follow fire (one test)
+        for grant in (
+            "permissions: write-all\n",
+            "permissions:\n  contents: write\n",
+            "permissions:\n  id-token: write\n",
+            "jobs:\n  a:\n    permissions:\n      actions: write\n",
+            "env:\n  T: ${{ secrets.PAT }}\n",
+            "run: gh pr merge 1\n",
+            "run: gh api repos/x/y\n",
+            "{bad yaml: [\n",  # unparseable → power (fail closed)
+        ):
+            with tempfile.TemporaryDirectory() as e:
+                _r877_repo(e, {"w.yaml": grant + "# scripts/impact_x.py\n"})
+                assert c.touches_lane(["scripts/impact_x.py"], root=e), grant
+    # end to end on the real judging copy: pure_housekeeping is False
+    assert not c.pure_housekeeping(
+        ["housekeeping"], ["scripts/check_cth_anchor_impact.py"]
+    )
+
+
+def test_r877_ac2_lane_only_mutant_is_killed():
+    import tempfile
+
+    mutant = _r877_mutant_lane_only()
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"cth-impact.yml": R877_WRITE_WF})
+        assert _r877_ac1_holds(c.workflow_scripts, d)
+        assert not _r877_ac1_holds(mutant, d), "mutant survived (temp repo)"
+    real = "scripts/check_cth_anchor_impact.py"
+    assert real in c.workflow_scripts(c.REPO_ROOT)
+    assert real not in mutant(c.REPO_ROOT), "mutant survived (real repo)"
+
+
+def test_r877_ac3_read_only_workflow_script_stays_housekeeping():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d,
+            {
+                "lint.yml": R877_READ_WF,
+                # GITHUB_TOKEN and the one exempt scope are not power either
+                "scan.yml": (
+                    "name: scan\non: pull_request\npermissions:\n"
+                    "  contents: read\n  security-events: write\n"
+                    "env:\n  T: ${{ secrets.GITHUB_TOKEN }}\n"
+                    "jobs:\n  a:\n    runs-on: ubuntu-latest\n"
+                    "    steps:\n      - run: python3 scripts/other.py\n"
+                ),
+            },
+        )
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        assert "scripts/lint_ro.py" not in derived, derived
+        assert "scripts/other.py" not in derived, derived
+        assert not c.touches_lane(["scripts/lint_ro.py"], root=d)
+        assert not c.touches_lane(["scripts/other.py"], root=d)
+    # the same edit judged against the real repo stays pure housekeeping
+    assert c.pure_housekeeping(["housekeeping"], ["scripts/tenancy_xref_linter.py"])
+
+
+def test_r877_ac4_real_repo_cth_anchor_impact_script_is_lane():
+    wf = os.path.join(REPO, c.WF_DIR, "cth-anchor-impact.yml")
+    text = open(wf, encoding="utf-8").read()
+    assert c._text_has_power(c.WF_DIR + "cth-anchor-impact.yml", text)
+    assert "scripts/check_cth_anchor_impact.py" in text
+    derived = c.workflow_scripts(c.REPO_ROOT)
+    assert derived is not None
+    assert "scripts/check_cth_anchor_impact.py" in derived
+    assert c.touches_lane(["scripts/check_cth_anchor_impact.py"], root=c.REPO_ROOT)
+    assert c.touches_lane(["scripts/check_cth_anchor_impact.py"])
+
+
+def test_r877_unreadable_or_symlinked_workflow_fails_closed():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"lint.yml": R877_READ_WF})
+        assert c.workflow_scripts(d) is not None
+        # any non-lane workflow that cannot be read → None → every scripts/ lane
+        with open(os.path.join(d, c.WF_DIR, "bad.yml"), "wb") as fh:
+            fh.write(b"\xff\xfe\x00bad")
+        assert c.workflow_scripts(d) is None
+        assert c.touches_lane(["scripts/other.py"], root=d)
+    with tempfile.TemporaryDirectory() as d:
+        # a symlinked workflow is power without judging its target
+        _r877_repo(d, {})
+        tgt = os.path.join(d, "ro.txt")
+        with open(tgt, "w") as fh:
+            fh.write(R877_READ_WF)
+        os.symlink(tgt, os.path.join(d, c.WF_DIR, "link.yml"))
+        assert "scripts/lint_ro.py" in c.workflow_scripts(d)
+        # a link to an endless device is bounded-read → None, not a hang
+        os.symlink("/dev/zero", os.path.join(d, c.WF_DIR, "zero.yml"))
+        assert c.workflow_scripts(d) is None
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0

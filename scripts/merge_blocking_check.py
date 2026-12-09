@@ -115,11 +115,14 @@ THEORY_LABEL = "tier-3-review"
 #   1. LANE_PATHS: the tier/lane docs and the PR templates; any CODEOWNERS.
 #   2. LANE_WORKFLOWS: the workflows that read or write PR review state, boxes,
 #      labels or tiers, or that gate merges or issue closes.
-#   3. every `scripts/…` path those workflows reference, plus the `scripts/`
+#   3. every `scripts/…` path those workflows reference — and (#877) every
+#      `scripts/…` path any POWER workflow references (any other workflow whose
+#      judging copy passes the backstop power test below) — plus the `scripts/`
 #      modules those scripts import (transitively) — derived at run time from the
 #      JUDGING copy, so a PR cannot drop its own gate from the set.  Any
-#      unreadable / missing lane workflow or script → None → fail closed (every
-#      `scripts/` and `.github/workflows/` path counts as lane).
+#      unreadable / missing lane workflow, unreadable workflow file, or
+#      unparseable script → None → fail closed (every `scripts/` and
+#      `.github/workflows/` path counts as lane).
 #   4. backstop: any CHANGED workflow whose head copy grants write permissions or
 #      calls `gh pr merge|edit|close` / `gh issue close|reopen|edit` (no head
 #      copy supplied → every changed workflow counts).
@@ -669,15 +672,36 @@ def _script_imports(text: str, root: str):
 
 
 def workflow_scripts(root: str = REPO_ROOT):
-    """`scripts/…` paths the lane workflows reference, plus their transitive
-    `scripts/` imports.  None (callers fail closed) if any lane workflow or any
-    referenced .py script cannot be read or parsed — a partial read fails open."""
+    """`scripts/…` paths the lane workflows AND the power workflows reference,
+    plus their transitive `scripts/` imports.  A power workflow (#877) is any
+    other `.github/workflows/*.yml|yaml` whose JUDGING copy (`root`) has power
+    by the backstop's own test (`_text_has_power`): a PR editing only a script a
+    write-holding workflow runs changes what that power executes, so it is lane.
+    None (callers fail closed) if the workflow directory cannot be listed, or any
+    lane workflow, any other workflow file, or any referenced .py script cannot
+    be read or parsed — a partial read fails open."""
     found = set()
     for n in LANE_WORKFLOWS:
         text = _read(os.path.join(root, WF_DIR, n))
         if text is None:
             return None
         found.update(_WF_SCRIPT_RE.findall(text))
+    try:
+        names = sorted(os.listdir(os.path.join(root, WF_DIR)))
+    except OSError:
+        return None
+    for n in names:
+        if n in LANE_WORKFLOWS or not n.endswith((".yml", ".yaml")):
+            continue
+        full = os.path.join(root, WF_DIR, n)
+        if os.path.isdir(full) and not os.path.islink(full):
+            continue  # GitHub runs top-level workflow files only
+        text = _read(full)  # bounded: a link to /dev/zero → None, never a hang
+        if text is None:
+            return None
+        # a symlinked workflow is power without judging what it points at
+        if os.path.islink(full) or _text_has_power(WF_DIR + n, text):
+            found.update(_WF_SCRIPT_RE.findall(text))
     todo = [p for p in found if p.endswith(".py")]
     while todo:
         p = todo.pop()
@@ -708,6 +732,13 @@ def _workflow_has_power(path: str) -> bool:
     text = _read(full)
     if text is None:
         return True
+    return _text_has_power(path, text)
+
+
+def _text_has_power(path: str, text: str) -> bool:
+    """The one power test, on a workflow / action file's text (`path` is its
+    repo-relative path: it selects the YAML walk and the allowlist entries).
+    Shared by the changed-file backstop and the power-workflow script follow."""
     if _WF_POWER_RE.search(text):
         return True
     exempt = {}
