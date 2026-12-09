@@ -11,15 +11,16 @@
 # module docstring for the annotation contract and exit-code semantics.
 #
 # Checkout shape: SHALLOW (fetch-depth: 1), not sparse. Both repos are a few
-# hundred KB to a few MB, so a full shallow clone costs nothing meaningful;
-# `sparse-checkout` was tried first but drops out because actions/checkout
-# adds a `--filter=blob:none` partial-clone fetch whenever sparse-checkout is
-# set, and GitHub rejects that filtered fetch with a 403 "Write access to
-# repository not granted" for this fine-grained, Contents:read-only PAT (a
-# known fine-grained-PAT + partial-clone interaction, confirmed on this PR's
-# own CI run — not a sign the token's scope is wrong).
+# hundred KB to a few MB, so a full shallow clone costs nothing meaningful and
+# needs no sparse-checkout configuration; this is a size choice only.
 #
-# Token: `SIBLING_READ_TOKEN` is a fine-grained GitHub PAT created 2026-11-13,
+# History (the 2026-11-15 403s): the first token had no access to bma-systema, so
+# every fetch of it returned 403 "Write access to repository not granted",
+# filtered or not. That was a token-scope problem, not a partial-clone one: the
+# plain unfiltered fetch got the same 403, and the checkout passed once the token
+# was re-issued with bma-systema access on 2026-12-09.
+#
+# Token: `SIBLING_READ_TOKEN` is a fine-grained GitHub PAT, re-issued 2026-12-09,
 # scoped to `bma-systema` ONLY, with Contents: read-only and no write scope of
 # any kind. Contextus is a public repo and needs no token. GitHub does not
 # pass repository secrets to workflows triggered from forked-repo pull
@@ -110,15 +111,11 @@ jobs:
         run: scripts/check_sibling_token_present.sh
 
       - name: "Checkout bma-systema sibling (shallow, read-only token)"
-        # Full (non-sparse) checkout: bma-systema is ~2.3 MB (gh api
-        # repos/.../bma-systema .size, 2026-11-14), so the bandwidth cost of
-        # skipping sparse-checkout is negligible. actions/checkout only adds
-        # a `--filter=blob:none` partial-clone fetch when `sparse-checkout`
-        # is set, and that filtered fetch gets rejected by GitHub with a 403
-        # "Write access to repository not granted" for this fine-grained,
-        # Contents:read-only PAT (observed on this PR's own CI run) — a known
-        # fine-grained-PAT + partial-clone interaction, not a token-scope
-        # bug. Shallow (fetch-depth: 1) is kept; sparse is dropped.
+        # Full shallow checkout (a size choice): bma-systema is ~2.3 MB (gh api
+        # repos/.../bma-systema .size, 2026-11-14), so skipping sparse-checkout
+        # costs negligible bandwidth. Earlier 403s here were the token lacking
+        # access to bma-systema (fixed by the 2026-12-09 re-issue), not a
+        # partial-clone interaction.
         uses: actions/checkout@v4
         with:
           repository: JamesPagetButler/bma-systema
@@ -133,7 +130,7 @@ jobs:
         # cannot do this: it rejects `token: ""` as an empty required input ("Input
         # required and not supplied: token", run 48180236493), and its default
         # github.token is scoped to THIS repo (QBP), not to Contextus. Shallow, no sparse
-        # checkout (same blob:none partial-clone rationale as the bma-systema step).
+        # checkout (a size choice, as for the bma-systema step).
         run: |
           set -euo pipefail
           git clone --depth 1 --branch main \
