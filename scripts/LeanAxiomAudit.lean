@@ -278,6 +278,9 @@ def main (args : List String) : IO UInt32 := do
       scope := scope.push m
   let missing := targets.filter (fun t => !scope.contains t)
   let mut inScope : Array Name := #[]
+  -- `map₁` holds the IMPORTED constants and `map₂` the ones added in this file. The auditor
+  -- elaborates no declarations after `importModules`, so `map₂` is empty and `map₁` is the complete
+  -- set (QBP#837 AC2). If the auditor ever declares a constant, enumerate `env.constants.fold`.
   for (n, _) in env.constants.map₁ do
     if let some i := env.getModuleIdxFor? n then
       if scopeIdx.contains i.toNat then inScope := inScope.push n

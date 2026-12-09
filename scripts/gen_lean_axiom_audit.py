@@ -44,6 +44,7 @@ import json
 import os
 import secrets
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -173,6 +174,12 @@ def write(
     )
 
 
+def die(msg: str) -> int:
+    """A clear one-line error and exit code 2, not a traceback."""
+    print(f"gen_lean_axiom_audit: error: {msg}", file=sys.stderr)
+    return 2
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--proofs", default="proofs")
@@ -196,6 +203,26 @@ def main() -> int:
         help="vacuity allowlist whose theorems the auditor fingerprints ('' = none)",
     )
     a = ap.parse_args()
+    if not a.topo and not a.out_dir:
+        return die("--out-dir is required (unless --topo)")
+    for flag, path in (
+        ("--allowlist", a.allowlist),
+        ("--vacuity-allowlist", a.vacuity_allowlist),
+    ):
+        # '' means "none"; a named path that is not a readable JSON file is an error, not "none"
+        if path:
+            try:
+                json.loads(Path(path).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                return die(f"{flag} {path!r} is not a readable JSON file: {e}")
+    if a.out_dir:
+        try:
+            Path(a.out_dir).mkdir(parents=True, exist_ok=True)
+            # a unique anonymous file: nothing is left behind, even if the process dies
+            with tempfile.TemporaryFile(dir=a.out_dir):
+                pass
+        except OSError as e:
+            return die(f"--out-dir {a.out_dir!r} is not writable: {e}")
     proofs = Path(a.proofs)
     # absolute: the auditor runs from inside proofs/, not from where this script was called
     pdirs = [

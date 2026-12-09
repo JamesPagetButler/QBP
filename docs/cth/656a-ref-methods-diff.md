@@ -75,9 +75,9 @@ No policy edit: `docs/conventions/anchor-prefix-policy.md` is byte-identical to 
 | metric | before | after |
 |---|---|---|
 | unresolved ids | 13 | 2 |
-| dangling gated | 33 | 34 |
-| reported-only dangling | 66 | 86 |
-| register chain_debt | 46 | 36 |
+| dangling gated | 20 | 21 |
+| reported-only dangling | 70 | 86 |
+| register chain_debt | 33 | 23 |
 | `check_cth_invariants.py --strict-provenance` (ledger v5_3.v0.3) | 7 violations | 10 (the 3 new are INV1(strict): `untested` with `provenance_kind` theory-external, REF-method-tpd/teff/lambda; the default, non-strict run has none) |
 | numeric anchors | 98 | 98 |
 

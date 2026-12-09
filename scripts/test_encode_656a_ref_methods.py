@@ -363,7 +363,7 @@ def test_mutant_coherent_on_unpinned_is_killed(pristine, monkeypatch):
 # --- the COMMITTED files (Red Team, PR #867: nothing tested the records as committed) ----
 # Replay base: this PR's merge base on master (git merge-base origin/master HEAD at the
 # fix round). Pinned, not origin/master, so the replay is reproducible forever.
-BASE_SHA = "317ec8ea3230d26ebf4beb7f983289b8786965ac"
+BASE_SHA = "0885190976e2b3665757f85eeb8b2c0f91319ed9"
 
 
 def _base_blob(rel):
