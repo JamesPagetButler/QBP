@@ -2014,10 +2014,107 @@ def _r877_mutant_lane_only():
     start = src.index("    try:\n        names = sorted(os.listdir(")
     end = src.index("    todo = [p for p in found")
     mutated = src[:start] + src[end:]
-    assert "_text_has_power(" in src and "_text_has_power(" not in mutated
+    for call in ("_text_has_power(", "_power_action_scripts("):
+        assert call in src and call not in mutated, call
     ns = dict(c.__dict__)
     exec(compile(mutated, "<mutant-877>", "exec"), ns)
     return ns["workflow_scripts"]
+
+
+def _r877_mutant_no_actions():
+    """Second mutant: `workflow_scripts` with only the composite-action follow
+    removed (power workflows still followed)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
+    cut = (
+        "    acts = _power_action_scripts(root)\n    if acts is None:\n"
+        "        return None\n    found.update(acts)\n"
+    )
+    assert cut in src
+    mutated = src.replace(cut, "")
+    assert "_text_has_power(" in mutated and "_power_action_scripts(" not in mutated
+    ns = dict(c.__dict__)
+    exec(compile(mutated, "<mutant-877-actions>", "exec"), ns)
+    return ns["workflow_scripts"]
+
+
+R877_POWER_ACTION = (
+    "name: a\nruns:\n  using: composite\n  steps:\n"
+    "    - run: gh pr edit 1 --add-label x && python3 scripts/impact_x.py\n"
+    "      shell: bash\n"
+)
+R877_READ_ACTION = (
+    "name: b\nruns:\n  using: composite\n  steps:\n"
+    "    - run: python3 scripts/lint_ro.py\n      shell: bash\n"
+)
+
+
+def _r877_actions(d, actions):
+    for rel, text in actions.items():
+        full = os.path.join(d, c.ACTIONS_DIR, rel)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w") as fh:
+            fh.write(text)
+
+
+def test_r877_power_composite_action_script_is_lane():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        # no .github/actions at all → no paths, not an error
+        _r877_repo(d, {})
+        assert c._power_action_scripts(d) == set()
+        assert c.workflow_scripts(d) is not None
+        _r877_actions(
+            d,
+            {
+                "labeler/action.yml": R877_POWER_ACTION,
+                "nested/lint/action.yaml": R877_READ_ACTION,
+            },
+        )
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        assert {"scripts/impact_x.py", "scripts/helper_z.py"} <= derived, derived
+        assert "scripts/lint_ro.py" not in derived, derived
+        assert c.touches_lane(["scripts/impact_x.py"], root=d)
+        assert c.touches_lane(["scripts/helper_z.py"], root=d)
+        assert not c.touches_lane(["scripts/lint_ro.py"], root=d)
+        # the second mutant (action follow cut) is KILLED; the first one too
+        for m in (_r877_mutant_no_actions(), _r877_mutant_lane_only()):
+            got = m(d)
+            assert got is not None and "scripts/impact_x.py" not in got, m
+    with tempfile.TemporaryDirectory() as d:
+        # fail closed: an unreadable action file → None
+        _r877_repo(d, {})
+        _r877_actions(d, {"bad/action.yml": "x"})
+        with open(os.path.join(d, c.ACTIONS_DIR, "bad", "action.yml"), "wb") as fh:
+            fh.write(b"\xff\xfe\x00bad")
+        assert c.workflow_scripts(d) is None
+        assert c.touches_lane(["scripts/other.py"], root=d)
+    with tempfile.TemporaryDirectory() as d:
+        # actions path exists but is not a directory, or hides a symlinked dir
+        _r877_repo(d, {})
+        with open(os.path.join(d, ".github", "actions"), "w") as fh:
+            fh.write("x")
+        assert c.workflow_scripts(d) is None
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {})
+        _r877_actions(d, {"real/action.yml": R877_READ_ACTION})
+        os.symlink(
+            os.path.join(d, c.ACTIONS_DIR, "real"),
+            os.path.join(d, c.ACTIONS_DIR, "linked"),
+        )
+        assert c.workflow_scripts(d) is None
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as e:
+        # .github/actions itself a symlink → fail closed
+        _r877_repo(d, {})
+        _r877_actions(e, {"x/action.yml": R877_READ_ACTION})
+        os.symlink(
+            os.path.join(e, c.ACTIONS_DIR), os.path.join(d, ".github", "actions")
+        )
+        assert c.workflow_scripts(d) is None
 
 
 def _r877_ac1_holds(ws, root):

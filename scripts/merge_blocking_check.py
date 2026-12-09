@@ -671,8 +671,40 @@ def _script_imports(text: str, root: str):
     return out
 
 
+def _power_action_scripts(root: str):
+    """#877: `scripts/…` paths referenced by every composite action
+    (`.github/actions/**/action.yml|yaml`) in the JUDGING copy that has power by
+    `_text_has_power`.  No actions directory → empty set (not an error).  A
+    directory that exists but cannot be walked, or an action file that cannot
+    be read → None (fail closed).  A symlinked action file is power."""
+    top = os.path.join(root, ACTIONS_DIR.rstrip("/"))
+    if not os.path.lexists(top):
+        return set()
+    if os.path.islink(top) or not os.path.isdir(top):
+        return None
+    errors: list = []
+    found = set()
+    for d, dirs, files in os.walk(top, onerror=errors.append):
+        if any(os.path.islink(os.path.join(d, x)) for x in dirs):
+            return None  # os.walk does not follow it: an unseen action, fail closed
+        for n in files:
+            if n not in ACTION_FILES:
+                continue
+            full = os.path.join(d, n)
+            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            text = _read(full)
+            if text is None:
+                return None
+            if os.path.islink(full) or _text_has_power(rel, text):
+                found.update(_WF_SCRIPT_RE.findall(text))
+    if errors:
+        return None
+    return found
+
+
 def workflow_scripts(root: str = REPO_ROOT):
-    """`scripts/…` paths the lane workflows AND the power workflows reference,
+    """`scripts/…` paths the lane workflows, the power workflows AND the power
+    composite actions (`_power_action_scripts`) reference,
     plus their transitive `scripts/` imports.  A power workflow (#877) is any
     other `.github/workflows/*.yml|yaml` whose JUDGING copy (`root`) has power
     by the backstop's own test (`_text_has_power`): a PR editing only a script a
@@ -702,6 +734,10 @@ def workflow_scripts(root: str = REPO_ROOT):
         # a symlinked workflow is power without judging what it points at
         if os.path.islink(full) or _text_has_power(WF_DIR + n, text):
             found.update(_WF_SCRIPT_RE.findall(text))
+    acts = _power_action_scripts(root)
+    if acts is None:
+        return None
+    found.update(acts)
     todo = [p for p in found if p.endswith(".py")]
     while todo:
         p = todo.pop()
