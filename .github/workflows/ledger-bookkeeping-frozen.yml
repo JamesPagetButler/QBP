@@ -59,6 +59,10 @@ on:
       - 'scripts/test_compute_fit_sigma.py'
       - 'scripts/test_pa_encoder.py'
       - 'tests/test_cth_ledger_edit.py'
+      # QBP#656 section A: the committed-state test for the REF-method anchors
+      # (replays the encoder on a pinned base; needs root_audit.py + the register).
+      - 'scripts/encode_656a_ref_methods.py'
+      - 'scripts/test_encode_656a_ref_methods.py'
       # QBP#656: the section-B encoder's replay test (declared records must equal the
       # encoder's output replayed from the PR's merge base).
       - 'scripts/encode_656_chain_repoints.py'
@@ -124,6 +128,7 @@ jobs:
             tests/test_cth_ledger_edit.py \
             scripts/test_compute_fit_sigma.py \
             scripts/test_pa_encoder.py \
+            scripts/test_encode_656a_ref_methods.py \
             scripts/test_encode_656_chain_repoints.py \
             -v
 
