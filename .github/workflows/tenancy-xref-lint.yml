@@ -128,20 +128,16 @@ jobs:
           fetch-depth: 1
 
       - name: "Checkout Contextus sibling (public, anonymous, shallow)"
-        # Contextus is ~380 KB (gh api repos/.../Contextus .size, 2026-11-14)
-        # — same rationale as the bma-systema step above: full shallow clone,
-        # no sparse-checkout, to avoid the blob:none partial-clone filter.
-        # `token: ''` forces a genuinely anonymous clone of this PUBLIC repo
-        # (the implicit default github.token is scoped to THIS repo, QBP, and
-        # is not valid credentials for Contextus; passing it unintentionally
-        # can make an otherwise-anonymous-eligible public clone fail auth).
-        uses: actions/checkout@v4
-        with:
-          repository: JamesPagetButler/Contextus
-          token: ""
-          ref: main
-          path: .ci-siblings/Contextus
-          fetch-depth: 1
+        # Contextus is ~380 KB (gh api repos/.../Contextus .size, 2026-11-14) and PUBLIC:
+        # a plain anonymous `git clone --depth 1`, no token at all. `actions/checkout`
+        # cannot do this: it rejects `token: ""` as an empty required input ("Input
+        # required and not supplied: token", run 48180236493), and its default
+        # github.token is scoped to THIS repo (QBP), not to Contextus. Shallow, no sparse
+        # checkout (same blob:none partial-clone rationale as the bma-systema step).
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch main \
+            https://github.com/JamesPagetButler/Contextus.git .ci-siblings/Contextus
 
       - name: "Confirm the bma-systema checkout actually landed (fail loud, not silent)"
         run: |
