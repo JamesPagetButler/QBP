@@ -671,12 +671,14 @@ def _script_imports(text: str, root: str):
     return out
 
 
-def _power_action_scripts(root: str):
+def _power_action_scripts(root: str, texts=None):
     """#877: `scripts/…` paths referenced by every composite action
     (`.github/actions/**/action.yml|yaml`) in the JUDGING copy that has power by
     `_text_has_power`.  No actions directory → empty set (not an error).  A
     directory that exists but cannot be walked, or an action file that cannot
-    be read → None (fail closed).  A symlinked action file is power."""
+    be read → None (fail closed).  A symlinked action file is power.  Each
+    power action's text is appended to `texts` (if given) so its own local
+    `uses:` can be followed."""
     top = os.path.join(root, ACTIONS_DIR.rstrip("/"))
     if not os.path.lexists(top):
         return set()
@@ -697,14 +699,57 @@ def _power_action_scripts(root: str):
                 return None
             if os.path.islink(full) or _text_has_power(rel, text):
                 found.update(_WF_SCRIPT_RE.findall(text))
+                if texts is not None:
+                    texts.append(text)
     if errors:
         return None
     return found
 
 
+# A local action / reusable-workflow call: `uses: ./<path>` (optionally quoted).
+_LOCAL_USES_RE = re.compile(r"(?<![\w.-])uses\s*:\s*[\"']?\./([^\s\"'#]*)")
+
+
+def _local_action_scripts(root: str, texts):
+    """#877: `scripts/…` paths referenced by every LOCAL action (`uses: ./<dir>`,
+    its `action.yml|yaml`) or local reusable workflow (`uses: ./<file>.yml`)
+    that one of `texts` (lane / power workflows, power actions) calls — and,
+    transitively, every local `uses:` inside those.  A called action runs with
+    the caller's token, so its OWN power is not consulted.  A visited set stops
+    cycles.  None (fail closed) if a reference escapes the repo, or its action
+    file / workflow is missing or unreadable."""
+    found: set = set()
+    seen: set = set()
+    todo = list(texts)
+    while todo:
+        for ref in _LOCAL_USES_RE.findall(todo.pop()):
+            rel = os.path.normpath(ref.rstrip("/") or ".")
+            if rel in seen:
+                continue
+            seen.add(rel)
+            if os.path.isabs(rel) or rel == ".." or rel.startswith(".." + os.sep):
+                return None
+            full = os.path.join(root, rel)
+            if rel.endswith((".yml", ".yaml")):
+                cands = [full]
+            else:
+                cands = [os.path.join(full, n) for n in ACTION_FILES]
+            hits = [x for x in cands if os.path.lexists(x)]
+            if not hits:
+                return None
+            for x in hits:
+                text = _read(x)
+                if text is None:
+                    return None
+                found.update(_WF_SCRIPT_RE.findall(text))
+                todo.append(text)
+    return found
+
+
 def workflow_scripts(root: str = REPO_ROOT):
     """`scripts/…` paths the lane workflows, the power workflows AND the power
-    composite actions (`_power_action_scripts`) reference,
+    composite actions (`_power_action_scripts`) reference, plus those of every
+    local action / reusable workflow they call (`_local_action_scripts`),
     plus their transitive `scripts/` imports.  A power workflow (#877) is any
     other `.github/workflows/*.yml|yaml` whose JUDGING copy (`root`) has power
     by the backstop's own test (`_text_has_power`): a PR editing only a script a
@@ -713,11 +758,13 @@ def workflow_scripts(root: str = REPO_ROOT):
     lane workflow, any other workflow file, or any referenced .py script cannot
     be read or parsed — a partial read fails open."""
     found = set()
+    power_texts: list = []  # lane + power callers whose local `uses:` are followed
     for n in LANE_WORKFLOWS:
         text = _read(os.path.join(root, WF_DIR, n))
         if text is None:
             return None
         found.update(_WF_SCRIPT_RE.findall(text))
+        power_texts.append(text)
     try:
         names = sorted(os.listdir(os.path.join(root, WF_DIR)))
     except OSError:
@@ -734,10 +781,15 @@ def workflow_scripts(root: str = REPO_ROOT):
         # a symlinked workflow is power without judging what it points at
         if os.path.islink(full) or _text_has_power(WF_DIR + n, text):
             found.update(_WF_SCRIPT_RE.findall(text))
-    acts = _power_action_scripts(root)
+            power_texts.append(text)
+    acts = _power_action_scripts(root, power_texts)
     if acts is None:
         return None
     found.update(acts)
+    local = _local_action_scripts(root, power_texts)
+    if local is None:
+        return None
+    found.update(local)
     todo = [p for p in found if p.endswith(".py")]
     while todo:
         p = todo.pop()

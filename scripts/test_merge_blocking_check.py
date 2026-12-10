@@ -2014,7 +2014,11 @@ def _r877_mutant_lane_only():
     start = src.index("    try:\n        names = sorted(os.listdir(")
     end = src.index("    todo = [p for p in found")
     mutated = src[:start] + src[end:]
-    for call in ("_text_has_power(", "_power_action_scripts("):
+    for call in (
+        "_text_has_power(",
+        "_power_action_scripts(",
+        "_local_action_scripts(",
+    ):
         assert call in src and call not in mutated, call
     ns = dict(c.__dict__)
     exec(compile(mutated, "<mutant-877>", "exec"), ns)
@@ -2029,7 +2033,7 @@ def _r877_mutant_no_actions():
 
     src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
     cut = (
-        "    acts = _power_action_scripts(root)\n    if acts is None:\n"
+        "    acts = _power_action_scripts(root, power_texts)\n    if acts is None:\n"
         "        return None\n    found.update(acts)\n"
     )
     assert cut in src
@@ -2115,6 +2119,84 @@ def test_r877_power_composite_action_script_is_lane():
             os.path.join(e, c.ACTIONS_DIR), os.path.join(d, ".github", "actions")
         )
         assert c.workflow_scripts(d) is None
+
+
+def _r877_mutant_no_local_uses():
+    """Third mutant: `workflow_scripts` with only the local-`uses:` follow cut."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
+    cut = (
+        "    local = _local_action_scripts(root, power_texts)\n"
+        "    if local is None:\n        return None\n    found.update(local)\n"
+    )
+    assert cut in src
+    mutated = src.replace(cut, "")
+    assert "_local_action_scripts(" not in mutated
+    assert "_text_has_power(" in mutated and "_power_action_scripts(" in mutated
+    ns = dict(c.__dict__)
+    exec(compile(mutated, "<mutant-877-local-uses>", "exec"), ns)
+    return ns["workflow_scripts"]
+
+
+def test_r877_local_action_called_by_power_workflow_is_lane():
+    import tempfile
+
+    caller = (
+        "name: w\non: pull_request\npermissions:\n  pull-requests: write\n"
+        "jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - uses: './.github/actions/quiet'\n"
+    )
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": caller})
+        _r877_actions(
+            d,
+            {
+                # read-only-looking: no power of its own; calls a nested action,
+                # which calls the first one back (a cycle)
+                "quiet/action.yml": R877_READ_ACTION.replace("lint_ro", "impact_x")
+                + "    - uses: ./.github/actions/deep/\n",
+                "deep/action.yaml": R877_READ_ACTION
+                + "    - uses: ./.github/actions/quiet\n",
+            },
+        )
+        assert not c._text_has_power(
+            ".github/actions/quiet/action.yml",
+            open(os.path.join(d, c.ACTIONS_DIR, "quiet", "action.yml")).read(),
+        )
+        derived = c.workflow_scripts(d)  # terminates despite the cycle
+        assert derived is not None
+        for s_ in ("scripts/impact_x.py", "scripts/helper_z.py", "scripts/lint_ro.py"):
+            assert s_ in derived, (s_, derived)
+            assert c.touches_lane([s_], root=d), s_
+        assert not c.touches_lane(["scripts/other.py"], root=d)
+        # the local-uses mutant is KILLED (and so is the lane-only one)
+        for m in (_r877_mutant_no_local_uses(), _r877_mutant_lane_only()):
+            got = m(d)
+            assert got is not None and "scripts/impact_x.py" not in got, m
+        # a read-only caller's local action is NOT followed
+        os.remove(os.path.join(d, c.WF_DIR, "w.yml"))
+        with open(os.path.join(d, c.WF_DIR, "r.yml"), "w") as fh:
+            fh.write(caller.replace("pull-requests: write", "contents: read"))
+        assert "scripts/impact_x.py" not in c.workflow_scripts(d)
+    # fail closed: a missing local action, a dir without an action file, an
+    # unreadable action file, a path escaping the repo
+    for uses, setup in (
+        ("./.github/actions/nope", {}),
+        ("./.github/actions/empty", {"empty/README.md": "x"}),
+        ("./.github/actions/bin", {"bin/action.yml": None}),
+        ("./../outside", {}),
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": caller.replace("'./.github/actions/quiet'", uses)})
+            _r877_actions(d, {k: v or "x" for k, v in setup.items()})
+            for k, v in setup.items():
+                if v is None:
+                    with open(os.path.join(d, c.ACTIONS_DIR, k), "wb") as fh:
+                        fh.write(b"\xff\xfe\x00bad")
+            assert c.workflow_scripts(d) is None, uses
+            assert c.touches_lane(["scripts/other.py"], root=d), uses
 
 
 def _r877_ac1_holds(ws, root):
