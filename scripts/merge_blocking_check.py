@@ -671,6 +671,154 @@ def _script_imports(text: str, root: str):
     return out
 
 
+def _yaml_strings(node, out=None) -> list:
+    """Every key and scalar value under `node`, as text (comments are gone)."""
+    out = [] if out is None else out
+    if isinstance(node, dict):
+        for k, v in node.items():
+            out.append(str(k))
+            _yaml_strings(v, out)
+    elif isinstance(node, list):
+        for x in node:
+            _yaml_strings(x, out)
+    elif node is not None:
+        out.append(str(node))
+    return out
+
+
+def _json_text(node) -> str:
+    """A parsed sub-tree as text `_permissions_power` can re-read (JSON is YAML;
+    no YAML emitter, so every yaml call in the gate stays a SafeLoader parse)."""
+    return json.dumps(node, default=str)
+
+
+def _uses_lines(node, out=None) -> list:
+    """`uses: <value>` for every `uses` key under `node` (for `_LOCAL_USES_RE`)."""
+    out = [] if out is None else out
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if str(k) == "uses" and isinstance(v, str):
+                out.append(f"uses: {v}")
+            _uses_lines(v, out)
+    elif isinstance(node, list):
+        for x in node:
+            _uses_lines(x, out)
+    return out
+
+
+def _frag_text(node) -> str:
+    """A followed fragment as text: its raw strings (for `scripts/` refs) plus
+    one `uses: …` line per `uses` key (for local actions)."""
+    return "\n".join(_yaml_strings(node) + _uses_lines(node)) + "\n"
+
+
+def _node_power(node, exempt_jobs=frozenset()) -> bool:
+    """The ONE power test on a parsed sub-tree: `_WF_POWER_RE` over its strings,
+    `_permissions_power` over its JSON text (a non-mapping node → power)."""
+    if not isinstance(node, dict):
+        return True
+    if _WF_POWER_RE.search("\n".join(_yaml_strings(node))):
+        return True
+    return _permissions_power(_json_text(node), exempt_jobs)
+
+
+def _power_fragments(path: str, text: str, is_action: bool = False) -> list:
+    """#877 r5: the parts of a POWER workflow (or composite action) that run
+    with that power, as texts to follow for `scripts/…` refs and local
+    `uses:`.  `[text]` (the whole file) whenever attribution is not certain.
+
+    - workflow level: power anywhere outside `jobs` (permissions, env,
+      defaults, `on`) → every job, every step: whole file.
+    - job level: workflow power, or power in the job outside `steps` (its
+      permissions — minus the allowlisted-job exemption — env, container,
+      services, a reusable call's uses/with/secrets) → the whole job.
+    - step level: job power, or power in the step itself.  A step is also
+      followed when ANY LATER step of its job is power: an earlier step can
+      steer a later one (GITHUB_ENV / GITHUB_PATH / BASH_ENV / the workspace).
+    - a power job pulls in, whole, every job it `needs` (transitively): their
+      outputs and artifacts feed it.
+    - job-level text of a job with any followed step is followed (its env and
+      defaults reach those steps); workflow-level text minus `on` likewise.
+    Fails closed to the whole file on: no strict parse (`_strict_doc`), any
+    unexpected shape, a `scripts/…` ref in the comment-stripped text that no
+    parsed node carries, or no power source found at all."""
+    whole = [text]
+    doc = _strict_doc(text)
+    if doc is None:
+        return whole
+    try:
+        refs_text = set(_WF_SCRIPT_RE.findall(_drop_comment_lines(text)))
+        if not refs_text <= set(_WF_SCRIPT_RE.findall("\n".join(_yaml_strings(doc)))):
+            return whole  # a ref the parser does not carry: cannot attribute
+        if is_action:
+            runs = doc.get("runs")
+            if not isinstance(runs, dict) or not isinstance(runs.get("steps"), list):
+                return whole  # docker / node action, or odd shape
+            top = {k: v for k, v in doc.items() if k != "runs"}
+            top["runs"] = {k: v for k, v in runs.items() if k != "steps"}
+            jobs = {"<action>": {"steps": runs["steps"]}}
+            exempt: frozenset = frozenset()
+            follow_top = top
+        else:
+            jobs = doc.get("jobs")
+            if not isinstance(jobs, dict) or not jobs:
+                return whole
+            top = {k: v for k, v in doc.items() if k != "jobs"}
+            follow_top = {k: v for k, v in top.items() if k not in ("on", True)}
+            exempt = frozenset(_allowlisted_jobs(path, text))
+        if _node_power(top):
+            return whole
+        job_power, step_eff = {}, {}
+        for jid, job in jobs.items():
+            if not isinstance(job, dict):
+                return whole
+            steps = job.get("steps", [])
+            if not isinstance(steps, list) or not all(
+                isinstance(x, dict) for x in steps
+            ):
+                return whole
+            jtop = {k: v for k, v in job.items() if k != "steps"}
+            jp = _node_power({"jobs": {jid: jtop}}, exempt)
+            sp = [jp or _node_power(x) for x in steps]
+            eff, later = [], False
+            for x in reversed(sp):
+                later = later or x
+                eff.append(later)
+            eff.reverse()
+            job_power[jid] = jp
+            step_eff[jid] = eff
+        # a job with any power pulls in every job it needs, whole
+        todo = [j for j in jobs if job_power[j] or any(step_eff[j])]
+        if not todo:
+            return whole  # power detected but not located: fail closed
+        while todo:
+            needs = jobs[todo.pop()].get("needs", [])
+            needs = [needs] if isinstance(needs, str) else needs
+            if not isinstance(needs, list):
+                return whole
+            for n in needs:
+                if n not in jobs:
+                    return whole
+                if not job_power[n]:
+                    job_power[n] = True
+                    todo.append(n)
+        out = []
+        for jid, job in jobs.items():
+            if job_power[jid]:
+                out.append(_frag_text(job))
+            elif any(step_eff[jid]):
+                out.append(_frag_text({k: v for k, v in job.items() if k != "steps"}))
+                out.extend(
+                    _frag_text(x)
+                    for x, e in zip(job.get("steps", []), step_eff[jid])
+                    if e
+                )
+        out.append(_frag_text(follow_top))
+        return out
+    except Exception:
+        return whole
+
+
 def _power_action_scripts(root: str, texts=None):
     """#877: `scripts/…` paths referenced by every composite action
     (`.github/actions/**/action.yml|yaml`) in the JUDGING copy that has power by
@@ -698,9 +846,15 @@ def _power_action_scripts(root: str, texts=None):
             if text is None:
                 return None
             if os.path.islink(full) or _text_has_power(rel, text):
-                found.update(_WF_SCRIPT_RE.findall(text))
+                frags = (
+                    [text]
+                    if os.path.islink(full)
+                    else _power_fragments(rel, text, is_action=True)
+                )
+                for f in frags:
+                    found.update(_WF_SCRIPT_RE.findall(f))
                 if texts is not None:
-                    texts.append(text)
+                    texts.extend(frags)
     if errors:
         return None
     return found
@@ -768,7 +922,9 @@ def workflow_scripts(root: str = REPO_ROOT):
     write-holding workflow runs changes what that power executes, so it is lane.
     None (callers fail closed) if the workflow directory cannot be listed, or any
     lane workflow, any other workflow file, or any referenced .py script cannot
-    be read or parsed — a partial read fails open."""
+    be read or parsed — a partial read fails open.  Within a power workflow or
+    action only the parts that hold the power are followed (`_power_fragments`,
+    fail closed to the whole file)."""
     found = set()
     power_texts: list = []  # lane + power callers whose local `uses:` are followed
     for n in LANE_WORKFLOWS:
@@ -792,8 +948,13 @@ def workflow_scripts(root: str = REPO_ROOT):
             return None
         # a symlinked workflow is power without judging what it points at
         if os.path.islink(full) or _text_has_power(WF_DIR + n, text):
-            found.update(_WF_SCRIPT_RE.findall(text))
-            power_texts.append(text)
+            # r5: only the jobs / steps that hold the power (else the whole file)
+            frags = (
+                [text] if os.path.islink(full) else _power_fragments(WF_DIR + n, text)
+            )
+            for f in frags:
+                found.update(_WF_SCRIPT_RE.findall(f))
+            power_texts.extend(frags)
     acts = _power_action_scripts(root, power_texts)
     if acts is None:
         return None

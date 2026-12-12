@@ -2267,6 +2267,144 @@ def test_r877_g2_local_action_symlinked_outside_root_fails_closed():
         assert c._local_action_scripts(d, [caller]) == {"scripts/lint_ro.py"}
 
 
+def _r5_wf(jobs_yaml, top=""):
+    return (
+        "name: w\non: pull_request\npermissions:\n  contents: read\n"
+        + top
+        + ("jobs:\n" + jobs_yaml)
+    )
+
+
+R5_STEP_SECRET = _r5_wf(
+    "  a:\n    runs-on: ubuntu-latest\n    steps:\n"
+    "      - run: python3 scripts/early.py\n"
+    "      - env:\n          T: ${{ secrets.READ_ONLY_PAT }}\n"
+    "        run: python3 scripts/impact_x.py\n"
+    "      - run: python3 scripts/lint_ro.py\n"
+    "  b:\n    runs-on: ubuntu-latest\n    steps:\n"
+    "      - run: python3 scripts/other.py\n"
+)
+
+
+def _r5_mutant_whole_workflow():
+    """Mutant: power workflows followed whole again (pre-r5 attribution)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
+    cut = "else _power_fragments(WF_DIR + n, text)"
+    assert cut in src
+    mutated = src.replace(cut, "else [text]")
+    ns = dict(c.__dict__)
+    exec(compile(mutated, "<mutant-877-r5>", "exec"), ns)
+    return ns["workflow_scripts"]
+
+
+def test_r877_r5_step_scoped_secret_makes_only_its_steps_lane():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": R5_STEP_SECRET})
+        _tree(d, {"early.py": "X = 1\n"})
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        # the secret's own step (and its import) is lane
+        assert {"scripts/impact_x.py", "scripts/helper_z.py"} <= derived, derived
+        # an EARLIER step of the same job can steer it (GITHUB_ENV/BASH_ENV): lane
+        assert "scripts/early.py" in derived, derived
+        # a LATER sibling step, and another job, are not
+        assert "scripts/lint_ro.py" not in derived, derived
+        assert "scripts/other.py" not in derived, derived
+        assert not c.touches_lane(["scripts/lint_ro.py"], root=d)
+        # the whole-workflow mutant is KILLED by the sibling-step assertion
+        got = _r5_mutant_whole_workflow()(d)
+        assert got is not None and "scripts/lint_ro.py" in got, got
+
+
+def test_r877_r5_job_level_power_makes_every_script_in_the_job_lane():
+    import tempfile
+
+    for job_top in (
+        "    env:\n      T: ${{ secrets.PAT }}\n",
+        "    permissions:\n      pull-requests: write\n",
+        "    container:\n      image: x\n      credentials:\n"
+        "        password: ${{ secrets.REG }}\n",
+    ):
+        wf = _r5_wf(
+            "  pre:\n    runs-on: ubuntu-latest\n    steps:\n"
+            "      - run: python3 scripts/early.py\n"
+            "  a:\n    runs-on: ubuntu-latest\n    needs: pre\n" + job_top + ""
+            "    steps:\n      - run: python3 scripts/impact_x.py\n"
+            "      - run: python3 scripts/lint_ro.py\n"
+            "  b:\n    runs-on: ubuntu-latest\n    steps:\n"
+            "      - run: python3 scripts/other.py\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": wf})
+            _tree(d, {"early.py": "X = 1\n"})
+            derived = c.workflow_scripts(d)
+            assert derived is not None, job_top
+            for s_ in ("scripts/impact_x.py", "scripts/lint_ro.py"):
+                assert s_ in derived, (job_top, s_)
+            # a job the power job `needs` feeds it outputs/artifacts: lane too
+            assert "scripts/early.py" in derived, job_top
+            assert "scripts/other.py" not in derived, job_top
+
+
+def test_r877_r5_workflow_level_env_secret_makes_all_scripts_lane():
+    import tempfile
+
+    wf = R5_STEP_SECRET.replace("${{ secrets.READ_ONLY_PAT }}", "plain").replace(
+        "jobs:\n", "env:\n  T: ${{ secrets.PAT }}\njobs:\n", 1
+    )
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        _tree(d, {"early.py": "X = 1\n"})
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        for s_ in ("early", "impact_x", "lint_ro", "other"):
+            assert f"scripts/{s_}.py" in derived, s_
+
+
+def test_r877_r5_unattributable_ref_makes_the_whole_workflow_power():
+    import tempfile
+
+    # an inline trailing comment is not a parsed node: the ref cannot be placed
+    wf = R5_STEP_SECRET.replace(
+        "      - run: python3 scripts/other.py\n",
+        "      - run: echo hi  # scripts/other.py\n",
+    )
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        _tree(d, {"early.py": "X = 1\n"})
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        for s_ in ("early", "impact_x", "lint_ro", "other"):
+            assert f"scripts/{s_}.py" in derived, s_
+    # a full-line comment ref is dropped first: attribution still holds
+    wf = R5_STEP_SECRET.replace("jobs:\n", "# runs scripts/other.py\njobs:\n", 1)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        _tree(d, {"early.py": "X = 1\n"})
+        derived = c.workflow_scripts(d)
+        assert "scripts/lint_ro.py" not in derived and "scripts/other.py" not in derived
+    # an unparseable-by-the-strict-loader power workflow (an anchor) → whole
+    wf = R5_STEP_SECRET.replace("  b:\n", "  b: &x\n")
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        _tree(d, {"early.py": "X = 1\n"})
+        assert "scripts/other.py" in c.workflow_scripts(d)
+
+
+def test_r877_r5_real_repo_tenancy_secret_is_step_scoped():
+    derived = c.workflow_scripts(c.REPO_ROOT)
+    assert derived is not None
+    assert "scripts/check_sibling_token_present.sh" in derived
+    assert "scripts/check_cth_anchor_impact.py" in derived
+    for s_ in ("scripts/tenancy_xref_linter.py", "scripts/test_tenancy_xref_linter.py"):
+        assert s_ not in derived, s_
+
+
 def _r877_ac1_holds(ws, root):
     """AC1's claim under the derivation `ws`: the write-holding workflow's
     script and its import are derived (hence lane); the read-only one's is not."""
@@ -2293,7 +2431,8 @@ def test_r877_ac1_script_of_write_holding_workflow_is_lane():
             "permissions: write-all\n",
             "permissions:\n  contents: write\n",
             "permissions:\n  id-token: write\n",
-            "jobs:\n  a:\n    permissions:\n      actions: write\n",
+            "jobs:\n  a:\n    permissions:\n      actions: write\n"
+            "    steps:\n      - run: python3 scripts/impact_x.py\n",
             "env:\n  T: ${{ secrets.PAT }}\n",
             "run: gh pr merge 1\n",
             "run: gh api repos/x/y\n",
