@@ -66,6 +66,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import hashlib
 import json
 import os
@@ -143,6 +144,33 @@ LANE_WORKFLOWS = (
     "closed-ac-sweep-tests.yml",
     "pending-upgrades.yml",
 )
+# RESIDUALS (#877 / PR #878; accepted, or not, at the beekeeper's HVR).  The
+# script derivation (workflow_scripts) fails closed on everything it cannot
+# attribute, EXCEPT these classes, which it cannot see:
+#  R1. An arbitrary binary or interpreter in a power step that persists a
+#      credential or exports state without a named form: e.g. a compiled tool,
+#      `curl` to an external sink, Python that persists via sockets / os.write /
+#      subprocess with a computed command.  Caught: GITHUB_ENV/OUTPUT/PATH/
+#      STATE, _PERSIST_RE forms, any `>`/tee in a run: or shell script, any
+#      .write()/os.system/shutil.copy in a Python script, any action but a
+#      non-persisting checkout.
+#  R2. Paths built at run time: `cd "$VAR"`, `python3 "$S"`, `-m "$M"`, a
+#      script name read from a file or an env var, `find`/`ls scripts` piped to
+#      an interpreter (a bare `scripts` directory with no `/` + glob).
+#  R3. Scripts that a lane or power script runs other than by a Python import
+#      (subprocess / shell call of another scripts/ file): only `scripts/`
+#      imports are followed transitively from a derived script.
+#  R4. Cross-run channels into a power job: artifacts / caches from another
+#      run or workflow (workflow_run, actions/cache restore keys), and state
+#      left on a self-hosted runner.
+#  R5. Non-`scripts/` inputs a power step reads (config, JSON, data files)
+#      and remote code (`uses: owner/repo@ref`, remote reusable workflows):
+#      outside the `scripts/` derivation by design.
+#  R6. A workflow with no `permissions:` block reads as non-power: safe only
+#      while the repo default `default_workflow_permissions` is `read`.
+# Task runners (make, just, task, tox, nox, invoke, npm/yarn/pnpm/npx,
+# poetry/pdm/hatch/uv run, pre-commit run, sh -c, eval) and `scripts/` globs
+# are NOT residual: they fail closed (no config is followed).
 WF_DIR = ".github/workflows/"
 REPO_ROOT = os.path.dirname(HERE)
 _WF_SCRIPT_RE = re.compile(r"(?<![\w.-])scripts/[A-Za-z0-9_./-]*[A-Za-z0-9_]")
@@ -205,12 +233,101 @@ def _runs_from_scripts_dir(text: str) -> bool:
     return False
 
 
-def _script_refs(text: str):
+# r9 (PR #878 Red Team F2a): a `scripts/` path with a glob character runs a set
+# of scripts no literal ref names → fail closed.  A token scan, not one regex
+# (a `scripts/[path]*[*?[{]` regex rescans `scripts/scripts/…` quadratically):
+# split on shell separators, then any token holding a glob character and a
+# `scripts/` path component (`scripts/…`, `./scripts/…`, `…/scripts/…`).
+_TOKEN_SPLIT_RE = re.compile(r"[\s;&|()<>`'\"=,]+")
+_GLOB_CHARS_RE = re.compile(r"[*?\[{]")
+
+
+def _has_scripts_glob(text: str) -> bool:
+    for tok in _TOKEN_SPLIT_RE.split(text):
+        if not _GLOB_CHARS_RE.search(tok):
+            continue
+        if tok.startswith(("scripts/", "./scripts/")) or "/scripts/" in tok:
+            return True
+    return False
+
+
+# r9 (F2b): a task runner at command position in a parsed `run:` (never prose:
+# the lane workflows say "make absence") runs scripts its config names → fail
+# closed.  Command position = line start, after ; & | ( ` $( or then/do/else/
+# xargs, optionally behind sudo/env/time/exec/command.
+_RUNNER_RE = re.compile(
+    r"(?:^|[;&|(`]|\$\(|\b(?:then|do|else|xargs)\b)[ \t]*"
+    r"(?:(?:sudo|env|time|exec|command)[ \t]+)*"
+    r"(?:g?make|just|task|tox|nox|invoke|npx|yarn|pnpm|eval"
+    r"|npm[ \t]+(?:run|test|start|exec|ci|install)"
+    r"|(?:poetry|pdm|hatch|uv)[ \t]+run|pre-commit[ \t]+run"
+    r"|(?:ba|z|da)?sh[ \t]+-c)\b",
+    re.MULTILINE,
+)
+
+
+class _Frag(str):
+    """A followed fragment's text, carrying its parsed view: every string
+    (keys + values, `on` excluded) and every `run:` / `shell:` value."""
+
+    strings: list = []
+    runs: list = []
+
+
+def _run_values(node, out=None) -> list:
+    out = [] if out is None else out
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if str(k) in ("run", "shell") and isinstance(v, str):
+                out.append(v)
+            _run_values(v, out)
+    elif isinstance(node, list):
+        for x in node:
+            _run_values(x, out)
+    return out
+
+
+@functools.lru_cache(maxsize=512)
+def _yaml_view(text: str):
+    """(strings, run values) of a workflow / action file, `on` excluded; None
+    (fail closed) if it does not parse to a mapping."""
+    try:
+        import yaml
+
+        doc = yaml.safe_load(text)
+    except Exception:
+        return None
+    if not isinstance(doc, dict):
+        return None
+    body = {k: v for k, v in doc.items() if k not in ("on", True)}
+    return tuple(_yaml_strings(body)), tuple(_run_values(body))
+
+
+def _script_refs(text: str, file_kind=None):
     """`_plain_refs`, or None (callers fail closed) if the text runs anything
-    from the scripts directory by bare name."""
+    from the scripts directory by bare name, names a `scripts/` glob, or has a
+    task runner in a `run:`.  `text` is a `_Frag`, a workflow / action file, or
+    (file_kind "py" / "sh") a script's own source."""
     if _runs_from_scripts_dir(text):
         return None
-    return _plain_refs(text)  # None too if a `-m` module is too deep
+    refs = _plain_refs(text)  # None too if a `-m` module is too deep
+    if refs is None:
+        return None
+    if file_kind is not None:
+        body = _drop_comment_lines(text)
+        strings, runs = [body], ([] if file_kind == "py" else [body])
+    elif isinstance(text, _Frag):
+        strings, runs = text.strings, text.runs
+    else:
+        view = _yaml_view(text)
+        if view is None:
+            return None
+        strings, runs = list(view[0]), list(view[1])
+    if _has_scripts_glob("\n".join(strings)):
+        return None
+    if any(_RUNNER_RE.search(r) for r in runs):
+        return None
+    return refs
 
 
 # Backstop "power" (F2 on PR #838 round 5, made structural in round 6 / G2).
@@ -776,8 +893,13 @@ def _uses_lines(node, out=None) -> list:
 
 def _frag_text(node) -> str:
     """A followed fragment as text: its raw strings (for `scripts/` refs) plus
-    one `uses: …` / `working-directory: …` line per such key."""
-    return "\n".join(_yaml_strings(node) + _uses_lines(node)) + "\n"
+    one `uses: …` / `working-directory: …` line per such key; a `_Frag`, so
+    the glob / task-runner checks see its parsed strings and `run:` values."""
+    strs = _yaml_strings(node)
+    f = _Frag("\n".join(strs + _uses_lines(node)) + "\n")
+    f.strings = strs
+    f.runs = _run_values(node)
+    return f
 
 
 def _node_power(node, exempt_jobs=frozenset()) -> bool:
@@ -792,6 +914,24 @@ def _node_power(node, exempt_jobs=frozenset()) -> bool:
 
 # r6: a step that can hand what it holds to LATER steps / downstream jobs
 _LEAK_RE = re.compile(r"GITHUB_(?:ENV|OUTPUT|PATH|STATE)\b", re.IGNORECASE)
+# r9 (Red Team F1): credential persistence by a shell step or the scripts it
+# runs — named forms (gh auth, git config, credential files, registry logins,
+# ssh/gpg agents, the home directory, printenv) …
+_PERSIST_RE = re.compile(
+    r"\bgh[ \t]+auth\b|\bgit[ \t]+config\b|\binsteadof\b|credential\.helper"
+    r"|extraheader|\.netrc\b|\.npmrc\b|\.pypirc\b|\.git-credentials\b"
+    r"|\.docker/config|\b(?:docker|podman|buildah|skopeo|helm|npm|oras)[ \t]+login\b"
+    r"|\b(?:npm|yarn|pnpm|pip|poetry)[ \t]+config\b|\bssh-add\b|\bssh-agent\b"
+    r"|\bgpg\b|~/|\$\{?HOME\b|\bprintenv\b|\bsetx?[ \t]+-a\b",
+    re.IGNORECASE,
+)
+# … and any redirection or tee in a power step's `run:` (or a shell script it
+# runs): the line may write a secret, or an env var holding one, to a file.
+_REDIRECT_RE = re.compile(r">|\btee\b")
+# … and any file write in a Python script a power step runs.
+_PY_WRITE_RE = re.compile(
+    r"\.write(?:_text|_bytes)?[ \t]*\(|\bos\.(?:system|putenv)\b|\bshutil\.copy"
+)
 
 
 def _step_leaks(step, root: str) -> bool:
@@ -801,12 +941,20 @@ def _step_leaks(step, root: str) -> bool:
       literally false (bool false or 'false'): checkout persists its token in
       .git/config by default, and any other action can export (core.
       exportVariable / setOutput write those files without naming them);
+    - r9 (F1): its text names a credential-persistence form (`_PERSIST_RE`),
+      or its `run:` redirects / tees (`_REDIRECT_RE`);
     - a `scripts/…` file it runs (judging copy; transitively through refs and
-      `scripts/` imports) names one of those files, or cannot be read/parsed;
+      `scripts/` imports) names one of those files or a persistence form,
+      redirects / tees (shell) or writes a file (Python), runs a glob or a
+      task runner, or cannot be read/parsed;
     - its shape is not the expected one."""
     if not isinstance(step, dict):
         return True
-    if _LEAK_RE.search("\n".join(_yaml_strings(step))):
+    strs = "\n".join(_yaml_strings(step))
+    if _LEAK_RE.search(strs) or _PERSIST_RE.search(strs):
+        return True
+    run = step.get("run")
+    if run is not None and (not isinstance(run, str) or _REDIRECT_RE.search(run)):
         return True
     uses = step.get("uses")
     if uses is not None:
@@ -837,7 +985,13 @@ def _step_leaks(step, root: str) -> bool:
         t = _read(full)
         if t is None or _LEAK_RE.search(t):
             return True
-        more = _script_refs(t)
+        kind = "py" if ref.endswith(".py") else "sh"
+        body = _drop_comment_lines(t)
+        if _PERSIST_RE.search(body):
+            return True
+        if (_PY_WRITE_RE if kind == "py" else _REDIRECT_RE).search(body):
+            return True
+        more = _script_refs(t, file_kind=kind)
         if more is None:
             return True
         todo.update(more)
