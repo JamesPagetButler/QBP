@@ -229,12 +229,22 @@ def test_anchor_impact_mutant_dropping_no_renames_is_killed():
 # ── AC2: NUL-separated, non-ASCII paths exact ────────────────────────────────
 
 
+def _gate_invocation(wf, script):
+    """The `python3 scripts/<script>` command of a workflow, with its `\\` continuations."""
+    text = "\n".join(_runs(wf))
+    m = re.search(rf"python3 scripts/{script}(?:[^\n]*\\\n)*[^\n]*", text)
+    assert m, (wf, script)
+    return m.group(0)
+
+
 def test_workflows_pass_dash_z_and_the_scripts_get_nul():
-    for wf in ("tier-3-review-gate.yml", "cth-anchor-impact.yml"):
-        cmd = _git_diff_command(wf)
-        assert re.search(r"git diff -z ", cmd), (wf, cmd)
-        text = "\n".join(_runs(wf))
-        assert "--nul" in text, wf
+    for wf, script in (
+        ("tier-3-review-gate.yml", "check_tier3_label.py"),
+        ("cth-anchor-impact.yml", "check_cth_anchor_impact.py"),
+    ):
+        assert re.search(r"git diff -z ", _git_diff_command(wf)), wf
+        inv = _gate_invocation(wf, script)
+        assert "--nul" in inv and "--changed-files" in inv, (wf, inv)
 
 
 def test_non_ascii_path_under_proofs_is_theory():
@@ -333,7 +343,8 @@ def test_pr_process_lints_reads_both_sides_of_a_rename():
 
 def test_pr_process_lints_mutant_dropping_previous_filename_is_killed():
     expr, _ = _lints_jq()
-    mutant = ".[] | [.filename] | @tsv"
+    mutant = expr.replace(', (.previous_filename // "")', "")
+    assert mutant != expr and "previous_filename" not in mutant, mutant
     assert "proofs/X.lean" not in _tsv_to_paths(mutant, API)
     assert "proofs/X.lean" in _tsv_to_paths(expr, API)
 
@@ -398,6 +409,66 @@ def test_an_empty_but_present_list_is_a_legitimate_no_change():
         f = os.path.join(d, "c.bin")
         open(f, "wb").close()
         assert _tier3_rc(f, nul=True) == 0
+
+
+# ── Red Team M2: the anchor-impact lint end to end, 2+ paths, the substantive one not first ──
+
+
+def _cai_run(script, changed_bytes, body, extra=("--nul",)):
+    with tempfile.TemporaryDirectory() as d:
+        c = os.path.join(d, "changed.bin")
+        open(c, "wb").write(changed_bytes)
+        b = os.path.join(d, "body.md")
+        open(b, "w").write(body)
+        s = os.path.join(d, "summary.md")
+        r = subprocess.run(
+            [sys.executable, script, "--changed-files", c, "--pr-body-file", b]
+            + ["--summary-out", s, *extra],
+            capture_output=True,
+            text=True,
+        )
+        summary = open(s).read() if os.path.exists(s) else ""
+        return r, summary
+
+
+NO_SECTION = "just a PR body, no anchor impact section\n"
+MULTI = "docs/a.md\0notes/b.md\0proofs/é.lean\0".encode()
+
+
+def test_anchor_impact_nul_end_to_end_sees_a_later_non_ascii_proofs_path():
+    r, summary = _cai_run(CAI, MULTI, NO_SECTION)
+    assert r.returncode == 1, (r.stdout, r.stderr)
+    assert "BLOCKING" in summary and "proofs/é.lean" in summary, summary
+
+
+def test_anchor_impact_nul_end_to_end_inventory_path_not_first():
+    changed = "docs/a.md\0archive/cth-inventory/x.json\0".encode()
+    r, summary = _cai_run(CAI, changed, NO_SECTION)
+    assert r.returncode == 1, (r.stdout, r.stderr)
+    assert "archive/cth-inventory/x.json" in summary, summary
+
+
+def test_anchor_impact_nul_end_to_end_non_substantive_list_passes():
+    r, _ = _cai_run(CAI, "docs/a.md\0notes/b.md\0".encode(), NO_SECTION)
+    assert r.returncode == 0, (r.stdout, r.stderr)
+
+
+def test_mutant_anchor_impact_ignoring_nul_is_killed():
+    """Red Team M2: read the legacy way, a NUL list is ONE line, so every path after the
+    first is missed and the lint fails open. The mutant reproduces that; the shipped script
+    does not."""
+    src = open(CAI, encoding="utf-8").read()
+    assert "parse_changed_files(args.changed_files, args.nul)" in src
+    mutant = src.replace(
+        "parse_changed_files(args.changed_files, args.nul)",
+        "parse_changed_files(args.changed_files, False)",
+    )
+    with tempfile.TemporaryDirectory() as d:
+        m = os.path.join(d, "check_cth_anchor_impact.py")
+        open(m, "w", encoding="utf-8").write(mutant)
+        rm, _ = _cai_run(m, MULTI, NO_SECTION)
+        assert rm.returncode == 0, "the mutant must reproduce the fail-open"
+    assert _cai_run(CAI, MULTI, NO_SECTION)[0].returncode == 1
 
 
 if __name__ == "__main__":
