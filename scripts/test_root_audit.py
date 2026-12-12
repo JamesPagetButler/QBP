@@ -378,6 +378,9 @@ def _grounds(m):
         "ref_marginal_pinned": g("REF-b", status="marginal", measured_source=PIN),
         "ref_untested": g("REF-c", status="untested", measured_source=PIN),
         "ref_no_status": g("REF-d", measured_source=PIN),
+        "ref_empty_status": g("REF-j", status="", measured_source=PIN),
+        "ref_blank_status": g("REF-k", status="  ", measured_source=PIN),
+        "ref_non_string_status": g("REF-l", status=3, measured_source=PIN),
         "ref_no_source": g("REF-e", status="coherent"),
         "ref_empty_source": g("REF-f", status="coherent", measured_source="  "),
         "ref_unpinned": g(
@@ -395,6 +398,27 @@ def _grounds(m):
         "inst_no_source": g("INST-b"),
         "defn_described": g("DEFN-a", description="the doubling map"),
         "defn_no_description": g("DEFN-b"),
+        "defn_with_own_chain": g(
+            "DEFN-c", description="the doubling map", prediction_chain=["PROOF-z"]
+        ),
+        "defn_self_chain_only": g(
+            "DEFN-d", description="a bare definition", prediction_chain=["DEFN-d"]
+        ),
+        "defn_theory_kind": g(
+            "DEFN-e", description="the doubling map", provenance_kind="theory"
+        ),
+        "wisdom_derivation_kind": g(
+            "WISDOM-c", description="a claim", provenance_kind="derivation"
+        ),
+        "wisdom_internal_compute_kind": g(
+            "WISDOM-d", description="a claim", provenance_kind="internal-compute"
+        ),
+        "conv_philosophy_bare": g(
+            "CONV-b", description="a convention", provenance_kind="philosophy"
+        ),
+        "conv_theory_external_bare": g(
+            "CONV-c", description="a convention", provenance_kind="theory-external"
+        ),
         "conv_blank_description": g("CONV-a", description="   "),
         "wisdom_non_string": g("WISDOM-a", description=5),
         "wisdom_described": g("WISDOM-b", description="change is constant"),
@@ -419,6 +443,9 @@ EXPECTED_GROUNDS = {
     "ref_marginal_pinned": True,
     "ref_untested": False,
     "ref_no_status": False,
+    "ref_empty_status": False,
+    "ref_blank_status": False,
+    "ref_non_string_status": False,
     "ref_no_source": False,
     "ref_empty_source": False,
     "ref_unpinned": False,
@@ -429,6 +456,13 @@ EXPECTED_GROUNDS = {
     "inst_no_source": False,
     "defn_described": True,
     "defn_no_description": False,
+    "defn_with_own_chain": False,
+    "defn_self_chain_only": True,
+    "defn_theory_kind": False,
+    "wisdom_derivation_kind": False,
+    "wisdom_internal_compute_kind": False,
+    "conv_philosophy_bare": True,
+    "conv_theory_external_bare": True,
     "conv_blank_description": False,
     "wisdom_non_string": False,
     "wisdom_described": True,
@@ -469,13 +503,23 @@ GROUND_MUTANTS = [
     ),
     (
         "REF/EXT without the untested exclusion",
-        [('a.get("status") in (None, "untested")', "False")],
-        {"ref_untested", "ref_no_status", "ext_untested"},
+        [('or st.strip() == "untested":', "or False:")],
+        {"ref_untested", "ext_untested"},
     ),
     (
         "REF/EXT missing status read as fine (fail-open on a missing field)",
-        [('a.get("status") in (None, "untested")', 'a.get("status") == "untested"')],
-        {"ref_no_status"},
+        [
+            (
+                'if not isinstance(st, str) or not st.strip() or st.strip() == "untested":',
+                'if st == "untested":',
+            )
+        ],
+        {
+            "ref_no_status",
+            "ref_empty_status",
+            "ref_blank_status",
+            "ref_non_string_status",
+        },
     ),
     (
         "REF/EXT/INST without the unpinned check",
@@ -484,16 +528,12 @@ GROUND_MUTANTS = [
     ),
     (
         "REF/EXT/INST without the measured_source presence check",
-        (
-            [("    return isinstance(ms, str) and bool(ms.strip())", "    return True")]
-            if False
-            else [
-                (
-                    "def _pinned_source(a):",
-                    "def _pinned_source(a):\n    return True\n\n\ndef _pinned_source_orig(a):",
-                )
-            ]
-        ),
+        [
+            (
+                "def _pinned_source(a):",
+                "def _pinned_source(a):\n    return True\n\n\ndef _pinned_source_orig(a):",
+            )
+        ],
         {"ref_no_source", "ref_empty_source", "ref_unpinned", "inst_no_source"},
     ),
     (
@@ -505,6 +545,21 @@ GROUND_MUTANTS = [
         "DEFN/CONV/WISDOM without the description check",
         [("return isinstance(d, str) and bool(d.strip())", "return True")],
         {"defn_no_description", "conv_blank_description", "wisdom_non_string"},
+    ),
+    (
+        "a DEFN/CONV/WISDOM with its own chain allowed to ground (F1 on PR #882)",
+        [
+            (
+                '        if [x for x in _as_list(a.get("prediction_chain")) if x != node]:\n            return False\n        if a.get("provenance_kind") in STATED_NOT_BARE_KINDS:',
+                '        if False:\n            return False\n        if a.get("provenance_kind") in STATED_NOT_BARE_KINDS:',
+            )
+        ],
+        {"defn_with_own_chain"},
+    ),
+    (
+        "a theory / derived-kind DEFN/CONV/WISDOM allowed to ground (F1 on PR #882)",
+        [('if a.get("provenance_kind") in STATED_NOT_BARE_KINDS:', "if False:")],
+        {"defn_theory_kind", "wisdom_derivation_kind", "wisdom_internal_compute_kind"},
     ),
     (
         "a dead anchor allowed to ground",
@@ -571,6 +626,29 @@ def test_untested_or_unpinned_ref_leaves_a_gated_chain_dangling():
     ):
         res = ra.audit(_chain_ledger("PRED-r", ["REF-x"], bad_ref), {}, {}, [])
         assert "PRED-r" in res["dangling"], bad_ref
+
+
+def test_a_stated_record_with_its_own_chain_is_walked_not_terminal():
+    """F1 on PR #882: a WISDOM record chained to an unverified PROOF does not ground the
+    PRED that cites it; the same record with a verified PROOF behind it does."""
+    stub = dict(id="PROOF-stub", status="coherent", prediction_chain=[])
+    ok = dict(stub, proof_state="verified")
+    wis = dict(
+        id="WISDOM-w",
+        description="a claim",
+        provenance_kind="theory",
+        prediction_chain=["PROOF-stub"],
+    )
+    led = lambda proof: {
+        "derived_principles": [],
+        "inputs": [],
+        "anchors": [dict(id="PRED-x", prediction_chain=["WISDOM-w"]), wis, proof],
+    }
+    bad = ra.audit(led(stub), {}, {}, [])
+    assert "PRED-x" in bad["dangling"]
+    assert any(f.startswith("CHAIN DANGLING PRED-x") for f in bad["failures"])
+    good = ra.audit(led(ok), {}, {}, [])
+    assert "PRED-x" not in good["dangling"] and good["failures"] == []
 
 
 def test_terminator_pool_excludes_what_does_not_ground():

@@ -48,7 +48,8 @@ falsified AND (issue #857, qbp-oppenheimer's section C ruling) it meets its kind
 rule, all fail-closed (a missing field means not terminal): PROOF-* needs `proof_state:
 verified`; MEAS-* a measurement provenance_kind and a forcing status; REF-/EXT-/INST- a
 pinned `measured_source` (REF/EXT also a status other than `untested`) and no declared
-derived-claim kind; DEFN-/CONV-/WISDOM- a non-empty `description`. See `anchor_grounds`.
+derived-claim kind; DEFN-/CONV-/WISDOM- a non-empty `description`, no chain of its own and no
+theory/derived kind (a bare definition). See `anchor_grounds`.
 A dead anchor grounds nothing AND ends the path: the walker never recurses
 through it, so a chain whose only ground is a dead anchor is DANGLING. A seen-set on the current path catches cycles (A→B→A
 fails, never loops).
@@ -95,12 +96,19 @@ TERMINAL_ANCHOR_PREFIXES = ("PROOF-", "MEAS-")
 #                            derivation / internal-compute: that kind owes a chain, Q4)
 #   INST-*                   terminal when pinned the same way (an id declared in inputs[] is
 #                            already terminal through `inputs_ids`)
-#   DEFN-*, CONV-*, WISDOM-* terminal when the record states what it is (non-empty `description`)
+#   DEFN-*, CONV-*, WISDOM-* terminal only as a BARE definition / convention: a non-empty
+#                            `description`, no `prediction_chain` of its own, and no theory /
+#                            derivation / internal-compute `provenance_kind` (F1 on PR #882)
 #   any other kind           terminal only on `provenance: "E"` (the legacy experimental-fact rule)
 # A dead status (DEAD_STATUSES) is never terminal, whatever the kind.
 MEASUREMENT_PROVENANCE_KINDS = ("experiment",)
 PINNED_SOURCE_KINDS = ("REF-", "EXT-", "INST-")
 STATED_RECORD_KINDS = ("DEFN-", "CONV-", "WISDOM-")
+STATED_NOT_BARE_KINDS = (
+    "theory",
+    "derivation",
+    "internal-compute",
+)  # theory + GATED_PROVENANCE_KINDS
 GATED_CHAIN_PREFIXES = ("DERIV-", "PRED-")
 GATED_PROVENANCE_KINDS = (
     "derivation",
@@ -430,10 +438,20 @@ def anchor_grounds(node, a):
             # qbp-oppenheimer Q4 ruling: such a tag is corrected to the record's true kind,
             # never just to ungate (REF-algebraic-crystallisation-paper, EXT-dm-*).
             return False
-        if node.startswith(("REF-", "EXT-")) and a.get("status") in (None, "untested"):
-            return False
+        if node.startswith(("REF-", "EXT-")):
+            st = a.get("status")
+            if not isinstance(st, str) or not st.strip() or st.strip() == "untested":
+                return False  # missing, empty, non-string or untested: not terminal
         return _pinned_source(a)
     if node.startswith(STATED_RECORD_KINDS):
+        # qbp-oppenheimer's F1 ruling on PR #882: a record that claims a derivation owes it.
+        # It grounds only as a BARE definition / convention: no chain of its own and no
+        # theory / derived-claim kind; otherwise it is walked, and grounds only if its own
+        # chain does.
+        if [x for x in _as_list(a.get("prediction_chain")) if x != node]:
+            return False
+        if a.get("provenance_kind") in STATED_NOT_BARE_KINDS:
+            return False
         d = a.get("description")
         return isinstance(d, str) and bool(d.strip())
     return a.get("provenance") == "E"
@@ -742,7 +760,7 @@ def audit(ledger, open_roots_reg, chain_debt_reg, register_problems):
             else:
                 failures.append(
                     f"CHAIN DANGLING {owner}: does not terminate in "
-                    f"{{root | PROOF | MEAS | provenance E}} — {paths[0]}"
+                    f"a grounding terminal (root, input, or an anchor passing its kind's rule) — {paths[0]}"
                 )
         else:
             ungated_dangling[owner.split("-")[0]] += 1
@@ -930,7 +948,8 @@ def write_report(res, path, ledger_path, register_path):
         "(not `unpinned…`) AND the record does not declare itself a derived claim "
         f"({', '.join(GATED_PROVENANCE_KINDS)}) |",
         "| INST-* | pinned `measured_source`, not a derived-claim kind (an id in `inputs[]` is terminal already) |",
-        "| DEFN-*, CONV-*, WISDOM-* | the record states what it is (non-empty `description`) |",
+        "| DEFN-*, CONV-*, WISDOM-* | a BARE definition: non-empty `description`, no `prediction_chain` of its own, no "
+        f"{'/'.join(STATED_NOT_BARE_KINDS)} `provenance_kind` (otherwise it is walked) |",
         "| any other kind | `provenance: E` (legacy experimental-fact rule) |",
         "",
         "Every rule fails closed (a missing field means not terminal) and a dead status grounds "
@@ -1045,7 +1064,7 @@ def main():
         return 1
     print(
         "PASS: every root sorted or registered (shrink-only); every gated chain resolves "
-        "and terminates in {root | PROOF | MEAS | provenance E} or is registered; no cycles."
+        "and terminates in a grounding terminal (a root, an input, or an anchor that passes its kind's rule, see anchor_grounds) or is registered; no cycles."
     )
     return 0
 
