@@ -54,9 +54,12 @@ jobs:
           echo "merge-base: $BASE_REF (PR base tip ${{ github.event.pull_request.base.sha }})"
           echo "base=$BASE_REF" >> "$GITHUB_OUTPUT"
           echo "head=$HEAD_REF" >> "$GITHUB_OUTPUT"
-          git diff --name-only "$BASE_REF" "$HEAD_REF" > /tmp/changed_files.txt
+          # issue #870: --no-renames lists BOTH sides of a rename or copy (a plain --name-only
+          # reports the destination only, so a theory/ledger file renamed OUT of its path was
+          # never seen); -z is NUL-separated so a non-ASCII path is not C-quoted.
+          git diff -z --name-only --no-renames "$BASE_REF" "$HEAD_REF" > /tmp/changed_files.txt
           echo "Files changed:"
-          cat /tmp/changed_files.txt
+          tr '\0' '\n' < /tmp/changed_files.txt
 
       - name: Write PR body to file
         env:
@@ -69,7 +72,7 @@ jobs:
         run: |
           set +e
           python3 scripts/check_cth_anchor_impact.py \
-            --changed-files /tmp/changed_files.txt \
+            --changed-files /tmp/changed_files.txt --nul \
             --pr-body-file /tmp/pr_body.md \
             --base-ref "${{ steps.changed.outputs.base }}" \
             --head-ref "${{ steps.changed.outputs.head }}" \

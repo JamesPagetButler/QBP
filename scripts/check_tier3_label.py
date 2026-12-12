@@ -80,6 +80,20 @@ def read_lines(p):
         return []
 
 
+def read_paths(p, nul=False):
+    """Changed paths. `nul=True`: the file is NUL-separated (`git diff -z`, issue #870): the
+    bytes are exact, so a non-ASCII path is never C-quoted and a path with a newline in it
+    stays one path. Otherwise one path per line (the legacy format)."""
+    if not nul:
+        return read_lines(p)
+    try:
+        with open(p, "rb") as f:
+            raw = f.read()
+    except FileNotFoundError:
+        return []
+    return [x.decode("utf-8", "surrogateescape") for x in raw.split(b"\0") if x]
+
+
 def trusted_comment_blob(path):
     """Load raw GitHub issue-comment JSON and keep only insider-authored bodies.
 
@@ -118,6 +132,11 @@ def trusted_comment_blob(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--changed-files", required=True)
+    ap.add_argument(
+        "--nul",
+        action="store_true",
+        help="--changed-files is NUL-separated (`git diff -z`, issue #870)",
+    )
     ap.add_argument("--labels-file", required=True)
     ap.add_argument(
         "--comments-json",
@@ -128,7 +147,7 @@ def main():
     )
     args = ap.parse_args()
 
-    changed = read_lines(args.changed_files)
+    changed = read_paths(args.changed_files, args.nul)
     labels = set(read_lines(args.labels_file))
     comments_blob = trusted_comment_blob(args.comments_json)
 

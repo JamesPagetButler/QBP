@@ -70,8 +70,10 @@ jobs:
           echo "merge-base: $MB"
           # --no-renames: a rename lists BOTH old and new path, so a theory file renamed
           # out of proofs/ (etc.) still triggers the gate (F1 on PR #838).
-          git diff --name-only --no-renames "$MB" "${{ steps.pr.outputs.head }}" > /tmp/changed.txt
-          echo "changed files:"; cat /tmp/changed.txt
+          # -z (issue #870): NUL-separated, so a non-ASCII path (git would C-quote it as
+          # "proofs/\303\251.lean") still matches the `proofs/` globs; the gate reads it with --nul.
+          git diff -z --name-only --no-renames "$MB" "${{ steps.pr.outputs.head }}" > /tmp/changed.txt
+          echo "changed files:"; tr '\0' '\n' < /tmp/changed.txt
       - name: Collect labels + comments
         env:
           GH_TOKEN: ${{ github.token }}
@@ -102,7 +104,7 @@ jobs:
         run: |
           set +e
           python3 scripts/check_tier3_label.py \
-            --changed-files /tmp/changed.txt \
+            --changed-files /tmp/changed.txt --nul \
             --labels-file /tmp/labels.txt \
             --comments-json /tmp/comments.json
           rc=$?

@@ -50,8 +50,13 @@ def is_cth_inventory_path(path: str) -> bool:
     return any(path.startswith(p) for p in CTH_INVENTORY_PATTERNS)
 
 
-def parse_changed_files(diff_files_path: str) -> list[str]:
-    """Read a newline-delimited list of changed file paths."""
+def parse_changed_files(diff_files_path: str, nul: bool = False) -> list[str]:
+    """Read the list of changed file paths: newline-delimited (legacy), or NUL-separated
+    (`git diff -z`, issue #870: exact bytes, no C-quoting of non-ASCII paths)."""
+    if nul:
+        with open(diff_files_path, "rb") as f:
+            raw = f.read()
+        return [x.decode("utf-8", "surrogateescape") for x in raw.split(b"\0") if x]
     with open(diff_files_path) as f:
         return [line.strip() for line in f if line.strip()]
 
@@ -161,9 +166,14 @@ def main() -> int:
         default="/tmp/cth_anchor_summary.md",
         help="Where to write the informational summary",
     )
+    parser.add_argument(
+        "--nul",
+        action="store_true",
+        help="--changed-files is NUL-separated (`git diff -z`, issue #870)",
+    )
     args = parser.parse_args()
 
-    changed = parse_changed_files(args.changed_files)
+    changed = parse_changed_files(args.changed_files, args.nul)
     pr_body = Path(args.pr_body_file).read_text()
 
     substantive_changes = [p for p in changed if is_substantive_path(p)]
