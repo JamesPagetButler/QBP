@@ -2506,6 +2506,96 @@ def test_r877_r6_power_step_writing_github_env_leaks_downstream():
         assert "scripts/lint_ro.py" not in derived and "scripts/other.py" not in derived
 
 
+def _r7_power_step(run_or_extra):
+    return _r6_wf(
+        "      - env:\n          T: ${{ secrets.PAT }}\n" + run_or_extra
+    ).replace("scripts/other.py", "scripts/early.py")
+
+
+def test_r877_r7_python_dash_m_scripts_module_is_lane():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d, {"w.yml": _r7_power_step("        run: python3 -m scripts.impact_x\n")}
+        )
+        os.makedirs(os.path.join(d, "scripts", "pkg"))
+        for n in ("__init__.py", "mod.py"):
+            with open(os.path.join(d, "scripts", "pkg", n), "w") as fh:
+                fh.write("X = 1\n")
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        assert {"scripts/impact_x.py", "scripts/helper_z.py"} <= derived, derived
+        assert c.touches_lane(["scripts/impact_x.py"], root=d)
+        # the power step's later sibling stays out (r5 scoping holds)
+        assert "scripts/lint_ro.py" not in derived, derived
+        # the mapping-dropped mutant is KILLED
+        import inspect
+        import textwrap
+
+        src = textwrap.dedent(inspect.getsource(c._plain_refs))
+        cut = " | _m_refs(text)"
+        assert cut in src
+        ns = dict(c.__dict__)
+        exec(compile(src.replace(cut, ""), "<mutant-877-r7>", "exec"), ns)
+        old = c._plain_refs
+        c._plain_refs = ns["_plain_refs"]
+        try:
+            got = c.workflow_scripts(d)
+        finally:
+            c._plain_refs = old
+        assert got is not None and "scripts/impact_x.py" not in got, got
+    # package form: the module and every enclosing __init__.py
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d, {"w.yml": _r7_power_step("        run: python -mscripts.pkg.mod\n")}
+        )
+        os.makedirs(os.path.join(d, "scripts", "pkg"))
+        for n in ("__init__.py", "mod.py"):
+            with open(os.path.join(d, "scripts", "pkg", n), "w") as fh:
+                fh.write("X = 1\n")
+        derived = c.workflow_scripts(d)
+        assert {"scripts/pkg/mod.py", "scripts/pkg/__init__.py"} <= derived, derived
+
+
+def test_r877_r7_running_from_the_scripts_dir_fails_closed():
+    import tempfile
+
+    for extra in (
+        "        working-directory: scripts\n        run: python3 impact_x.py\n",
+        "        working-directory: ./scripts/\n        run: python3 impact_x.py\n",
+        "        run: cd scripts && python3 impact_x.py\n",
+        "        run: pushd scripts; python3 impact_x.py\n",
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": _r7_power_step(extra)})
+            assert c.workflow_scripts(d) is None, extra
+            assert c.touches_lane(["scripts/other.py"], root=d), extra
+    # a lane workflow doing it → None as well
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {})
+        with open(os.path.join(d, c.WF_DIR, c.LANE_WORKFLOWS[0]), "w") as fh:
+            fh.write("name: x\njobs:\n  a:\n    steps:\n      - run: cd scripts\n")
+        assert c.workflow_scripts(d) is None
+    # NOT: sparse-checkout: scripts (a checkout filter), a commented cd, a cd
+    # elsewhere, or a cd in a step that holds no power
+    for extra in (
+        "        uses: actions/checkout@v4\n        with:\n"
+        "          persist-credentials: false\n          sparse-checkout: scripts\n",
+        "        run: |\n          # cd scripts\n          cd proofs && make\n",
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": _r7_power_step(extra)})
+            assert c.workflow_scripts(d) is not None, extra
+    with tempfile.TemporaryDirectory() as d:
+        wf = _r7_power_step("        run: echo ok\n").replace(
+            "      - run: python3 scripts/lint_ro.py\n",
+            "      - run: cd scripts && python3 lint_ro.py\n",
+        )
+        _r877_repo(d, {"w.yml": wf})
+        assert c.workflow_scripts(d) is not None
+
+
 def _r877_ac1_holds(ws, root):
     """AC1's claim under the derivation `ws`: the write-holding workflow's
     script and its import are derived (hence lane); the read-only one's is not."""

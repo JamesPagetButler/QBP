@@ -146,6 +146,56 @@ LANE_WORKFLOWS = (
 WF_DIR = ".github/workflows/"
 REPO_ROOT = os.path.dirname(HERE)
 _WF_SCRIPT_RE = re.compile(r"(?<![\w.-])scripts/[A-Za-z0-9_./-]*[A-Za-z0-9_]")
+# r7 (PR #878 code review): `python -m scripts.x[.y]` runs scripts/x.py (or a
+# package's module plus every enclosing __init__.py) without any `scripts/`.
+_M_SCRIPTS_RE = re.compile(
+    r"(?<![\w.-])-m\s*scripts((?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?![A-Za-z0-9_])"
+)
+# r7: running FROM the scripts dir (bare names): `cd`/`pushd` into it, or a
+# `working-directory:` naming it.  The argument is checked for a `scripts` path
+# component.  Not `sparse-checkout: scripts` (a checkout filter).
+_CD_RE = re.compile(r"(?<![\w.-])(?:cd|pushd)\s+(\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|)]+)")
+_WD_RE = re.compile(r"(?<![\w.-])working-directory\s*:\s*([^\n#]*)")
+
+
+def _m_refs(text: str) -> set:
+    """`scripts/…` paths a `-m scripts.x[.y]` would run (existing or not: a PR
+    that ADDS one is then lane too)."""
+    out = set()
+    for tail in _M_SCRIPTS_RE.findall(text):
+        parts = [x for x in tail.split(".") if x]
+        out.add("scripts/__init__.py")
+        for i in range(1, len(parts)):
+            out.add("scripts/" + "/".join(parts[:i]) + "/__init__.py")
+        base = "scripts/" + "/".join(parts) if parts else "scripts"
+        if parts:
+            out.add(base + ".py")
+        out.update({base + "/__init__.py", base + "/__main__.py"})
+    return out
+
+
+def _plain_refs(text: str) -> set:
+    """Every `scripts/…` ref in `text`: literal paths plus `-m scripts.x`."""
+    return set(_WF_SCRIPT_RE.findall(text)) | _m_refs(text)
+
+
+def _runs_from_scripts_dir(text: str) -> bool:
+    body = _drop_comment_lines(text)
+    for m in list(_CD_RE.finditer(body)) + list(_WD_RE.finditer(body)):
+        arg = m.group(1).strip().strip("\"'")
+        if "scripts" in arg.split("/"):
+            return True
+    return False
+
+
+def _script_refs(text: str):
+    """`_plain_refs`, or None (callers fail closed) if the text runs anything
+    from the scripts directory by bare name."""
+    if _runs_from_scripts_dir(text):
+        return None
+    return _plain_refs(text)
+
+
 # Backstop "power" (F2 on PR #838 round 5, made structural in round 6 / G2).
 #  - Permissions are read STRUCTURALLY: the head file is parsed with
 #    yaml.safe_load (anchors, aliases, block scalars and escapes all resolve), and
@@ -693,12 +743,13 @@ def _json_text(node) -> str:
 
 
 def _uses_lines(node, out=None) -> list:
-    """`uses: <value>` for every `uses` key under `node` (for `_LOCAL_USES_RE`)."""
+    """`uses: <value>` / `working-directory: <value>` for every such key under
+    `node` (for `_LOCAL_USES_RE` and `_runs_from_scripts_dir`)."""
     out = [] if out is None else out
     if isinstance(node, dict):
         for k, v in node.items():
-            if str(k) == "uses" and isinstance(v, str):
-                out.append(f"uses: {v}")
+            if str(k) in ("uses", "working-directory") and isinstance(v, str):
+                out.append(f"{k}: {v}")
             _uses_lines(v, out)
     elif isinstance(node, list):
         for x in node:
@@ -708,7 +759,7 @@ def _uses_lines(node, out=None) -> list:
 
 def _frag_text(node) -> str:
     """A followed fragment as text: its raw strings (for `scripts/` refs) plus
-    one `uses: …` line per `uses` key (for local actions)."""
+    one `uses: …` / `working-directory: …` line per such key."""
     return "\n".join(_yaml_strings(node) + _uses_lines(node)) + "\n"
 
 
@@ -754,7 +805,10 @@ def _step_leaks(step, root: str) -> bool:
         if not (pc is False or pc == "false"):
             return True
     seen: set = set()
-    todo = set(_WF_SCRIPT_RE.findall("\n".join(_yaml_strings(step))))
+    refs = _script_refs(_frag_text(step))
+    if refs is None:
+        return True
+    todo = set(refs)
     while todo:
         ref = todo.pop()
         if ref in seen:
@@ -766,7 +820,10 @@ def _step_leaks(step, root: str) -> bool:
         t = _read(full)
         if t is None or _LEAK_RE.search(t):
             return True
-        todo.update(_WF_SCRIPT_RE.findall(t))
+        more = _script_refs(t)
+        if more is None:
+            return True
+        todo.update(more)
         if ref.endswith(".py"):
             imps = _script_imports(t, root)
             if imps is None:
@@ -806,8 +863,8 @@ def _power_fragments(
     if doc is None:
         return whole
     try:
-        refs_text = set(_WF_SCRIPT_RE.findall(_drop_comment_lines(text)))
-        if not refs_text <= set(_WF_SCRIPT_RE.findall("\n".join(_yaml_strings(doc)))):
+        refs_text = _plain_refs(_drop_comment_lines(text))
+        if not refs_text <= _plain_refs("\n".join(_yaml_strings(doc))):
             return whole  # a ref the parser does not carry: cannot attribute
         if is_action:
             runs = doc.get("runs")
@@ -931,7 +988,10 @@ def _power_action_scripts(root: str, texts=None):
                     else _power_fragments(rel, text, is_action=True, root=root)
                 )
                 for f in frags:
-                    found.update(_WF_SCRIPT_RE.findall(f))
+                    refs = _script_refs(f)
+                    if refs is None:
+                        return None
+                    found.update(refs)
                 if texts is not None:
                     texts.extend(frags)
     if errors:
@@ -986,7 +1046,10 @@ def _local_action_scripts(root: str, texts):
                 text = _read(x)
                 if text is None:
                     return None
-                found.update(_WF_SCRIPT_RE.findall(text))
+                refs = _script_refs(text)
+                if refs is None:
+                    return None
+                found.update(refs)
                 todo.append(text)
     return found
 
@@ -1010,7 +1073,10 @@ def workflow_scripts(root: str = REPO_ROOT):
         text = _read(os.path.join(root, WF_DIR, n))
         if text is None:
             return None
-        found.update(_WF_SCRIPT_RE.findall(text))
+        refs = _script_refs(text)
+        if refs is None:
+            return None
+        found.update(refs)
         power_texts.append(text)
     try:
         names = sorted(os.listdir(os.path.join(root, WF_DIR)))
@@ -1034,7 +1100,10 @@ def workflow_scripts(root: str = REPO_ROOT):
                 else _power_fragments(WF_DIR + n, text, root=root)
             )
             for f in frags:
-                found.update(_WF_SCRIPT_RE.findall(f))
+                refs = _script_refs(f)
+                if refs is None:
+                    return None
+                found.update(refs)
             power_texts.extend(frags)
     acts = _power_action_scripts(root, power_texts)
     if acts is None:
