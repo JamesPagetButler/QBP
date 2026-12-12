@@ -699,5 +699,7 @@ end AutPackaging
 #print axioms gamma_id_iff
 #print axioms gamma_bijective
 #print axioms gammaAut
+#print axioms gamma_add
+#print axioms gamma_smul
 
 end QBP.Foundations.OctonionAutBranching
