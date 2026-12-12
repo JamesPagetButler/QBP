@@ -722,7 +722,62 @@ def _node_power(node, exempt_jobs=frozenset()) -> bool:
     return _permissions_power(_json_text(node), exempt_jobs)
 
 
-def _power_fragments(path: str, text: str, is_action: bool = False) -> list:
+# r6: a step that can hand what it holds to LATER steps / downstream jobs
+_LEAK_RE = re.compile(r"GITHUB_(?:ENV|OUTPUT|PATH|STATE)\b", re.IGNORECASE)
+
+
+def _step_leaks(step, root: str) -> bool:
+    """#877 r6: True if a (power) step can pass its power on (fail closed):
+    - its text names GITHUB_ENV / GITHUB_OUTPUT / GITHUB_PATH / GITHUB_STATE;
+    - it `uses:` anything but `actions/checkout@…` with `persist-credentials`
+      literally false (bool false or 'false'): checkout persists its token in
+      .git/config by default, and any other action can export (core.
+      exportVariable / setOutput write those files without naming them);
+    - a `scripts/…` file it runs (judging copy; transitively through refs and
+      `scripts/` imports) names one of those files, or cannot be read/parsed;
+    - its shape is not the expected one."""
+    if not isinstance(step, dict):
+        return True
+    if _LEAK_RE.search("\n".join(_yaml_strings(step))):
+        return True
+    uses = step.get("uses")
+    if uses is not None:
+        if not isinstance(uses, str):
+            return True
+        if not uses.strip().lower().startswith("actions/checkout@"):
+            return True
+        w = step.get("with")
+        w = {} if w is None else w
+        if not isinstance(w, dict):
+            return True
+        pc = w.get("persist-credentials", True)
+        if not (pc is False or pc == "false"):
+            return True
+    seen: set = set()
+    todo = set(_WF_SCRIPT_RE.findall("\n".join(_yaml_strings(step))))
+    while todo:
+        ref = todo.pop()
+        if ref in seen:
+            continue
+        seen.add(ref)
+        full = os.path.join(root, ref)
+        if not os.path.isfile(full):
+            continue  # not a file (fragment / prose), as in workflow_scripts
+        t = _read(full)
+        if t is None or _LEAK_RE.search(t):
+            return True
+        todo.update(_WF_SCRIPT_RE.findall(t))
+        if ref.endswith(".py"):
+            imps = _script_imports(t, root)
+            if imps is None:
+                return True
+            todo.update(imps)
+    return False
+
+
+def _power_fragments(
+    path: str, text: str, is_action: bool = False, root: str = REPO_ROOT
+) -> list:
     """#877 r5: the parts of a POWER workflow (or composite action) that run
     with that power, as texts to follow for `scripts/…` refs and local
     `uses:`.  `[text]` (the whole file) whenever attribution is not certain.
@@ -735,6 +790,10 @@ def _power_fragments(path: str, text: str, is_action: bool = False) -> list:
     - step level: job power, or power in the step itself.  A step is also
       followed when ANY LATER step of its job is power: an earlier step can
       steer a later one (GITHUB_ENV / GITHUB_PATH / BASH_ENV / the workspace).
+    - r6: after a power step that LEAKS (`_step_leaks`: GITHUB_ENV/OUTPUT/
+      PATH/STATE, a persisted checkout token, any other action), every later
+      step of its job is power, and every job that (transitively) `needs` that
+      job is power, whole.
     - a power job pulls in, whole, every job it `needs` (transitively): their
       outputs and artifacts feed it.
     - job-level text of a job with any followed step is followed (its env and
@@ -768,7 +827,7 @@ def _power_fragments(path: str, text: str, is_action: bool = False) -> list:
             exempt = frozenset(_allowlisted_jobs(path, text))
         if _node_power(top):
             return whole
-        job_power, step_eff = {}, {}
+        job_power, direct, needs_of = {}, {}, {}
         for jid, job in jobs.items():
             if not isinstance(job, dict):
                 return whole
@@ -777,31 +836,51 @@ def _power_fragments(path: str, text: str, is_action: bool = False) -> list:
                 isinstance(x, dict) for x in steps
             ):
                 return whole
-            jtop = {k: v for k, v in job.items() if k != "steps"}
-            jp = _node_power({"jobs": {jid: jtop}}, exempt)
-            sp = [jp or _node_power(x) for x in steps]
-            eff, later = [], False
-            for x in reversed(sp):
-                later = later or x
-                eff.append(later)
-            eff.reverse()
-            job_power[jid] = jp
-            step_eff[jid] = eff
-        # a job with any power pulls in every job it needs, whole
-        todo = [j for j in jobs if job_power[j] or any(step_eff[j])]
-        if not todo:
-            return whole  # power detected but not located: fail closed
-        while todo:
-            needs = jobs[todo.pop()].get("needs", [])
+            needs = job.get("needs", [])
             needs = [needs] if isinstance(needs, str) else needs
-            if not isinstance(needs, list):
+            if not isinstance(needs, list) or any(n not in jobs for n in needs):
                 return whole
-            for n in needs:
-                if n not in jobs:
-                    return whole
-                if not job_power[n]:
-                    job_power[n] = True
-                    todo.append(n)
+            needs_of[jid] = needs
+            jtop = {k: v for k, v in job.items() if k != "steps"}
+            job_power[jid] = _node_power({"jobs": {jid: jtop}}, exempt)
+            direct[jid] = [_node_power(x) for x in steps]
+        leaks: dict = {}
+
+        def leak(jid, i):
+            if (jid, i) not in leaks:
+                leaks[(jid, i)] = _step_leaks(jobs[jid]["steps"][i], root)
+            return leaks[(jid, i)]
+
+        step_eff: dict = {}
+        tainted = {j: False for j in jobs}  # a leaking power step in this job
+        changed = True
+        while changed:
+            changed = False
+            for jid in jobs:
+                fwd, leaked = [], False
+                for i, d in enumerate(direct[jid]):
+                    p = job_power[jid] or d or leaked
+                    fwd.append(p)
+                    if p and not leaked and leak(jid, i):
+                        leaked = True
+                eff, later = [], False
+                for x in reversed(fwd):
+                    later = later or x
+                    eff.append(later)
+                eff.reverse()
+                step_eff[jid] = eff
+                upstream_taint = any(tainted[n] for n in needs_of[jid])
+                if (leaked or upstream_taint) and not tainted[jid]:
+                    tainted[jid] = changed = True  # transitive downstream
+                if upstream_taint and not job_power[jid]:
+                    job_power[jid] = changed = True
+                if job_power[jid] or any(eff):
+                    # a job with any power pulls in every job it needs, whole
+                    for n in needs_of[jid]:
+                        if not job_power[n]:
+                            job_power[n] = changed = True
+        if not any(job_power[j] or any(step_eff[j]) for j in jobs):
+            return whole  # power detected but not located: fail closed
         out = []
         for jid, job in jobs.items():
             if job_power[jid]:
@@ -849,7 +928,7 @@ def _power_action_scripts(root: str, texts=None):
                 frags = (
                     [text]
                     if os.path.islink(full)
-                    else _power_fragments(rel, text, is_action=True)
+                    else _power_fragments(rel, text, is_action=True, root=root)
                 )
                 for f in frags:
                     found.update(_WF_SCRIPT_RE.findall(f))
@@ -950,7 +1029,9 @@ def workflow_scripts(root: str = REPO_ROOT):
         if os.path.islink(full) or _text_has_power(WF_DIR + n, text):
             # r5: only the jobs / steps that hold the power (else the whole file)
             frags = (
-                [text] if os.path.islink(full) else _power_fragments(WF_DIR + n, text)
+                [text]
+                if os.path.islink(full)
+                else _power_fragments(WF_DIR + n, text, root=root)
             )
             for f in frags:
                 found.update(_WF_SCRIPT_RE.findall(f))

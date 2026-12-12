@@ -2292,7 +2292,7 @@ def _r5_mutant_whole_workflow():
     import textwrap
 
     src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
-    cut = "else _power_fragments(WF_DIR + n, text)"
+    cut = "else _power_fragments(WF_DIR + n, text, root=root)"
     assert cut in src
     mutated = src.replace(cut, "else [text]")
     ns = dict(c.__dict__)
@@ -2403,6 +2403,107 @@ def test_r877_r5_real_repo_tenancy_secret_is_step_scoped():
     assert "scripts/check_cth_anchor_impact.py" in derived
     for s_ in ("scripts/tenancy_xref_linter.py", "scripts/test_tenancy_xref_linter.py"):
         assert s_ not in derived, s_
+
+
+def _r6_mutant_no_leak():
+    """Mutant: the r6 leak rule dropped (no step ever leaks)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(c._power_fragments))
+    cut = "if p and not leaked and leak(jid, i):"
+    assert cut in src
+    ns = dict(c.__dict__)
+    exec(compile(src.replace(cut, "if False:"), "<mutant-877-r6>", "exec"), ns)
+    exec(
+        compile(textwrap.dedent(inspect.getsource(c.workflow_scripts)), "<ws>", "exec"),
+        ns,
+    )
+    return ns["workflow_scripts"]
+
+
+def _r6_wf(power_step):
+    return _r5_wf(
+        "  a:\n    runs-on: ubuntu-latest\n    outputs:\n"
+        "      o: ${{ steps.p.outputs.o }}\n    steps:\n"
+        + power_step
+        + "      - run: python3 scripts/lint_ro.py\n"
+        "  b:\n    runs-on: ubuntu-latest\n    needs: a\n    steps:\n"
+        "      - run: python3 scripts/other.py\n"
+    )
+
+
+R6_CHECKOUT = (
+    "      - uses: actions/checkout@v4\n        with:\n"
+    "          repository: o/r\n          token: ${{ secrets.PAT }}\n"
+)
+
+
+def test_r877_r6_persisted_checkout_token_makes_later_steps_lane():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": _r6_wf(R6_CHECKOUT)})
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        assert "scripts/lint_ro.py" in derived, derived  # later sibling
+        assert "scripts/other.py" in derived, derived  # job that needs it
+        assert c.touches_lane(["scripts/lint_ro.py"], root=d)
+        # the no-leak mutant is KILLED
+        got = _r6_mutant_no_leak()(d)
+        assert got is not None and "scripts/lint_ro.py" not in got, got
+    for pc in ("false", "'false'"):
+        wf = _r6_wf(R6_CHECKOUT + f"          persist-credentials: {pc}\n")
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": wf})
+            derived = c.workflow_scripts(d)
+            assert derived is not None
+            assert "scripts/lint_ro.py" not in derived, (pc, derived)
+            assert "scripts/other.py" not in derived, (pc, derived)
+    # anything but literal false (and any other action) leaks — fail closed
+    for extra in ("          persist-credentials: ${{ inputs.p }}\n", ""):
+        for step in (
+            R6_CHECKOUT + extra,
+            "      - uses: some/action@v1\n        with:\n"
+            "          token: ${{ secrets.PAT }}\n          persist-credentials: false\n",
+        ):
+            with tempfile.TemporaryDirectory() as d:
+                _r877_repo(d, {"w.yml": _r6_wf(step)})
+                assert "scripts/lint_ro.py" in c.workflow_scripts(d), step
+
+
+def test_r877_r6_power_step_writing_github_env_leaks_downstream():
+    import tempfile
+
+    for sink in ("GITHUB_ENV", "GITHUB_OUTPUT", "GITHUB_PATH", "GITHUB_STATE"):
+        step = (
+            "      - id: p\n        env:\n          T: ${{ secrets.PAT }}\n"
+            f'        run: echo "o=$T" >> "${sink}"\n'
+        )
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": _r6_wf(step)})
+            derived = c.workflow_scripts(d)
+            assert derived is not None
+            assert "scripts/lint_ro.py" in derived, (sink, derived)
+            assert "scripts/other.py" in derived, (sink, derived)
+            got = _r6_mutant_no_leak()(d)
+            assert "scripts/lint_ro.py" not in got and "scripts/other.py" not in got
+    # the sink named only inside the script the power step runs → leaks too
+    step = (
+        "      - env:\n          T: ${{ secrets.PAT }}\n"
+        "        run: python3 scripts/impact_x.py\n"
+    )
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": _r6_wf(step)})
+        _tree(d, {"helper_z.py": "import os\nP = os.environ['GITHUB_ENV']\n"})
+        derived = c.workflow_scripts(d)
+        assert {"scripts/lint_ro.py", "scripts/other.py"} <= derived, derived
+    # a power step that does not leak keeps the r5 scoping
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": _r6_wf(step)})
+        derived = c.workflow_scripts(d)
+        assert "scripts/impact_x.py" in derived
+        assert "scripts/lint_ro.py" not in derived and "scripts/other.py" not in derived
 
 
 def _r877_ac1_holds(ws, root):
