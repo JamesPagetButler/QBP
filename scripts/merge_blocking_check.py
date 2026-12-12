@@ -707,7 +707,8 @@ def _power_action_scripts(root: str, texts=None):
 
 
 # A local action / reusable-workflow call: `uses: ./<path>` (optionally quoted).
-_LOCAL_USES_RE = re.compile(r"(?<![\w.-])uses\s*:\s*[\"']?\./([^\s\"'#]*)")
+# `,` `]` `}` end the path too, so flow style (`- {uses: ./x}`) yields `x`.
+_LOCAL_USES_RE = re.compile(r"(?<![\w.-])uses\s*:\s*[\"']?\./([^\s\"'#,\]}]*)")
 
 
 def _local_action_scripts(root: str, texts):
@@ -716,13 +717,19 @@ def _local_action_scripts(root: str, texts):
     that one of `texts` (lane / power workflows, power actions) calls — and,
     transitively, every local `uses:` inside those.  A called action runs with
     the caller's token, so its OWN power is not consulted.  A visited set stops
-    cycles.  None (fail closed) if a reference escapes the repo, or its action
-    file / workflow is missing or unreadable."""
+    cycles.  Full-line comments are ignored.  None (fail closed) if a reference
+    escapes the repo (by path or by a symlink resolving outside it), or its
+    action file / workflow is missing or unreadable."""
     found: set = set()
     seen: set = set()
     todo = list(texts)
+    real_root = os.path.realpath(root)
     while todo:
-        for ref in _LOCAL_USES_RE.findall(todo.pop()):
+        # G1 (PR #878 Gemini t2): full-line comments dropped first, so a
+        # commented-out `# uses: ./gone` cannot void the derivation.  The regex
+        # stays unanchored: flow style `- {uses: ./x}` is still followed.  An
+        # inline trailing comment naming a missing action still fails closed.
+        for ref in _LOCAL_USES_RE.findall(_drop_comment_lines(todo.pop())):
             rel = os.path.normpath(ref.rstrip("/") or ".")
             if rel in seen:
                 continue
@@ -738,6 +745,11 @@ def _local_action_scripts(root: str, texts):
             if not hits:
                 return None
             for x in hits:
+                # G2: a symlink (anywhere on the path) resolving outside the
+                # judging copy is never read — fail closed
+                rx = os.path.realpath(x)
+                if os.path.commonpath([rx, real_root]) != real_root:
+                    return None
                 text = _read(x)
                 if text is None:
                     return None

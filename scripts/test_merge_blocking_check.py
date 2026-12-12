@@ -2199,6 +2199,74 @@ def test_r877_local_action_called_by_power_workflow_is_lane():
             assert c.touches_lane(["scripts/other.py"], root=d), uses
 
 
+def test_r877_g1_commented_out_uses_is_ignored_flow_style_is_followed():
+    import tempfile
+
+    head = (
+        "name: w\non: pull_request\npermissions:\n  pull-requests: write\n"
+        "jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n"
+    )
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d,
+            {
+                "w.yml": head
+                + "      # uses: ./.github/actions/nonexistent\n"
+                + "      - run: echo hi\n"
+            },
+        )
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        assert not c.touches_lane(["scripts/other.py"], root=d)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": head + "      - {uses: ./.github/actions/x}\n"})
+        _r877_actions(d, {"x/action.yml": R877_READ_ACTION})
+        derived = c.workflow_scripts(d)
+        assert derived is not None and "scripts/lint_ro.py" in derived, derived
+        assert c.touches_lane(["scripts/lint_ro.py"], root=d)
+        # flow style naming a missing action still fails closed
+        os.remove(os.path.join(d, c.ACTIONS_DIR, "x", "action.yml"))
+        assert c.workflow_scripts(d) is None
+
+
+def test_r877_g2_local_action_symlinked_outside_root_fails_closed():
+    import tempfile
+
+    caller = (
+        "name: w\non: pull_request\npermissions:\n  pull-requests: write\n"
+        "jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - uses: ./.github/actions/ext\n"
+    )
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as out:
+        _r877_repo(d, {"w.yml": caller})
+        with open(os.path.join(out, "action.yml"), "w") as fh:
+            fh.write(R877_READ_ACTION)
+        os.makedirs(os.path.join(d, c.ACTIONS_DIR))
+        os.symlink(out, os.path.join(d, c.ACTIONS_DIR, "ext"))
+        assert c._local_action_scripts(d, [caller]) is None
+        assert c.workflow_scripts(d) is None
+        assert c.touches_lane(["scripts/other.py"], root=d)
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as out:
+        # the action FILE itself linked outside root → also None
+        _r877_repo(d, {"w.yml": caller})
+        with open(os.path.join(out, "action.yml"), "w") as fh:
+            fh.write(R877_READ_ACTION)
+        os.makedirs(os.path.join(d, c.ACTIONS_DIR, "ext"))
+        os.symlink(
+            os.path.join(out, "action.yml"),
+            os.path.join(d, c.ACTIONS_DIR, "ext", "action.yml"),
+        )
+        assert c._local_action_scripts(d, [caller]) is None
+        # a symlink that stays INSIDE root is still followed
+        os.remove(os.path.join(d, c.ACTIONS_DIR, "ext", "action.yml"))
+        _r877_actions(d, {"real/action.yml": R877_READ_ACTION})
+        os.symlink(
+            os.path.join(d, c.ACTIONS_DIR, "real", "action.yml"),
+            os.path.join(d, c.ACTIONS_DIR, "ext", "action.yml"),
+        )
+        assert c._local_action_scripts(d, [caller]) == {"scripts/lint_ro.py"}
+
+
 def _r877_ac1_holds(ws, root):
     """AC1's claim under the derivation `ws`: the write-holding workflow's
     script and its import are derived (hence lane); the read-only one's is not."""
