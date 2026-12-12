@@ -1,6 +1,6 @@
 """Tests for scripts/encode_852_hessian_verification.py (QBP#852 writer-lane edit; notes only).
 
-The encoder runs on a temp COPY of the real ledger with PROOF-hessian's new keys stripped, so the
+The encoder runs on a temp COPY of the real ledger with PROOF-hessian's new `notes` key stripped, so the
 pre-edit state is re-created whatever the committed file says. The committed ledger is also
 checked against the capture (the notes must equal build_notes(capture)).
 """
