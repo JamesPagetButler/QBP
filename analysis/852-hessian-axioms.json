@@ -1,0 +1,32 @@
+{
+  "_provenance": "QBP#852. `#print axioms` captured by qbp-implementor (writer lane) on 2026-12-12 under boxrun, in a fresh worktree of master 8717dbc whose lakefile pins mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842. Resolved packages: mathlib and batteries revs below, read from lake-manifest.json AND `git rev-parse HEAD` in .lake/packages/<pkg> (they agree). Command: `lake build SedenionHessianTraceSq` (exit 0, 5 jobs), then `lake env lean <scratch>.lean` with `import Sedenion` + `import SedenionHessianTraceSq` + two `#print axioms` lines. Output copied verbatim in `raw`. The same build is green on CI master: schedule run 48873022138 (92f8e18), `✔ Built SedenionHessianTraceSq`.",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "lean_version_line": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "libraries": {
+    "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+    "batteries": "b4b25a3886a16daacaf6615c2eea7170a6e8f458"
+  },
+  "captured_at": "2026-12-12",
+  "raw": [
+    "'hessian_traceSq_1152_universal' depends on axioms: [propext,",
+    " Classical.choice,",
+    " Quot.sound,",
+    " hessian_traceSq_1152_universal._native.native_decide.ax_1_1]",
+    "'hessian_trace_128_universal' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "theorems": {
+    "hessian_traceSq_1152_universal": {
+      "file": "proofs/Sprint12-Inherited/SedenionHessianTraceSq.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound",
+        "hessian_traceSq_1152_universal._native.native_decide.ax_1_1"
+      ]
+    },
+    "hessian_trace_128_universal": {
+      "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+    }
+  }
+}

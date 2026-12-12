@@ -1,0 +1,152 @@
+"""Tests for scripts/encode_852_hessian_verification.py (QBP#852 writer-lane edit).
+
+The encoder runs on a temp COPY of the real ledger with PROOF-hessian's new keys stripped, so the
+pre-edit state is re-created whatever the committed file says. The committed ledger is also
+checked against the capture (replay-free: the record must equal build_record(capture)).
+"""
+
+import copy
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import encode_852_hessian_verification as enc  # noqa: E402
+
+CAP = json.loads(enc.CAPTURE.read_text())
+TOOL = enc.TOOLCHAIN_FILE.read_text()
+LAKE = enc.LAKEFILE.read_text()
+
+
+def _anchor(data):
+    return next(x for x in data["anchors"] if x["id"] == enc.ANCHOR)
+
+
+@pytest.fixture()
+def pristine(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.json"
+    shutil.copy(enc.LEDGER, path)
+    data = json.loads(path.read_text())
+    a = _anchor(data)
+    a.pop("verification", None)
+    a.pop("notes", None)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    monkeypatch.setattr(enc, "LEDGER", path)
+    return path, data
+
+
+def _run(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["encode_852_hessian_verification.py"])
+    enc.main()
+
+
+def test_edit_adds_exactly_verification_and_notes(pristine, monkeypatch):
+    path, before = pristine
+    _run(monkeypatch)
+    after = json.loads(path.read_text())
+    a, b = _anchor(after), _anchor(before)
+    assert set(a) - set(b) == {"verification", "notes"}
+    for k in b:  # #582 fingerprint: every pre-existing key byte-identical
+        assert json.dumps(a[k], sort_keys=True) == json.dumps(b[k], sort_keys=True)
+    assert a["provenance_kind"] == "internal-compute"
+    assert "proof_state" not in a
+    # no other anchor and no top-level key moved
+    others = lambda d: [x for x in d["anchors"] if x["id"] != enc.ANCHOR]
+    assert others(after) == others(before)
+    assert {k: v for k, v in after.items() if k != "anchors"} == {
+        k: v for k, v in before.items() if k != "anchors"
+    }
+
+
+def test_record_shape_and_honest_closure(pristine, monkeypatch):
+    path, _ = pristine
+    _run(monkeypatch)
+    v = _anchor(json.loads(path.read_text()))["verification"]
+    assert v["toolchain"] == "leanprover/lean4:v4.36.0"
+    assert v["result"] == "zero-sorry"
+    assert v["libraries"]["mathlib"]["sha"] == CAP["libraries"]["mathlib"]
+    assert v["libraries"]["batteries"]["sha"] == CAP["libraries"]["batteries"]
+    assert v["axiom_closure"] == enc.STANDARD + [enc.NATIVE_AXIOM]
+    assert "source_sha" not in v and "proof_assistants" not in v  # notary layer (#697)
+    assert "NOT kernel-clean" in v["verifier"]
+
+
+def test_committed_ledger_matches_the_capture():
+    a = _anchor(json.loads(enc.LEDGER.read_text()))
+    assert a["verification"] == enc.build_record(CAP)
+    assert a["notes"] == enc.NOTES_CLAUSE
+    assert a["lean_theorem"] == enc.THEOREM and a["sorry_count"] == 0
+    assert a["provenance_kind"] == "internal-compute"
+
+
+def test_second_run_refuses(pristine, monkeypatch):
+    _run(monkeypatch)
+    with pytest.raises(SystemExit, match="already has"):
+        _run(monkeypatch)
+
+
+def test_refuses_if_kind_is_not_internal_compute(pristine, monkeypatch):
+    path, data = pristine
+    _anchor(data)["provenance_kind"] = "proof"
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    with pytest.raises(SystemExit, match="internal-compute"):
+        _run(monkeypatch)
+
+
+def _mut(**ch):
+    cap = copy.deepcopy(CAP)
+    for path, val in ch.items():
+        cur = cap
+        keys = path.split("__")
+        for k in keys[:-1]:
+            cur = cur[k]
+        cur[keys[-1]] = val
+    return cap
+
+
+@pytest.mark.parametrize(
+    "cap,tool,lake,msg",
+    [
+        (_mut(toolchain="leanprover/lean4:v4.30.0"), TOOL, LAKE, "toolchain"),
+        (CAP, "leanprover/lean4:v4.30.0\n", LAKE, "toolchain"),
+        (_mut(libraries__mathlib="0" * 40), TOOL, LAKE, "mathlib rev"),
+        (CAP, TOOL, LAKE.replace("fc4f59e577fe", "000000000000"), "mathlib rev"),
+        (
+            _mut(theorems__hessian_traceSq_1152_universal__axioms=enc.STANDARD),
+            TOOL,
+            LAKE,
+            "unexpected closure",
+        ),
+        (
+            _mut(theorems__hessian_trace_128_universal__axioms=enc.STANDARD + ["x"]),
+            TOOL,
+            LAKE,
+            "standard three",
+        ),
+        (_mut(raw=CAP["raw"] + ["sorryAx"]), TOOL, LAKE, "sorryAx"),
+        (
+            _mut(raw=[l.replace("native_decide.ax", "nd.ax") for l in CAP["raw"]]),
+            TOOL,
+            LAKE,
+            "native_decide axiom",
+        ),
+    ],
+)
+def test_capture_mutants_are_refused(cap, tool, lake, msg):
+    with pytest.raises(SystemExit, match=msg):
+        enc.check_capture(cap, tool, lake)
+
+
+def test_good_capture_passes():
+    enc.check_capture(CAP, TOOL, LAKE)
+
+
+def test_native_decide_still_in_the_proof_source():
+    # if the proof is ever migrated to kernel `decide`, the kind must be re-ruled, not kept
+    src = (
+        enc.ROOT / "proofs/Sprint12-Inherited/SedenionHessianTraceSq.lean"
+    ).read_text()
+    assert "native_decide" in src
