@@ -724,6 +724,21 @@ def test_r5_f3_composite_action_backstop():
     assert _scoped(HVR_NILD, HK, [".github/actions/m/action.yml"]).returncode == 1
 
 
+def _child_cpu():
+    """CPU seconds (user + sys) used so far by waited-for child processes.
+    Timing checks compare this, not wall clock: boxrun's thermal guard
+    SIGSTOPs the run, and a pause must not read as a slow judge (#877)."""
+    import resource
+
+    ru = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return ru.ru_utime + ru.ru_stime
+
+
+# a wall-clock bound only to catch a true hang; generous, so a thermal pause
+# cannot trip it.  The real timing limit is the CPU assertion beside it.
+HANG_GUARD_S = 600
+
+
 def test_r5_f4_f6_symlink_and_unreadable_head_workflow_are_lane():
     import shutil
     import tempfile
@@ -733,6 +748,7 @@ def test_r5_f4_f6_symlink_and_unreadable_head_workflow_are_lane():
     try:
         os.makedirs(os.path.join(d, ".github", "workflows"))
         os.symlink("/dev/zero", os.path.join(d, ".github", "workflows", "z.yml"))
+        cpu0 = _child_cpu()
         r = subprocess.run(
             [
                 sys.executable,
@@ -744,8 +760,10 @@ def test_r5_f4_f6_symlink_and_unreadable_head_workflow_are_lane():
             input=HVR_NILD,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=HANG_GUARD_S,
         )
+        # was a 30 s wall-clock timeout: now 30 s of the judge's CPU
+        assert _child_cpu() - cpu0 < 30, _child_cpu() - cpu0
         assert r.returncode == 1 and "merge-lane" in r.stdout, r.stdout
     finally:
         shutil.rmtree(d)
@@ -1054,18 +1072,17 @@ def test_r8_h5_cap_is_exactly_one_mib():
 
 
 def test_r8_h4_h5_exact_cap_letter_run_workflow_is_judged_fast():
-    import time
-
     prefix = "name: N\n# "
     body = prefix + "x" * (c.MAX_READ_BYTES - len(prefix) - 1) + "\n"
     assert len(body.encode()) == c.MAX_READ_BYTES
-    t0 = time.monotonic()
-    r = _power_rc_timed(".github/workflows/new.yml", body, timeout=60)
+    cpu0 = _child_cpu()
+    r = _power_rc_timed(".github/workflows/new.yml", body, timeout=HANG_GUARD_S)
     assert r is not None, "judge hung on a 1 MiB plain workflow (H4)"
     assert r.returncode == 0, r.stdout[:300]  # at the cap, plain → housekeeping
-    assert time.monotonic() - t0 < 30, time.monotonic() - t0
+    # CPU, not wall clock (thermal pauses); same 30 s threshold
+    assert _child_cpu() - cpu0 < 30, _child_cpu() - cpu0
     # H5: exactly MAX_READ_BYTES + 1 → over the cap → power
-    r = _power_rc_timed(".github/workflows/new.yml", body + "\n", timeout=60)
+    r = _power_rc_timed(".github/workflows/new.yml", body + "\n", timeout=HANG_GUARD_S)
     assert r is not None
     assert r.returncode == 1 and "merge-lane" in r.stdout, r.stdout[:300]
     assert c._read  # direct check of the boundary
