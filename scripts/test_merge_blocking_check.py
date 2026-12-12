@@ -401,8 +401,8 @@ def test_tier3_gate_sees_both_sides_of_a_rename():
         encoding="utf-8",
     ).read()
     assert (
-        "git diff --name-only --no-renames" in wf
-    ), "tier-3 gate must list rename sources"
+        "git diff -z --name-only --no-renames" in wf
+    ), "tier-3 gate must list rename sources (and be NUL-separated, issue #870)"
 
 
 # ---- round 3 (delta Red Team at eaaaa86, PR #838)
