@@ -20,6 +20,9 @@ Rules:
   * more than one tier label                    -> no change (ambiguous; leave it to
     a human).
 
+Changed paths are read with `previous_filename` as well as `filename` (issue #839), so a
+rename out of a theory path classifies tier-3 from the OLD path.
+
 Classification mirrors the old inline bash `case` exactly:
   tier-3: any path matching scripts/check_tier3_label.py THEORY_GLOBS (single source;
           imported, not copied)
@@ -176,10 +179,20 @@ def read_labels(repo: str, pr: str) -> List[str]:
 
 
 def read_changed_paths(repo: str, pr: str) -> List[str]:
-    """Changed paths — same method as the old inline bash (issue #839 swaps this one
-    function)."""
+    """Changed paths for classification: BOTH the new `filename` and, for a rename, the
+    old `previous_filename` (issue #839). `gh pr view --json files` carries only the new
+    path, so a rename OUT of a theory path (e.g. proofs/A.lean -> misc/A.lean) was not
+    classified theory-bearing; the pulls API row has both, the same read
+    merge-blocking-boxes.yml does (PR #838 F1).  A failed read raises (never an empty list
+    that would classify as tier 1)."""
     out = _gh(
-        ["pr", "view", pr, "--repo", repo, "--json", "files", "--jq", ".files[].path"]
+        [
+            "api",
+            f"repos/{repo}/pulls/{pr}/files",
+            "--paginate",
+            "--jq",
+            ".[] | .filename, (.previous_filename // empty)",
+        ]
     )
     return [ln for ln in out.splitlines() if ln]
 

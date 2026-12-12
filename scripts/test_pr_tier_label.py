@@ -241,7 +241,9 @@ GH_STUB = r"""#!/bin/sh
 echo "$*" >> "$GH_LOG"
 case "$*" in
   "pr view"*"labels"*) printf '%s\n' $STUB_LABELS ;;
-  "pr view"*"files"*) printf '%s\n' $STUB_FILES ;;
+  "api repos/o/r/pulls/7/files --paginate --jq"*"previous_filename"*)
+    printf '%s\n' $STUB_FILES $STUB_PREV
+    if [ -n "$STUB_FILES_FAIL" ]; then echo "HTTP 502" >&2; exit 1; fi ;;
   "api"*"timeline"*)
     if [ -n "$STUB_TIMELINE_FAIL" ]; then echo "HTTP 502" >&2; exit 1; fi
     printf '%s\n' "$STUB_TIMELINE" ;;
@@ -251,7 +253,15 @@ esac
 """
 
 
-def run_cli(labels, files, event, timeline="", timeline_fail=False):
+def run_cli(
+    labels,
+    files,
+    event,
+    timeline="",
+    timeline_fail=False,
+    previous=(),
+    files_fail=False,
+):
     with tempfile.TemporaryDirectory() as d:
         gh = os.path.join(d, "gh")
         with open(gh, "w", encoding="utf-8") as fh:
@@ -265,6 +275,8 @@ def run_cli(labels, files, event, timeline="", timeline_fail=False):
             GH_LOG=log,
             STUB_LABELS=" ".join(labels),
             STUB_FILES=" ".join(files),
+            STUB_PREV=" ".join(previous),
+            STUB_FILES_FAIL="1" if files_fail else "",
             STUB_TIMELINE=timeline,
             STUB_TIMELINE_FAIL="1" if timeline_fail else "",
         )
@@ -343,6 +355,148 @@ def test_cli_opened_no_label_applies_without_timeline_read():
     assert r.returncode == 0, r.stderr
     assert _edits(calls) == ["pr edit 7 --repo o/r --add-label tier-2-review"], calls
     assert not any("timeline" in c for c in calls), calls
+
+
+# ── issue #839: renames are classified from the OLD path too ─────────────────
+
+THEORY_RENAME_SOURCES = [
+    "proofs/QBP/Foundations/A.lean",
+    "proofs/A.lean",
+    LEDGER,
+    "paper/main.tex",
+    "docs/foundations/axioms.md",
+]
+
+
+def test_ac2_rename_out_of_theory_gets_the_theory_label():
+    """AC2: new path outside every theory glob, previous_filename under proofs/."""
+    r, calls = run_cli([], ["misc/A.lean"], "opened", previous=["proofs/A.lean"])
+    assert r.returncode == 0, r.stderr
+    assert _edits(calls) == ["pr edit 7 --repo o/r --add-label tier-3-review"], calls
+    # the read is the pulls API with previous_filename, not `pr view --json files`
+    assert any(
+        c.startswith("api repos/o/r/pulls/7/files --paginate --jq")
+        and "previous_filename" in c
+        for c in calls
+    ), calls
+    assert not any(c.startswith("pr view") and "files" in c for c in calls), calls
+
+
+def test_rename_out_of_every_theory_source_is_tier3():
+    for old in THEORY_RENAME_SOURCES:
+        r, calls = run_cli([], ["misc/moved.txt"], "opened", previous=[old])
+        assert r.returncode == 0, (old, r.stderr)
+        assert _edits(calls) == ["pr edit 7 --repo o/r --add-label tier-3-review"], (
+            old,
+            calls,
+        )
+
+
+def test_rename_wholly_outside_theory_is_unchanged():
+    r, calls = run_cli([], ["a/b.md"], "opened", previous=["c/d.md"])
+    assert _edits(calls) == ["pr edit 7 --repo o/r --add-label tier-1-review"], calls
+    r, calls = run_cli([], ["scripts/b.py"], "opened", previous=["scripts/a.py"])
+    assert _edits(calls) == ["pr edit 7 --repo o/r --add-label tier-2-review"], calls
+
+
+def test_rename_upgrades_an_auto_label_on_synchronize():
+    tl = (
+        '{"event":"labeled","label":{"name":"tier-2-review"},"actor":{"login":"%s"}}'
+        % BOT
+    )
+    r, calls = run_cli(
+        ["tier-2-review"],
+        ["misc/A.lean"],
+        "synchronize",
+        timeline=tl,
+        previous=["proofs/A.lean"],
+    )
+    assert r.returncode == 0, r.stderr
+    assert _edits(calls) == [
+        "pr edit 7 --repo o/r --add-label tier-3-review --remove-label tier-2-review"
+    ], calls
+
+
+def test_new_path_only_reading_would_miss_the_rename():
+    """The mutant #839 removes: classifying the new path alone is blind to the rename."""
+    assert ptl.classify(["misc/A.lean"]) != 3
+    assert ptl.classify(["misc/A.lean", "proofs/A.lean"]) == 3
+
+
+def test_failed_files_read_changes_nothing():
+    r, calls = run_cli(
+        [], ["misc/A.lean"], "opened", previous=["proofs/A.lean"], files_fail=True
+    )
+    assert r.returncode != 0
+    assert _edits(calls) == [], calls
+
+
+def test_jq_filter_emits_filename_and_previous_filename():
+    """The jq expression the reader passes, run on a real pulls-API-shaped payload."""
+    import json
+    import shutil
+
+    jq = shutil.which("jq")
+    if jq is None:
+        return  # the CI runner has jq; the stub tests above still pin the call shape
+    seen = {}
+
+    def fake_gh(args):
+        seen["args"] = args
+        return ""
+
+    orig = ptl._gh
+    ptl._gh = fake_gh
+    try:
+        ptl.read_changed_paths("o/r", "7")
+    finally:
+        ptl._gh = orig
+    expr = seen["args"][seen["args"].index("--jq") + 1]
+    api = [
+        {
+            "filename": "misc/A.lean",
+            "previous_filename": "proofs/A.lean",
+            "status": "renamed",
+        },
+        {"filename": "scripts/x.py", "status": "modified"},
+    ]
+    out = subprocess.run(
+        [jq, "-r", expr],
+        input=json.dumps(api),
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert out == ["misc/A.lean", "proofs/A.lean", "scripts/x.py"], out
+
+
+def _guard_theory_paths():
+    """THEORY_PATHS read from scripts/merge_blocking_check.py by ast (no import: that
+    module pulls in the box parser; the labeler tests need only the literal)."""
+    import ast
+
+    tree = ast.parse(
+        open(os.path.join(HERE, "merge_blocking_check.py"), encoding="utf-8").read()
+    )
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            getattr(t, "id", "") == "THEORY_PATHS" for t in node.targets
+        ):
+            return tuple(ast.literal_eval(node.value))
+    raise AssertionError("THEORY_PATHS not found in merge_blocking_check.py")
+
+
+def test_labeler_theory_globs_stay_inside_the_guards_theory_paths():
+    """AC1 equality/sync test: every labeler theory glob lives under a guard prefix, and the
+    guard-only gap is exactly the set below. A guard that widens (or a glob that escapes it)
+    fails here and forces a decision, instead of the two lists drifting apart silently.
+    """
+    guard = _guard_theory_paths()
+    for g in ptl.THEORY_GLOBS:
+        prefix = g.split("*")[0]
+        assert prefix.startswith(guard), g
+    gap = sorted(p for p in guard if ptl.classify([p + "x_file.md"]) != 3)
+    assert gap == ["archive/cth-inventory/", "docs/theory/", "proofs/"], gap
 
 
 if __name__ == "__main__":
