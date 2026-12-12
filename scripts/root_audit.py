@@ -478,23 +478,29 @@ ALGEBRA_GROUNDED_LABEL = "algebra-grounded; physical identification ungrounded"
 
 
 def algebra_grounded_owners(
-    owners, roots, principles, anchors, inputs_ids, gated_owner, dangling
+    owners,
+    roots,
+    principles,
+    anchors,
+    inputs_ids,
+    gated_owner,
+    not_grounded=frozenset(),
 ):
-    """[(owner, sorted terminators)] for the grade above. `dangling` is the audit's
-    owner -> dangling paths map: an owner with ANY dangling path is not fully grounded, so it
-    is not graded (it is already reported as dangling); the same for an owner that cites an
-    id missing from the ledger (passed in the same set)."""
+    """[(owner, sorted terminators, also_ungrounded)] for the grade above: a gated PRED-/
+    INSIGHT-/OBS- owner that reaches at least one terminal id and EVERY terminal id it
+    reaches is a PROOF-* (qbp-oppenheimer's definition, issue #857). `also_ungrounded` is
+    True when the owner ALSO carries a dangling path or cites an id missing from the ledger
+    (`not_grounded`, passed by the audit): the grade still lists it, flagged, so a
+    half-grounded chain is never hidden and never read as fully grounded."""
     out = []
     for owner, chain in owners:
         if not owner.startswith(PHYSICS_CLAIM_PREFIXES) or not gated_owner(owner):
-            continue
-        if owner in dangling:
             continue
         terms = chain_terminators(
             owner, _as_list(chain), roots, principles, anchors, inputs_ids
         )
         if terms and all(t.startswith("PROOF-") for t in terms):
-            out.append((owner, sorted(terms)))
+            out.append((owner, sorted(terms), owner in not_grounded))
     return out
 
 
@@ -933,13 +939,22 @@ def write_report(res, path, ledger_path, register_path):
         "",
         f"## {ALGEBRA_GROUNDED_LABEL} — report-only ({len(res.get('algebra_grounded', []))})",
         "",
-        "Gated PRED-/INSIGHT-/OBS- owners whose every terminator is a PROOF-*. NOT a gate: "
+        "Gated PRED-/INSIGHT-/OBS- owners whose every terminator is a PROOF-*. An owner that "
+        "also carries a dangling path or cites a missing id is listed and flagged, never hidden. NOT a gate: "
         "`chain_debt` measures chain structure, and this grade stops a closed chain being read "
         "as physics grounding. The mathematics terminates; the physical identification does not.",
         "",
     ]
-    for owner, terms in res.get("algebra_grounded", []):
-        L.append(f"- `{owner}` <- " + ", ".join(f"`{t}`" for t in terms))
+    for owner, terms, half in res.get("algebra_grounded", []):
+        L.append(
+            f"- `{owner}` <- "
+            + ", ".join(f"`{t}`" for t in terms)
+            + (
+                " — ALSO has a dangling path or a missing id (not fully grounded)"
+                if half
+                else ""
+            )
+        )
     L += [
         "",
         f"## Dead anchors (status killed / incoherent / refuted) — visibility (qbp-implementor, live-test 1336)",
@@ -1009,7 +1024,8 @@ def main():
         f"chains: unresolved ids={len(res['unresolved'])}, dangling gated={gated}, "
         f"cycles={len(res['cycles'])}, reported-only dangling="
         f"{sum(res['ungated_dangling'].values())} (registered chain_debt={len(chain_debt_reg)}; "
-        f"report-only, {ALGEBRA_GROUNDED_LABEL}={len(res['algebra_grounded'])}); "
+        f"report-only, {ALGEBRA_GROUNDED_LABEL}={len(res['algebra_grounded'])}, "
+        f"of which also ungrounded={sum(1 for _, _, h in res['algebra_grounded'] if h)}); "
         f"warnings={len(res['warnings'])}"
     )
     ttally = _pa_tally(res.get("terminator_pa", []))

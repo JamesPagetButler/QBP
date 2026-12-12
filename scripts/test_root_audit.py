@@ -640,8 +640,15 @@ def _grade_ledger():
 
 def test_algebra_grounded_grade_one_fixture_per_side():
     res = ra.audit(_grade_ledger(), {}, GRADE_REG, [])
-    graded = {o: t for o, t in res["algebra_grounded"]}
-    assert graded == {"PRED-alg": ["PROOF-v"], "INSIGHT-alg": ["PROOF-v"]}, graded
+    graded = {o: (t, half) for o, t, half in res["algebra_grounded"]}
+    # fully grounded: unflagged. Half-grounded (a dangling path or a missing id): listed AND
+    # flagged. Mixed terminators (PRED-mixed), an ungated INSIGHT and a DERIV are not listed.
+    assert graded == {
+        "PRED-alg": (["PROOF-v"], False),
+        "INSIGHT-alg": (["PROOF-v"], False),
+        "PRED-dangling": (["PROOF-v"], True),
+        "PRED-unresolved": (["PROOF-v"], True),
+    }, graded
     # the grade is report-only: it feeds no failure and no exit code
     assert not any("algebra" in f for f in res["failures"])
 
@@ -649,11 +656,13 @@ def test_algebra_grounded_grade_one_fixture_per_side():
 def test_grade_mutants_are_killed():
     ledger = _grade_ledger()
     reg = GRADE_REG
-    base = {o for o, _ in ra.audit(ledger, {}, reg, [])["algebra_grounded"]}
+    base = {o for o, _, _ in ra.audit(ledger, {}, reg, [])["algebra_grounded"]}
     drop = _load_mutant(
         ('if terms and all(t.startswith("PROOF-") for t in terms):', "if False:")
     )
-    assert {o for o, _ in drop.audit(ledger, {}, reg, [])["algebra_grounded"]} != base
+    assert {
+        o for o, _, _ in drop.audit(ledger, {}, reg, [])["algebra_grounded"]
+    } != base
     anyp = _load_mutant(
         (
             'if terms and all(t.startswith("PROOF-") for t in terms):',
@@ -661,7 +670,7 @@ def test_grade_mutants_are_killed():
         )
     )
     assert "PRED-mixed" in {
-        o for o, _ in anyp.audit(ledger, {}, reg, [])["algebra_grounded"]
+        o for o, _, _ in anyp.audit(ledger, {}, reg, [])["algebra_grounded"]
     }
     assert "PRED-mixed" not in base
 
@@ -703,7 +712,7 @@ def test_grade_shows_in_the_summary_line_and_report(tmp_path, capsys):
     finally:
         _sys.argv = old
     out = capsys.readouterr().out
-    assert f"{ra.ALGEBRA_GROUNDED_LABEL}=2" in out, out
+    assert f"{ra.ALGEBRA_GROUNDED_LABEL}=4, of which also ungrounded=2" in out, out
     text = rep.read_text()
     assert ra.ALGEBRA_GROUNDED_LABEL in text and "`PRED-alg`" in text
     assert "status` on a non-numeric REF/EXT record is informational" in text
