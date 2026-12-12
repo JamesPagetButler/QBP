@@ -59,19 +59,35 @@ STANDARD = ["propext", "Classical.choice", "Quot.sound"]
 NATIVE_AXIOM = f"{THEOREM}._native.native_decide.ax_1_1"
 RUN = "48873022138"
 
-NOTES_CLAUSE = (
-    "QBP#852: measured at Lean v4.36.0 (leanprover/lean4:v4.36.0; mathlib fc4f59e577fe is the "
-    "lakefile pin, batteries b4b25a3886a1 is manifest-resolved; analysis/852-hessian-axioms.json, "
-    f"`#print axioms` output verbatim; the same build is green on CI master, run {RUN}). "
-    f"Result: zero-sorry, no sorryAx. `{THEOREM}` depends on axioms "
-    f"{STANDARD + [NATIVE_AXIOM]}: it is proved by `native_decide`, so it is compiler-trusted, "
-    "NOT kernel-checked, and the anchor stays `internal-compute` (#582 allowlist entry). The "
-    f"sibling `{KERNEL_CLEAN_SIBLING}` (a2 = 128) is kernel-clean, closure {STANDARD}. On Lean "
-    ">= 4.29 `native_decide` adds a per-theorem axiom, not `Lean.ofReduceBool` as the "
-    "description's wording (written on an older toolchain) says; both mean compiler-trusted. "
-    "No inline `verification` block: the CTH schema forbids it on internal-compute anchors. "
-    "`description` is left unchanged (#582 fingerprint)."
-)
+
+def _lean_list(items) -> str:
+    """Lean's own `#print axioms` list style: `[a, b, c]`, unquoted."""
+    return "[" + ", ".join(items) + "]"
+
+
+def build_notes(cap: dict) -> str:
+    """The `notes` clause, DERIVED from the capture (never hardcoded pins): a pin bump that
+    is not re-captured fails `check_capture`, and a re-capture changes the text."""
+    ver = cap["toolchain"].removeprefix("leanprover/lean4:")
+    ml, bt = cap["libraries"]["mathlib"][:12], cap["libraries"]["batteries"][:12]
+    return (
+        f"QBP#852: measured at Lean {ver} ({cap['toolchain']}; mathlib {ml} is the lakefile "
+        f"pin, batteries {bt} is manifest-resolved; analysis/852-hessian-axioms.json, "
+        "`#print axioms` output verbatim; the same toolchain and pins build green on CI "
+        f"master, run {RUN} at 92f8e18, while the local capture was taken at master "
+        f"8717dbc). Result: zero-sorry, no sorryAx. `{THEOREM}` depends on axioms "
+        f"{_lean_list(cap['theorems'][THEOREM]['axioms'])}: it is proved by `native_decide`, "
+        "so it is compiler-trusted, NOT kernel-checked, and the anchor stays "
+        "`internal-compute` (#582 allowlist entry). The sibling "
+        f"`{KERNEL_CLEAN_SIBLING}` (a2 = 128) is kernel-clean, closure "
+        f"{_lean_list(cap['theorems'][KERNEL_CLEAN_SIBLING]['axioms'])}. On Lean >= 4.29 "
+        "`native_decide` adds a per-theorem axiom, not `Lean.ofReduceBool` as the "
+        "description's wording (written on an older toolchain) says; both mean "
+        "compiler-trusted. No inline `verification` block: the CTH schema forbids it on "
+        "internal-compute anchors. `description` is left unchanged (#582 fingerprint)."
+    )
+
+
 NOTE = (
     "QBP#852: PROOF-hessian's measured axiom closure at Lean v4.36.0 is recorded in its `notes` "
     "(not as an inline `verification` block, which the CTH schema forbids on an internal-compute "
@@ -85,6 +101,13 @@ NOTE = (
 )
 
 
+def source_uses_native_decide(src: str) -> bool:
+    """`native_decide` in CODE (block and line comments stripped), not in prose."""
+    code = re.sub(r"/-.*?-/", "", src, flags=re.S)
+    code = re.sub(r"--[^\n]*", "", code)
+    return re.search(r"\bnative_decide\b", code) is not None
+
+
 def check_capture(cap: dict, toolchain_text: str, lakefile_text: str) -> None:
     """Fail-closed: the capture is for THIS toolchain and THIS lakefile pin, and its closures
     are what the record will claim."""
@@ -96,6 +119,9 @@ def check_capture(cap: dict, toolchain_text: str, lakefile_text: str) -> None:
     m = re.search(r'mathlib4\.git"\s*@\s*"([0-9a-f]{40})"', lakefile_text)
     if not m or m.group(1) != cap["libraries"]["mathlib"]:
         raise SystemExit("capture mathlib rev != the lakefile pin: re-capture")
+    bt = cap["libraries"].get("batteries", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", bt):
+        raise SystemExit(f"capture batteries rev is not a 40-hex sha: {bt!r}")
     t = cap["theorems"][THEOREM]["axioms"]
     if t != STANDARD + [NATIVE_AXIOM]:
         raise SystemExit(f"unexpected closure for {THEOREM}: {t}")
@@ -103,16 +129,16 @@ def check_capture(cap: dict, toolchain_text: str, lakefile_text: str) -> None:
         raise SystemExit(f"{KERNEL_CLEAN_SIBLING} closure is not the standard three")
     raw = "\n".join(cap["raw"])
     for name, row in cap["theorems"].items():
-        m = re.search(
+        ms = re.findall(
             rf"'{re.escape(name)}' depends on axioms: \[(.*?)\]", raw, flags=re.S
         )
-        parsed = [x.strip() for x in m.group(1).split(",")] if m else None
+        if len(ms) != 1:  # exactly one `#print axioms` line per theorem
+            raise SystemExit(f"raw output has {len(ms)} lines for {name}, want 1")
+        parsed = [x.strip() for x in ms[0].split(",")]
         if parsed != row["axioms"]:
             raise SystemExit(f"raw output for {name} != the recorded axioms: {parsed}")
     if "sorryAx" in raw:
         raise SystemExit("capture contains sorryAx")
-    if NATIVE_AXIOM not in raw:
-        raise SystemExit("raw output does not contain the native_decide axiom")
 
 
 def main() -> None:
@@ -140,9 +166,7 @@ def main() -> None:
     cap = json.loads(CAPTURE.read_text())
     check_capture(cap, TOOLCHAIN_FILE.read_text(), LAKEFILE.read_text())
     src = (ROOT / "proofs/Sprint12-Inherited/SedenionHessianTraceSq.lean").read_text()
-    code = re.sub(r"/-.*?-/", "", src, flags=re.S)
-    code = re.sub(r"--[^\n]*", "", code)
-    if not re.search(r"\bnative_decide\b", code):
+    if not source_uses_native_decide(src):
         raise SystemExit("proof file no longer uses native_decide: re-rule the kind")
 
     with ledger_edit(LEDGER, dry_run=args.dry_run) as ed:
@@ -161,7 +185,7 @@ def main() -> None:
         if "notes" in a:
             raise SystemExit(f"{ANCHOR}: already has notes (already applied?)")
         before = {k: json.dumps(v, sort_keys=True) for k, v in a.items()}
-        a["notes"] = NOTES_CLAUSE
+        a["notes"] = build_notes(cap)
         # #582 fingerprint: every pre-existing key is byte-identical
         for k, v in before.items():
             if json.dumps(a[k], sort_keys=True) != v:

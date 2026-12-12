@@ -2,7 +2,7 @@
 
 The encoder runs on a temp COPY of the real ledger with PROOF-hessian's new keys stripped, so the
 pre-edit state is re-created whatever the committed file says. The committed ledger is also
-checked against the capture (replay-free: the record must equal build_record(capture)).
+checked against the capture (the notes must equal build_notes(capture)).
 """
 
 import copy
@@ -67,7 +67,9 @@ def test_notes_carry_the_measured_closure_and_say_not_kernel_clean(
     _run(monkeypatch)
     a = _anchor(json.loads(path.read_text()))
     n = a["notes"]
+    assert n == enc.build_notes(CAP)
     assert enc.NATIVE_AXIOM in n and "zero-sorry" in n and "NOT kernel-checked" in n
+    assert "['" not in n  # Lean's unquoted list style
     assert CAP["libraries"]["mathlib"][:12] in n
     assert CAP["libraries"]["batteries"][:12] in n
     # the oppenheimer ruling (PR #879): the schema forbids an inline verification block here
@@ -77,7 +79,7 @@ def test_notes_carry_the_measured_closure_and_say_not_kernel_clean(
 
 def test_committed_ledger_matches_the_capture():
     a = _anchor(json.loads(enc.LEDGER.read_text()))
-    assert a["notes"] == enc.NOTES_CLAUSE
+    assert a["notes"] == enc.build_notes(CAP)
     assert "verification" not in a and "proof_state" not in a
     assert a["lean_theorem"] == enc.THEOREM and a["sorry_count"] == 0
     assert a["provenance_kind"] == "internal-compute"
@@ -85,7 +87,8 @@ def test_committed_ledger_matches_the_capture():
 
 def test_committed_ledger_validates_against_the_schema():
     """The schema is the independent oracle (Red Team, PR #879)."""
-    jsonschema = pytest.importorskip("jsonschema")
+    import jsonschema
+
     schema = json.loads((enc.ROOT / "docs/cth/inventory.schema.v0.3.json").read_text())
     doc = json.loads(enc.LEDGER.read_text())
     v = jsonschema.Draft202012Validator(schema)
@@ -93,12 +96,30 @@ def test_committed_ledger_validates_against_the_schema():
 
 
 def test_the_schema_would_reject_the_inline_verification_block():
-    """Why the record is `notes`: re-introducing `verification` on PROOF-hessian is invalid."""
-    jsonschema = pytest.importorskip("jsonschema")
+    """Why the record is `notes`: re-introducing `verification` on PROOF-hessian is invalid,
+    and it is the `allOf` kind rule that fires (not a missing sub-field)."""
+    import jsonschema
+
     schema = json.loads((enc.ROOT / "docs/cth/inventory.schema.v0.3.json").read_text())
     doc = json.loads(enc.LEDGER.read_text())
-    _anchor(doc)["verification"] = {"toolchain": "leanprover/lean4:v4.36.0"}
-    assert list(jsonschema.Draft202012Validator(schema).iter_errors(doc))
+    sibling = next(
+        a
+        for a in doc["anchors"]
+        if a.get("provenance_kind") == "proof" and a.get("verification")
+    )
+    _anchor(doc)["verification"] = json.loads(json.dumps(sibling["verification"]))
+    errs = list(jsonschema.Draft202012Validator(schema).iter_errors(doc))
+    hits = [
+        e
+        for e in errs
+        if "verification" in list(e.absolute_path) + list(e.path)
+        or "verification" in e.message
+        or "allOf" in list(e.absolute_schema_path)
+    ]
+    assert errs and hits, [e.message[:120] for e in errs]
+    # and the SAME block is valid on the proof anchor it came from (the rule is the kind)
+    ok = json.loads(enc.LEDGER.read_text())
+    assert list(jsonschema.Draft202012Validator(schema).iter_errors(ok)) == []
 
 
 def test_second_run_refuses(pristine, monkeypatch):
@@ -161,7 +182,7 @@ def _mut(**ch):
             _mut(raw=[l.replace("native_decide.ax", "nd.ax") for l in CAP["raw"]]),
             TOOL,
             LAKE,
-            "raw output|native_decide axiom",
+            "raw output",
         ),
     ],
 )
@@ -179,4 +200,28 @@ def test_native_decide_still_in_the_proof_source():
     src = (
         enc.ROOT / "proofs/Sprint12-Inherited/SedenionHessianTraceSq.lean"
     ).read_text()
-    assert "native_decide" in src
+    assert enc.source_uses_native_decide(src)
+
+
+@pytest.mark.parametrize(
+    "src,want",
+    [
+        ("theorem t : p := by\n  native_decide\n", True),
+        ("/- native_decide was here -/\ntheorem t : p := by\n  decide\n", False),
+        ("-- native_decide\ntheorem t : p := by\n  decide\n", False),
+        ("theorem t : p := by\n  decide -- not native_decide\n", False),
+    ],
+)
+def test_native_decide_check_ignores_comments(src, want):
+    assert enc.source_uses_native_decide(src) is want
+
+
+def test_duplicate_print_axioms_line_is_refused():
+    dup = list(CAP["raw"]) + [CAP["raw"][-1]]
+    with pytest.raises(SystemExit, match="raw output has 2 lines"):
+        enc.check_capture(_mut(raw=dup), TOOL, LAKE)
+
+
+def test_bad_batteries_sha_is_refused():
+    with pytest.raises(SystemExit, match="batteries"):
+        enc.check_capture(_mut(libraries__batteries="main"), TOOL, LAKE)
