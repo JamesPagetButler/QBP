@@ -326,29 +326,7 @@
       "provenance_kind": "internal-compute",
       "pa_local": 0,
       "pa_effective": 0,
-      "verification": {
-        "toolchain": "leanprover/lean4:v4.36.0",
-        "libraries": {
-          "mathlib": {
-            "ref": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
-            "sha": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
-          },
-          "batteries": {
-            "ref": "b4b25a3886a16daacaf6615c2eea7170a6e8f458",
-            "sha": "b4b25a3886a16daacaf6615c2eea7170a6e8f458"
-          }
-        },
-        "verified_at": "2026-12-12T00:00:00Z",
-        "verifier": "lake build SedenionHessianTraceSq + #print axioms, leanprover/lean4:v4.36.0 at the lakefile pins (mathlib fc4f59e, batteries b4b25a3), captured 2026-12-12 on master 8717dbc (analysis/852-hessian-axioms.json, output verbatim); the same build is green on CI master, run 48873022138 (92f8e18). No sorry. The closure is NOT kernel-clean: `hessian_traceSq_1152_universal` is proved by `native_decide` (compiler-computed), so its closure carries the per-theorem axiom `hessian_traceSq_1152_universal._native.native_decide.ax_1_1` and the anchor stays `internal-compute` (#582 allowlist entry). The sibling `hessian_trace_128_universal` (a2 = 128) is kernel-clean, closure ['propext', 'Classical.choice', 'Quot.sound']. Wording of verified_at and verifier is the writer lane's (qbp-implementor), ruling: qbp-oppenheimer (issue #852, 2026-12-01 gates 1-4).",
-        "result": "zero-sorry",
-        "axiom_closure": [
-          "propext",
-          "Classical.choice",
-          "Quot.sound",
-          "hessian_traceSq_1152_universal._native.native_decide.ax_1_1"
-        ]
-      },
-      "notes": "QBP#852: verification recorded at v4.36.0. On Lean >= 4.29 `native_decide` adds a per-theorem axiom (`<theorem>._native.native_decide.ax_1_1`), not `Lean.ofReduceBool` as the description's wording (written on an older toolchain) says; both mean compiler-trusted, not kernel-checked. `description` is left unchanged (#582 fingerprint)."
+      "notes": "QBP#852: measured at Lean v4.36.0 (leanprover/lean4:v4.36.0; mathlib fc4f59e577fe is the lakefile pin, batteries b4b25a3886a1 is manifest-resolved; analysis/852-hessian-axioms.json, `#print axioms` output verbatim; the same build is green on CI master, run 48873022138). Result: zero-sorry, no sorryAx. `hessian_traceSq_1152_universal` depends on axioms ['propext', 'Classical.choice', 'Quot.sound', 'hessian_traceSq_1152_universal._native.native_decide.ax_1_1']: it is proved by `native_decide`, so it is compiler-trusted, NOT kernel-checked, and the anchor stays `internal-compute` (#582 allowlist entry). The sibling `hessian_trace_128_universal` (a2 = 128) is kernel-clean, closure ['propext', 'Classical.choice', 'Quot.sound']. On Lean >= 4.29 `native_decide` adds a per-theorem axiom, not `Lean.ofReduceBool` as the description's wording (written on an older toolchain) says; both mean compiler-trusted. No inline `verification` block: the CTH schema forbids it on internal-compute anchors. `description` is left unchanged (#582 fingerprint)."
     },
     {
       "sorry_count": 0,

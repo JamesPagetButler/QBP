@@ -1,4 +1,4 @@
-"""Tests for scripts/encode_852_hessian_verification.py (QBP#852 writer-lane edit).
+"""Tests for scripts/encode_852_hessian_verification.py (QBP#852 writer-lane edit; notes only).
 
 The encoder runs on a temp COPY of the real ledger with PROOF-hessian's new keys stripped, so the
 pre-edit state is re-created whatever the committed file says. The committed ledger is also
@@ -31,7 +31,6 @@ def pristine(tmp_path, monkeypatch):
     shutil.copy(enc.LEDGER, path)
     data = json.loads(path.read_text())
     a = _anchor(data)
-    a.pop("verification", None)
     a.pop("notes", None)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     monkeypatch.setattr(enc, "LEDGER", path)
@@ -43,12 +42,12 @@ def _run(monkeypatch):
     enc.main()
 
 
-def test_edit_adds_exactly_verification_and_notes(pristine, monkeypatch):
+def test_edit_adds_exactly_notes(pristine, monkeypatch):
     path, before = pristine
     _run(monkeypatch)
     after = json.loads(path.read_text())
     a, b = _anchor(after), _anchor(before)
-    assert set(a) - set(b) == {"verification", "notes"}
+    assert set(a) - set(b) == {"notes"}
     for k in b:  # #582 fingerprint: every pre-existing key byte-identical
         assert json.dumps(a[k], sort_keys=True) == json.dumps(b[k], sort_keys=True)
     assert a["provenance_kind"] == "internal-compute"
@@ -61,30 +60,50 @@ def test_edit_adds_exactly_verification_and_notes(pristine, monkeypatch):
     }
 
 
-def test_record_shape_and_honest_closure(pristine, monkeypatch):
+def test_notes_carry_the_measured_closure_and_say_not_kernel_clean(
+    pristine, monkeypatch
+):
     path, _ = pristine
     _run(monkeypatch)
-    v = _anchor(json.loads(path.read_text()))["verification"]
-    assert v["toolchain"] == "leanprover/lean4:v4.36.0"
-    assert v["result"] == "zero-sorry"
-    assert v["libraries"]["mathlib"]["sha"] == CAP["libraries"]["mathlib"]
-    assert v["libraries"]["batteries"]["sha"] == CAP["libraries"]["batteries"]
-    assert v["axiom_closure"] == enc.STANDARD + [enc.NATIVE_AXIOM]
-    assert "source_sha" not in v and "proof_assistants" not in v  # notary layer (#697)
-    assert "NOT kernel-clean" in v["verifier"]
+    a = _anchor(json.loads(path.read_text()))
+    n = a["notes"]
+    assert enc.NATIVE_AXIOM in n and "zero-sorry" in n and "NOT kernel-checked" in n
+    assert CAP["libraries"]["mathlib"][:12] in n
+    assert CAP["libraries"]["batteries"][:12] in n
+    # the oppenheimer ruling (PR #879): the schema forbids an inline verification block here
+    for forbidden in ("verification", "proof_state", "proof_language", "theorems"):
+        assert forbidden not in a
 
 
 def test_committed_ledger_matches_the_capture():
     a = _anchor(json.loads(enc.LEDGER.read_text()))
-    assert a["verification"] == enc.build_record(CAP)
     assert a["notes"] == enc.NOTES_CLAUSE
+    assert "verification" not in a and "proof_state" not in a
     assert a["lean_theorem"] == enc.THEOREM and a["sorry_count"] == 0
     assert a["provenance_kind"] == "internal-compute"
 
 
+def test_committed_ledger_validates_against_the_schema():
+    """The schema is the independent oracle (Red Team, PR #879)."""
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads((enc.ROOT / "docs/cth/inventory.schema.v0.3.json").read_text())
+    doc = json.loads(enc.LEDGER.read_text())
+    v = jsonschema.Draft202012Validator(schema)
+    assert list(v.iter_errors(doc)) == []
+
+
+def test_the_schema_would_reject_the_inline_verification_block():
+    """Why the record is `notes`: re-introducing `verification` on PROOF-hessian is invalid."""
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads((enc.ROOT / "docs/cth/inventory.schema.v0.3.json").read_text())
+    doc = json.loads(enc.LEDGER.read_text())
+    _anchor(doc)["verification"] = {"toolchain": "leanprover/lean4:v4.36.0"}
+    assert list(jsonschema.Draft202012Validator(schema).iter_errors(doc))
+
+
 def test_second_run_refuses(pristine, monkeypatch):
     _run(monkeypatch)
-    with pytest.raises(SystemExit, match="already has"):
+    with pytest.raises(SystemExit, match="already has notes"):
         _run(monkeypatch)
 
 
@@ -113,7 +132,7 @@ def _mut(**ch):
         (_mut(toolchain="leanprover/lean4:v4.30.0"), TOOL, LAKE, "toolchain"),
         (CAP, "leanprover/lean4:v4.30.0\n", LAKE, "toolchain"),
         (_mut(libraries__mathlib="0" * 40), TOOL, LAKE, "mathlib rev"),
-        (CAP, TOOL, LAKE.replace("fc4f59e577fe", "000000000000"), "mathlib rev"),
+        (CAP, TOOL, LAKE.replace(CAP["libraries"]["mathlib"], "0" * 40), "mathlib rev"),
         (
             _mut(theorems__hessian_traceSq_1152_universal__axioms=enc.STANDARD),
             TOOL,
@@ -128,10 +147,21 @@ def _mut(**ch):
         ),
         (_mut(raw=CAP["raw"] + ["sorryAx"]), TOOL, LAKE, "sorryAx"),
         (
+            _mut(
+                raw=[
+                    l.replace("Quot.sound,", "Quot.sound, Extra.ax,")
+                    for l in CAP["raw"]
+                ]
+            ),
+            TOOL,
+            LAKE,
+            "raw output",
+        ),
+        (
             _mut(raw=[l.replace("native_decide.ax", "nd.ax") for l in CAP["raw"]]),
             TOOL,
             LAKE,
-            "native_decide axiom",
+            "raw output|native_decide axiom",
         ),
     ],
 )

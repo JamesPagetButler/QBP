@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""PROOF-hessian verification record — QBP#852.
+"""PROOF-hessian measured axiom closure, recorded as `notes` — QBP#852.
 
 Confined-writer edit of the CTH ledger
 `archive/cth-inventory/confluent-trust-inventory-v5_3.v0.3.json`.
 
 `PROOF-hessian` (theorem `hessian_traceSq_1152_universal`, the one #582 `native_decide`
-allowlist entry) had no verification record. The record `cth lean-link` proposed
-(`toolchain=v4.30.0 result=zero-sorry`) was REFUSED (qbp-oppenheimer, issue #852 ruling): it
-paired the committed toolchain with library shas from a gitignored local manifest, a
+allowlist entry) had no recorded verification at the current toolchain. The record `cth lean-link`
+proposed (`toolchain=v4.30.0 result=zero-sorry`) was REFUSED (qbp-oppenheimer, issue #852 ruling):
+it paired the committed toolchain with library shas from a gitignored local manifest, a
 combination that never built. The ruling's gates, and where each is met:
 
  1. clean v4.36.0 build at the lakefile pin fc4f59e: master CI run 48873022138 (schedule,
@@ -16,11 +16,15 @@ combination that never built. The ruling's gates, and where each is met:
  3. kind: the closure carries the per-theorem `native_decide` axiom, so it is NOT
     language-clean and `provenance_kind` STAYS `internal-compute` (never relabelled to ungate,
     issue #656 Q4);
- 4. mint: ONE key, `verification`, from that capture, plus one `notes` clause.
+ 4. record: ONE key, `notes`. NOT an inline `verification` block: the CTH v0.3 schema
+    (`$defs/Anchor/allOf`, `provenance_kind` not in {proof, derivation} => no `verification`,
+    `proof_state`, `proof_language` or `theorems`) forbids it on an internal-compute anchor, and
+    the schema is right (qbp-oppenheimer, theory ruling on PR #879, seq 7567; Red Team seq 7568).
+    The evidence lives in the capture file; the notes clause points at it and states the result.
 
 #582 fingerprint kept: `lean_theorem`, `proof_file`, `sorry_count`, `description`,
 `provenance_kind`, `pa_*` and every other existing field are byte-identical (the confined writer
-proves only the declared keys changed; asserted again below). `lean_axiom_allowlist.json` is not
+proves only the declared key changed; asserted again below). `lean_axiom_allowlist.json` is not
 touched.
 
 version/changelog/last_updated are frozen (QBP#817): the change is recorded as ONE fragment under
@@ -46,43 +50,38 @@ CAPTURE = ROOT / "analysis/852-hessian-axioms.json"
 TOOLCHAIN_FILE = ROOT / "proofs/lean-toolchain"
 LAKEFILE = ROOT / "proofs/lakefile.lean"
 FRAGMENT_ISSUE = 852
-FRAGMENT_SLUG = "hessian-verification-record"
+FRAGMENT_SLUG = "hessian-axiom-closure-notes"
 
 ANCHOR = "PROOF-hessian"
 THEOREM = "hessian_traceSq_1152_universal"
 KERNEL_CLEAN_SIBLING = "hessian_trace_128_universal"
 STANDARD = ["propext", "Classical.choice", "Quot.sound"]
 NATIVE_AXIOM = f"{THEOREM}._native.native_decide.ax_1_1"
-VERIFIED_AT = "2026-12-12T00:00:00Z"
 RUN = "48873022138"
 
-VERIFIER = (
-    "lake build SedenionHessianTraceSq + #print axioms, leanprover/lean4:v4.36.0 at the "
-    "lakefile pins (mathlib fc4f59e, batteries b4b25a3), captured 2026-12-12 on master 8717dbc "
-    "(analysis/852-hessian-axioms.json, output verbatim); the same build is green on CI master, "
-    f"run {RUN} (92f8e18). No sorry. The closure is NOT kernel-clean: `{THEOREM}` is proved "
-    "by `native_decide` (compiler-computed), so its closure carries the per-theorem axiom "
-    f"`{NATIVE_AXIOM}` and the anchor stays `internal-compute` (#582 allowlist entry). The "
-    f"sibling `{KERNEL_CLEAN_SIBLING}` (a2 = 128) is kernel-clean, closure "
-    f"{STANDARD}. Wording of verified_at and verifier is the writer lane's (qbp-implementor), "
-    "ruling: qbp-oppenheimer (issue #852, 2026-12-01 gates 1-4)."
-)
 NOTES_CLAUSE = (
-    "QBP#852: verification recorded at v4.36.0. On Lean >= 4.29 `native_decide` adds a "
-    "per-theorem axiom (`<theorem>._native.native_decide.ax_1_1`), not `Lean.ofReduceBool` as "
-    "the description's wording (written on an older toolchain) says; both mean "
-    "compiler-trusted, not kernel-checked. `description` is left unchanged (#582 fingerprint)."
+    "QBP#852: measured at Lean v4.36.0 (leanprover/lean4:v4.36.0; mathlib fc4f59e577fe is the "
+    "lakefile pin, batteries b4b25a3886a1 is manifest-resolved; analysis/852-hessian-axioms.json, "
+    f"`#print axioms` output verbatim; the same build is green on CI master, run {RUN}). "
+    f"Result: zero-sorry, no sorryAx. `{THEOREM}` depends on axioms "
+    f"{STANDARD + [NATIVE_AXIOM]}: it is proved by `native_decide`, so it is compiler-trusted, "
+    "NOT kernel-checked, and the anchor stays `internal-compute` (#582 allowlist entry). The "
+    f"sibling `{KERNEL_CLEAN_SIBLING}` (a2 = 128) is kernel-clean, closure {STANDARD}. On Lean "
+    ">= 4.29 `native_decide` adds a per-theorem axiom, not `Lean.ofReduceBool` as the "
+    "description's wording (written on an older toolchain) says; both mean compiler-trusted. "
+    "No inline `verification` block: the CTH schema forbids it on internal-compute anchors. "
+    "`description` is left unchanged (#582 fingerprint)."
 )
 NOTE = (
-    "QBP#852: PROOF-hessian gets its missing verification record, minted from a clean v4.36.0 "
-    "build at the lakefile pins (mathlib fc4f59e, batteries b4b25a3; CI master run "
-    f"{RUN} + the capture in analysis/852-hessian-axioms.json) instead of the refused "
-    "`cth lean-link` v4.30.0 proposal. result=zero-sorry; axiom_closure is the measured "
+    "QBP#852: PROOF-hessian's measured axiom closure at Lean v4.36.0 is recorded in its `notes` "
+    "(not as an inline `verification` block, which the CTH schema forbids on an internal-compute "
+    "anchor), from a clean v4.36.0 build (mathlib fc4f59e = the lakefile pin, batteries "
+    f"b4b25a3 = manifest-resolved; CI master run {RUN} + analysis/852-hessian-axioms.json). zero-sorry; closure = "
     "{propext, Classical.choice, Quot.sound, per-theorem native_decide axiom}, i.e. NOT "
     "kernel-clean, so provenance_kind stays internal-compute and the #582 fingerprint "
-    "(lean_theorem, proof_file, sorry_count, description, pa_*) is untouched. One notes clause "
-    "records that Lean >= 4.29 names the native_decide axiom per theorem. Theory ruling: "
-    "qbp-oppenheimer (issue #852). Encoding: qbp-implementor writer lane."
+    "(lean_theorem, proof_file, sorry_count, description, pa_*) is untouched. Refused: the "
+    "`cth lean-link` v4.30.0 proposal. Theory ruling: qbp-oppenheimer (issue #852; PR #879). "
+    "Encoding: qbp-implementor writer lane."
 )
 
 
@@ -103,25 +102,17 @@ def check_capture(cap: dict, toolchain_text: str, lakefile_text: str) -> None:
     if cap["theorems"][KERNEL_CLEAN_SIBLING]["axioms"] != STANDARD:
         raise SystemExit(f"{KERNEL_CLEAN_SIBLING} closure is not the standard three")
     raw = "\n".join(cap["raw"])
+    for name, row in cap["theorems"].items():
+        m = re.search(
+            rf"'{re.escape(name)}' depends on axioms: \[(.*?)\]", raw, flags=re.S
+        )
+        parsed = [x.strip() for x in m.group(1).split(",")] if m else None
+        if parsed != row["axioms"]:
+            raise SystemExit(f"raw output for {name} != the recorded axioms: {parsed}")
     if "sorryAx" in raw:
         raise SystemExit("capture contains sorryAx")
     if NATIVE_AXIOM not in raw:
         raise SystemExit("raw output does not contain the native_decide axiom")
-
-
-def build_record(cap: dict) -> dict:
-    libs = cap["libraries"]
-    return {
-        "toolchain": cap["toolchain"],
-        "libraries": {
-            "mathlib": {"ref": libs["mathlib"], "sha": libs["mathlib"]},
-            "batteries": {"ref": libs["batteries"], "sha": libs["batteries"]},
-        },
-        "verified_at": VERIFIED_AT,
-        "verifier": VERIFIER,
-        "result": "zero-sorry",
-        "axiom_closure": list(cap["theorems"][THEOREM]["axioms"]),
-    }
 
 
 def main() -> None:
@@ -149,7 +140,9 @@ def main() -> None:
     cap = json.loads(CAPTURE.read_text())
     check_capture(cap, TOOLCHAIN_FILE.read_text(), LAKEFILE.read_text())
     src = (ROOT / "proofs/Sprint12-Inherited/SedenionHessianTraceSq.lean").read_text()
-    if "native_decide" not in src:
+    code = re.sub(r"/-.*?-/", "", src, flags=re.S)
+    code = re.sub(r"--[^\n]*", "", code)
+    if not re.search(r"\bnative_decide\b", code):
         raise SystemExit("proof file no longer uses native_decide: re-rule the kind")
 
     with ledger_edit(LEDGER, dry_run=args.dry_run) as ed:
@@ -158,21 +151,25 @@ def main() -> None:
             raise SystemExit(f"{ANCHOR}: provenance_kind is not internal-compute")
         if a.get("lean_theorem") != THEOREM or a.get("sorry_count") != 0:
             raise SystemExit(f"{ANCHOR}: lean_theorem / sorry_count changed")
-        if a.get("verification") or a.get("proof_state"):
+        if any(
+            k in a
+            for k in ("verification", "proof_state", "proof_language", "theorems")
+        ):
             raise SystemExit(
-                f"{ANCHOR}: already has a verification record / proof_state"
+                f"{ANCHOR}: has a verification/proof_state key (the schema forbids it here)"
             )
+        if "notes" in a:
+            raise SystemExit(f"{ANCHOR}: already has notes (already applied?)")
         before = {k: json.dumps(v, sort_keys=True) for k, v in a.items()}
-        a["verification"] = build_record(cap)
         a["notes"] = NOTES_CLAUSE
         # #582 fingerprint: every pre-existing key is byte-identical
         for k, v in before.items():
             if json.dumps(a[k], sort_keys=True) != v:
                 raise SystemExit(f"{ANCHOR}: pre-existing key {k!r} changed")
-        if set(a) - set(before) != {"verification", "notes"}:
+        if set(a) - set(before) != {"notes"}:
             raise SystemExit(f"{ANCHOR}: unexpected new keys {set(a) - set(before)}")
 
-    print(f"{'DRY ' if args.dry_run else ''}#852: {ANCHOR} verification recorded")
+    print(f"{'DRY ' if args.dry_run else ''}#852: {ANCHOR} notes recorded")
 
 
 if __name__ == "__main__":
