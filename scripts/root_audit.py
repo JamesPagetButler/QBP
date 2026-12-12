@@ -49,7 +49,7 @@ rule, all fail-closed (a missing field means not terminal): PROOF-* needs `proof
 verified`; MEAS-* a measurement provenance_kind and a forcing status; REF-/EXT-/INST- a
 pinned `measured_source` (REF/EXT also a status other than `untested`) and no declared
 derived-claim kind; DEFN-/CONV-/WISDOM- a non-empty `description`, no chain of its own and no
-theory/derived kind (a bare definition). See `anchor_grounds`.
+derivation/internal-compute kind (WISDOM: also not theory), i.e. a bare definition. See `anchor_grounds`.
 A dead anchor grounds nothing AND ends the path: the walker never recurses
 through it, so a chain whose only ground is a dead anchor is DANGLING. A seen-set on the current path catches cycles (A→B→A
 fails, never loops).
@@ -97,18 +97,20 @@ TERMINAL_ANCHOR_PREFIXES = ("PROOF-", "MEAS-")
 #   INST-*                   terminal when pinned the same way (an id declared in inputs[] is
 #                            already terminal through `inputs_ids`)
 #   DEFN-*, CONV-*, WISDOM-* terminal only as a BARE definition / convention: a non-empty
-#                            `description`, no `prediction_chain` of its own, and no theory /
-#                            derivation / internal-compute `provenance_kind` (F1 on PR #882)
+#                            `description`, no `prediction_chain` of its own, and no derivation /
+#                            internal-compute `provenance_kind` (WISDOM also not `theory`: it
+#                            states claims; a `theory` tag on a DEFN/CONV is vocabulary). F1, PR #882
 #   any other kind           terminal only on `provenance: "E"` (the legacy experimental-fact rule)
 # A dead status (DEAD_STATUSES) is never terminal, whatever the kind.
 MEASUREMENT_PROVENANCE_KINDS = ("experiment",)
 PINNED_SOURCE_KINDS = ("REF-", "EXT-", "INST-")
 STATED_RECORD_KINDS = ("DEFN-", "CONV-", "WISDOM-")
-STATED_NOT_BARE_KINDS = (
-    "theory",
-    "derivation",
-    "internal-compute",
-)  # theory + GATED_PROVENANCE_KINDS
+# a stated record is NOT bare (so it is walked, not terminal) when it declares a derivation:
+# DEFN-/CONV- on a `derivation` or `internal-compute` kind (a `theory` tag on a definition is
+# vocabulary, not a claim); WISDOM- also on `theory`, because a WISDOM record states claims
+# (qbp-oppenheimer, F1 on PR #882, narrowed at seq 7648)
+DEFN_CONV_NOT_BARE_KINDS = ("derivation", "internal-compute")
+WISDOM_NOT_BARE_KINDS = ("theory", "derivation", "internal-compute")
 GATED_CHAIN_PREFIXES = ("DERIV-", "PRED-")
 GATED_PROVENANCE_KINDS = (
     "derivation",
@@ -450,7 +452,12 @@ def anchor_grounds(node, a):
         # chain does.
         if [x for x in _as_list(a.get("prediction_chain")) if x != node]:
             return False
-        if a.get("provenance_kind") in STATED_NOT_BARE_KINDS:
+        not_bare = (
+            WISDOM_NOT_BARE_KINDS
+            if node.startswith("WISDOM-")
+            else DEFN_CONV_NOT_BARE_KINDS
+        )
+        if a.get("provenance_kind") in not_bare:
             return False
         d = a.get("description")
         return isinstance(d, str) and bool(d.strip())
@@ -949,7 +956,8 @@ def write_report(res, path, ledger_path, register_path):
         f"({', '.join(GATED_PROVENANCE_KINDS)}) |",
         "| INST-* | pinned `measured_source`, not a derived-claim kind (an id in `inputs[]` is terminal already) |",
         "| DEFN-*, CONV-*, WISDOM-* | a BARE definition: non-empty `description`, no `prediction_chain` of its own, no "
-        f"{'/'.join(STATED_NOT_BARE_KINDS)} `provenance_kind` (otherwise it is walked) |",
+        f"{'/'.join(DEFN_CONV_NOT_BARE_KINDS)} `provenance_kind` (WISDOM also not "
+        "`theory`); otherwise it is walked |",
         "| any other kind | `provenance: E` (legacy experimental-fact rule) |",
         "",
         "Every rule fails closed (a missing field means not terminal) and a dead status grounds "

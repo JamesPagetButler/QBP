@@ -321,7 +321,7 @@ def test_mutant_provenance_E_is_killed(pristine, monkeypatch):
         assert ids["REF-method-tpd"]["provenance"] == "T"
     # Issue #857: a REF no longer grounds on `provenance: E` alone (it needs a pinned
     # measured_source and a status other than untested), so the audit no longer reacts to
-    # this mutant; the provenance assertion above is the kill, and the audit must NOT
+    # this mutant. The kill is the provenance assertion just above; and the audit's rule must NOT
     # ground the three unpinned/untested records on E either:
     import root_audit as _ra
 
@@ -350,16 +350,8 @@ def test_mutant_register_entry_kept_fails_audit(pristine, monkeypatch):
         enc, "REGISTER_REMOVE", tuple(i for i in enc.REGISTER_REMOVE if i != "DERIV-xi")
     )
     _run(led, reg)
-    # Issue #857: a REF no longer grounds on `provenance: E` alone (it needs a pinned
-    # measured_source and a status other than untested), so the audit no longer reacts to
-    # this mutant; the provenance assertion above is the kill, and the audit must NOT
-    # ground the three unpinned/untested records on E either:
-    import root_audit as _ra
-
-    mut_ids = _by_id(json.loads(led.read_text()))
-    for m in ("tpd", "teff", "lambda"):
-        a = mut_ids[f"REF-method-{m}"]
-        assert not _ra.anchor_grounds(f"REF-method-{m}", a), m
+    p = _audit(led, reg)
+    assert p.returncode != 0 and "STALE" in (p.stdout + p.stderr)
 
 
 def test_mutant_coherent_on_unpinned_is_killed(pristine, monkeypatch):

@@ -396,6 +396,9 @@ def _grounds(m):
         "ext_untested": g("EXT-b", status="untested", measured_source=PIN),
         "inst_pinned": g("INST-a", measured_source=PIN),
         "inst_no_source": g("INST-b"),
+        "inst_declares_derived": g(
+            "INST-c", measured_source=PIN, provenance_kind="internal-compute"
+        ),
         "defn_described": g("DEFN-a", description="the doubling map"),
         "defn_no_description": g("DEFN-b"),
         "defn_with_own_chain": g(
@@ -406,6 +409,18 @@ def _grounds(m):
         ),
         "defn_theory_kind": g(
             "DEFN-e", description="the doubling map", provenance_kind="theory"
+        ),
+        "defn_derivation_kind": g(
+            "DEFN-f", description="the doubling map", provenance_kind="derivation"
+        ),
+        "defn_internal_compute_kind": g(
+            "DEFN-g", description="the doubling map", provenance_kind="internal-compute"
+        ),
+        "conv_theory_kind": g(
+            "CONV-d", description="a convention", provenance_kind="theory"
+        ),
+        "wisdom_theory_kind": g(
+            "WISDOM-e", description="a claim", provenance_kind="theory"
         ),
         "wisdom_derivation_kind": g(
             "WISDOM-c", description="a claim", provenance_kind="derivation"
@@ -454,11 +469,16 @@ EXPECTED_GROUNDS = {
     "ext_untested": False,
     "inst_pinned": True,
     "inst_no_source": False,
+    "inst_declares_derived": False,
     "defn_described": True,
     "defn_no_description": False,
     "defn_with_own_chain": False,
     "defn_self_chain_only": True,
-    "defn_theory_kind": False,
+    "defn_theory_kind": True,  # vocabulary, not a claim (oppenheimer, seq 7648)
+    "defn_derivation_kind": False,
+    "defn_internal_compute_kind": False,
+    "conv_theory_kind": True,
+    "wisdom_theory_kind": False,  # WISDOM states claims
     "wisdom_derivation_kind": False,
     "wisdom_internal_compute_kind": False,
     "conv_philosophy_bare": True,
@@ -539,7 +559,7 @@ GROUND_MUTANTS = [
     (
         "REF/EXT able to ground while declaring a derived-claim kind",
         [('if a.get("provenance_kind") in GATED_PROVENANCE_KINDS:', "if False:")],
-        {"ref_declares_derived"},
+        {"ref_declares_derived", "inst_declares_derived"},
     ),
     (
         "DEFN/CONV/WISDOM without the description check",
@@ -550,16 +570,36 @@ GROUND_MUTANTS = [
         "a DEFN/CONV/WISDOM with its own chain allowed to ground (F1 on PR #882)",
         [
             (
-                '        if [x for x in _as_list(a.get("prediction_chain")) if x != node]:\n            return False\n        if a.get("provenance_kind") in STATED_NOT_BARE_KINDS:',
-                '        if False:\n            return False\n        if a.get("provenance_kind") in STATED_NOT_BARE_KINDS:',
+                '        if [x for x in _as_list(a.get("prediction_chain")) if x != node]:\n            return False\n        not_bare = (',
+                "        if False:\n            return False\n        not_bare = (",
             )
         ],
         {"defn_with_own_chain"},
     ),
     (
-        "a theory / derived-kind DEFN/CONV/WISDOM allowed to ground (F1 on PR #882)",
-        [('if a.get("provenance_kind") in STATED_NOT_BARE_KINDS:', "if False:")],
-        {"defn_theory_kind", "wisdom_derivation_kind", "wisdom_internal_compute_kind"},
+        "a DEFN/CONV declaring derivation/internal-compute allowed to ground (F1)",
+        [("            else DEFN_CONV_NOT_BARE_KINDS\n", "            else ()\n")],
+        {"defn_derivation_kind", "defn_internal_compute_kind"},
+    ),
+    (
+        "a theory-kind WISDOM allowed to ground (F1)",
+        [
+            (
+                "            WISDOM_NOT_BARE_KINDS\n            if node.startswith",
+                "            DEFN_CONV_NOT_BARE_KINDS\n            if node.startswith",
+            )
+        ],
+        {"wisdom_theory_kind"},
+    ),
+    (
+        "a theory-kind DEFN/CONV wrongly walked (over-blocking, the narrowing)",
+        [
+            (
+                'DEFN_CONV_NOT_BARE_KINDS = ("derivation", "internal-compute")',
+                'DEFN_CONV_NOT_BARE_KINDS = ("theory", "derivation", "internal-compute")',
+            )
+        ],
+        {"defn_theory_kind", "conv_theory_kind"},
     ),
     (
         "a dead anchor allowed to ground",
@@ -794,4 +834,4 @@ def test_grade_shows_in_the_summary_line_and_report(tmp_path, capsys):
     text = rep.read_text()
     assert ra.ALGEBRA_GROUNDED_LABEL in text and "`PRED-alg`" in text
     assert "status` on a non-numeric REF/EXT record is informational" in text
-    assert rc in (0, 1)
+    assert rc == 0, out  # every gated dangling owner in the fixture is registered
