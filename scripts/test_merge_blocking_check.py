@@ -2534,10 +2534,10 @@ def test_r877_r7_python_dash_m_scripts_module_is_lane():
         import textwrap
 
         src = textwrap.dedent(inspect.getsource(c._plain_refs))
-        cut = " | _m_refs(text)"
+        cut = " | m\n"
         assert cut in src
         ns = dict(c.__dict__)
-        exec(compile(src.replace(cut, ""), "<mutant-877-r7>", "exec"), ns)
+        exec(compile(src.replace(cut, "\n"), "<mutant-877-r7>", "exec"), ns)
         old = c._plain_refs
         c._plain_refs = ns["_plain_refs"]
         try:
@@ -2545,6 +2545,13 @@ def test_r877_r7_python_dash_m_scripts_module_is_lane():
         finally:
             c._plain_refs = old
         assert got is not None and "scripts/impact_x.py" not in got, got
+    # Gemini r3 nit: a quoted module name
+    for q in ('"', "'"):
+        with tempfile.TemporaryDirectory() as d:
+            step = f"        run: python3 -m {q}scripts.impact_x{q}\n"
+            _r877_repo(d, {"w.yml": _r7_power_step(step)})
+            derived = c.workflow_scripts(d)
+            assert derived is not None and "scripts/impact_x.py" in derived, q
     # package form: the module and every enclosing __init__.py
     with tempfile.TemporaryDirectory() as d:
         _r877_repo(
@@ -2566,6 +2573,13 @@ def test_r877_r7_running_from_the_scripts_dir_fails_closed():
         "        working-directory: ./scripts/\n        run: python3 impact_x.py\n",
         "        run: cd scripts && python3 impact_x.py\n",
         "        run: pushd scripts; python3 impact_x.py\n",
+        # Gemini r3: partly quoted paths and flags before the path
+        '        run: cd "$GITHUB_WORKSPACE"/scripts && python3 impact_x.py\n',
+        "        run: cd -- scripts && python3 impact_x.py\n",
+        "        run: cd -P scripts && python3 impact_x.py\n",
+        "        run: pushd -n scripts\n",
+        '        working-directory: "${{ github.workspace }}"/scripts\n'
+        "        run: python3 impact_x.py\n",
     ):
         with tempfile.TemporaryDirectory() as d:
             _r877_repo(d, {"w.yml": _r7_power_step(extra)})
@@ -2594,6 +2608,45 @@ def test_r877_r7_running_from_the_scripts_dir_fails_closed():
         )
         _r877_repo(d, {"w.yml": wf})
         assert c.workflow_scripts(d) is not None
+
+
+def test_r877_r8_cd_and_m_regexes_are_linear():
+    import time
+
+    # CPU time, not wall time: boxrun's thermal guard SIGSTOPs the run, and a
+    # pause must not read as a slow regex
+    n = 1 << 20  # 1 MiB adversarial lines
+    for line in (
+        'cd "' + "a" * n,  # unclosed quote
+        "cd '" + "a" * n,
+        "cd " + "-a " * (n // 3),  # flags, no path after
+        "cd " + " " * n,
+        'cd "' * (n // 4),
+        "cd -- " * (n // 6),
+        "cd " + '"a"' * (n // 3) + "'",
+        "working-directory: " + '"' * n,
+    ):
+        t0 = time.process_time()
+        c._runs_from_scripts_dir(line)
+        assert time.process_time() - t0 < 2.0, (line[:12], time.process_time() - t0)
+    for line in ("-m" + " " * n, "-mscripts" + ".a" * (n // 2), "-m '" * (n // 4)):
+        t0 = time.process_time()
+        c._m_refs(line)  # the deep one returns None (fail closed), in linear time
+        assert time.process_time() - t0 < 2.0, (line[:12], time.process_time() - t0)
+    assert c._m_refs("-mscripts" + ".a" * (n // 2)) is None
+    deep = "-m scripts" + ".a" * (c.MAX_M_DEPTH + 1)
+    assert c._m_refs(deep) is None and c._script_refs(deep) is None
+    assert c._m_refs("-m scripts" + ".a" * c.MAX_M_DEPTH) is not None
+    # still matches the forms, and still ignores the negatives
+    for t in (
+        'cd "$W"/scripts',
+        "cd -- scripts",
+        "cd -P scripts",
+        "pushd -n ./scripts/",
+    ):
+        assert c._runs_from_scripts_dir(t), t
+    for t in ("sparse-checkout: scripts", "cd proofs/agda", "# cd scripts", "cd -"):
+        assert not c._runs_from_scripts_dir(t), t
 
 
 def _r877_ac1_holds(ws, root):

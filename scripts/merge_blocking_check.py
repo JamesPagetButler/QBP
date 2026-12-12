@@ -149,21 +149,34 @@ _WF_SCRIPT_RE = re.compile(r"(?<![\w.-])scripts/[A-Za-z0-9_./-]*[A-Za-z0-9_]")
 # r7 (PR #878 code review): `python -m scripts.x[.y]` runs scripts/x.py (or a
 # package's module plus every enclosing __init__.py) without any `scripts/`.
 _M_SCRIPTS_RE = re.compile(
-    r"(?<![\w.-])-m\s*scripts((?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?![A-Za-z0-9_])"
+    r"(?<![\w.-])-m\s*[\"']?scripts((?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?![A-Za-z0-9_])"
 )
 # r7: running FROM the scripts dir (bare names): `cd`/`pushd` into it, or a
 # `working-directory:` naming it.  The argument is checked for a `scripts` path
 # component.  Not `sparse-checkout: scripts` (a checkout filter).
-_CD_RE = re.compile(r"(?<![\w.-])(?:cd|pushd)\s+(\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|)]+)")
+# Gemini r3: flags (`cd -- x`, `cd -P x`, `pushd -n x`) are skipped, and the
+# path is a run of adjacent quoted / unquoted segments (`"$W"/scripts`).  Linear:
+# each alternative starts on a disjoint first character (quote / non-quote).
+_CD_RE = re.compile(
+    r"(?<![\w.-])(?:cd|pushd)\s+(?:(?:-[A-Za-z@]+|--)\s+)*"
+    r"((?:\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|)'\"])+)"
+)
 _WD_RE = re.compile(r"(?<![\w.-])working-directory\s*:\s*([^\n#]*)")
 
 
-def _m_refs(text: str) -> set:
+MAX_M_DEPTH = 32  # no real module is this deep; deeper → fail closed
+
+
+def _m_refs(text: str):
     """`scripts/…` paths a `-m scripts.x[.y]` would run (existing or not: a PR
-    that ADDS one is then lane too)."""
+    that ADDS one is then lane too), or None (fail closed) for a module deeper
+    than MAX_M_DEPTH — enumerating its enclosing __init__.py files is quadratic
+    (a 1 MiB `-mscripts.a.a…` line ran the judge out of memory)."""
     out = set()
     for tail in _M_SCRIPTS_RE.findall(text):
         parts = [x for x in tail.split(".") if x]
+        if len(parts) > MAX_M_DEPTH:
+            return None
         out.add("scripts/__init__.py")
         for i in range(1, len(parts)):
             out.add("scripts/" + "/".join(parts[:i]) + "/__init__.py")
@@ -174,15 +187,19 @@ def _m_refs(text: str) -> set:
     return out
 
 
-def _plain_refs(text: str) -> set:
-    """Every `scripts/…` ref in `text`: literal paths plus `-m scripts.x`."""
-    return set(_WF_SCRIPT_RE.findall(text)) | _m_refs(text)
+def _plain_refs(text: str):
+    """Every `scripts/…` ref in `text`: literal paths plus `-m scripts.x`; None
+    (fail closed) if `_m_refs` refuses."""
+    m = _m_refs(text)
+    if m is None:
+        return None
+    return set(_WF_SCRIPT_RE.findall(text)) | m
 
 
 def _runs_from_scripts_dir(text: str) -> bool:
     body = _drop_comment_lines(text)
     for m in list(_CD_RE.finditer(body)) + list(_WD_RE.finditer(body)):
-        arg = m.group(1).strip().strip("\"'")
+        arg = m.group(1).strip().replace('"', "").replace("'", "")
         if "scripts" in arg.split("/"):
             return True
     return False
@@ -193,7 +210,7 @@ def _script_refs(text: str):
     from the scripts directory by bare name."""
     if _runs_from_scripts_dir(text):
         return None
-    return _plain_refs(text)
+    return _plain_refs(text)  # None too if a `-m` module is too deep
 
 
 # Backstop "power" (F2 on PR #838 round 5, made structural in round 6 / G2).
@@ -864,7 +881,8 @@ def _power_fragments(
         return whole
     try:
         refs_text = _plain_refs(_drop_comment_lines(text))
-        if not refs_text <= _plain_refs("\n".join(_yaml_strings(doc))):
+        refs_doc = _plain_refs("\n".join(_yaml_strings(doc)))
+        if refs_text is None or refs_doc is None or not refs_text <= refs_doc:
             return whole  # a ref the parser does not carry: cannot attribute
         if is_action:
             runs = doc.get("runs")
