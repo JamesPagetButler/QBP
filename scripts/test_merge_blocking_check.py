@@ -2275,7 +2275,7 @@ def _r5_wf(jobs_yaml, top=""):
     )
 
 
-R5_STEP_SECRET = _r5_wf(
+R5_STEP_SCOPED_WF = _r5_wf(
     "  a:\n    runs-on: ubuntu-latest\n    steps:\n"
     "      - run: python3 scripts/early.py\n"
     "      - env:\n          T: ${{ secrets.READ_ONLY_PAT }}\n"
@@ -2304,7 +2304,7 @@ def test_r877_r5_step_scoped_secret_makes_only_its_steps_lane():
     import tempfile
 
     with tempfile.TemporaryDirectory() as d:
-        _r877_repo(d, {"w.yml": R5_STEP_SECRET})
+        _r877_repo(d, {"w.yml": R5_STEP_SCOPED_WF})
         _tree(d, {"early.py": "X = 1\n"})
         derived = c.workflow_scripts(d)
         assert derived is not None
@@ -2354,7 +2354,7 @@ def test_r877_r5_job_level_power_makes_every_script_in_the_job_lane():
 def test_r877_r5_workflow_level_env_secret_makes_all_scripts_lane():
     import tempfile
 
-    wf = R5_STEP_SECRET.replace("${{ secrets.READ_ONLY_PAT }}", "plain").replace(
+    wf = R5_STEP_SCOPED_WF.replace("${{ secrets.READ_ONLY_PAT }}", "plain").replace(
         "jobs:\n", "env:\n  T: ${{ secrets.PAT }}\njobs:\n", 1
     )
     with tempfile.TemporaryDirectory() as d:
@@ -2370,7 +2370,7 @@ def test_r877_r5_unattributable_ref_makes_the_whole_workflow_power():
     import tempfile
 
     # an inline trailing comment is not a parsed node: the ref cannot be placed
-    wf = R5_STEP_SECRET.replace(
+    wf = R5_STEP_SCOPED_WF.replace(
         "      - run: python3 scripts/other.py\n",
         "      - run: echo hi  # scripts/other.py\n",
     )
@@ -2382,14 +2382,14 @@ def test_r877_r5_unattributable_ref_makes_the_whole_workflow_power():
         for s_ in ("early", "impact_x", "lint_ro", "other"):
             assert f"scripts/{s_}.py" in derived, s_
     # a full-line comment ref is dropped first: attribution still holds
-    wf = R5_STEP_SECRET.replace("jobs:\n", "# runs scripts/other.py\njobs:\n", 1)
+    wf = R5_STEP_SCOPED_WF.replace("jobs:\n", "# runs scripts/other.py\njobs:\n", 1)
     with tempfile.TemporaryDirectory() as d:
         _r877_repo(d, {"w.yml": wf})
         _tree(d, {"early.py": "X = 1\n"})
         derived = c.workflow_scripts(d)
         assert "scripts/lint_ro.py" not in derived and "scripts/other.py" not in derived
     # an unparseable-by-the-strict-loader power workflow (an anchor) → whole
-    wf = R5_STEP_SECRET.replace("  b:\n", "  b: &x\n")
+    wf = R5_STEP_SCOPED_WF.replace("  b:\n", "  b: &x\n")
     with tempfile.TemporaryDirectory() as d:
         _r877_repo(d, {"w.yml": wf})
         _tree(d, {"early.py": "X = 1\n"})
