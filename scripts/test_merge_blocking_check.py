@@ -2807,6 +2807,17 @@ def test_r877_r9_f2b_task_runner_in_a_run_fails_closed():
         "pre-commit run --all-files",
         'bash -c "$(cat cmd)"',
         'eval "$CMD"',
+        # r10 (Gemini r4): shell flags before -c, VAR=val prefixes, brace groups
+        "bash -lc 'python3 x'",
+        "bash -ec 'python3 x'",
+        "sh -e -c 'python3 x'",
+        "bash -euo pipefail -c 'python3 x'",
+        "bash -o pipefail -c 'python3 x'",
+        "FOO=bar make",
+        "env FOO=bar make check",
+        "A=1 B=2 just lint",
+        "'{ make; }'",  # quoted: a bare `{ … }` is a YAML flow mapping
+        "true && { tox; }",
     ):
         with tempfile.TemporaryDirectory() as d:
             _r877_repo(
@@ -2826,6 +2837,13 @@ def test_r877_r9_f2b_task_runner_in_a_run_fails_closed():
         assert c.touches_lane(["scripts/mk_a.py"], root=d)
         with _r9_mutant("_RUNNER_RE"):
             assert not c.touches_lane(["scripts/mk_a.py"], root=d)
+    # a shell running a script file (no -c) is not a runner
+    for run in (
+        "bash scripts/x.sh",
+        "bash -e scripts/x.sh",
+        "sh -o pipefail scripts/x.sh",
+    ):
+        assert not c._RUNNER_RE.search(run), run
     # prose is never a runner: comments, names, echo text, `make` mid-line
     for wf in (
         R877_WRITE_WF.replace("jobs:\n", "# make absence explicit\njobs:\n"),
@@ -2852,6 +2870,14 @@ def test_r877_r9_new_regexes_are_linear():
         (c._PERSIST_RE, "gpg " * (n // 4)),
         (c._PERSIST_RE, "gh " * (n // 3)),
         (c._PY_WRITE_RE, ".write " * (n // 7)),
+        # r10 alternatives: assignment prefixes, shell flags with no -c, braces
+        (c._RUNNER_RE, "FOO=bar " * (n // 8)),
+        (c._RUNNER_RE, "a=" * (n // 2)),
+        (c._RUNNER_RE, "bash" + " -o x" * (n // 5)),
+        (c._RUNNER_RE, "bash" + " -o -o" * (n // 6)),
+        (c._RUNNER_RE, "bash" + " -euo x" * (n // 7)),
+        (c._RUNNER_RE, "sh" + " -e" * (n // 3)),
+        (c._RUNNER_RE, "{" * n),
     ):
         t0 = time.process_time()
         rx.search(line)

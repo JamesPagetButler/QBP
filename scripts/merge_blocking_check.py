@@ -168,6 +168,9 @@ LANE_WORKFLOWS = (
 #      outside the `scripts/` derivation by design.
 #  R6. A workflow with no `permissions:` block reads as non-power: safe only
 #      while the repo default `default_workflow_permissions` is `read`.
+# R-notes (known false-positive boundaries, not residuals):
+#  - a docstring or message naming a scripts/ glob in a script run by a power
+#    step makes that job's later steps lane (fail closed).
 # Task runners (make, just, task, tox, nox, invoke, npm/yarn/pnpm/npx,
 # poetry/pdm/hatch/uv run, pre-commit run, sh -c, eval) and `scripts/` globs
 # are NOT residual: they fail closed (no config is followed).
@@ -256,12 +259,17 @@ def _has_scripts_glob(text: str) -> bool:
 # closed.  Command position = line start, after ; & | ( ` $( or then/do/else/
 # xargs, optionally behind sudo/env/time/exec/command.
 _RUNNER_RE = re.compile(
-    r"(?:^|[;&|(`]|\$\(|\b(?:then|do|else|xargs)\b)[ \t]*"
-    r"(?:(?:sudo|env|time|exec|command)[ \t]+)*"
+    r"(?:^|[;&|(`{]|\$\(|\b(?:then|do|else|xargs)\b)[ \t]*"
+    # r10 (Gemini r4): `VAR=val` assignment prefixes count like sudo / env
+    r"(?:(?:sudo|env|time|exec|command|[A-Za-z_][A-Za-z0-9_]*=\S*)[ \t]+)*"
     r"(?:g?make|just|task|tox|nox|invoke|npx|yarn|pnpm|eval"
     r"|npm[ \t]+(?:run|test|start|exec|ci|install)"
     r"|(?:poetry|pdm|hatch|uv)[ \t]+run|pre-commit[ \t]+run"
-    r"|(?:ba|z|da)?sh[ \t]+-c)\b",
+    # r10: shell flags before the -c token (`bash -lc`, `sh -e -c`, `bash -euo
+    # pipefail -c`): c-free flags and `-…o <word>` pairs (word never starts with
+    # `-`, so each token has one parse — linear), then a token holding `c`
+    r"|(?:ba|z|da)?sh(?:[ \t]+(?:-[A-Za-bd-z]*o[ \t]+[A-Za-z_][\w-]*|-[A-Za-bd-z]+))*"
+    r"[ \t]+-[A-Za-z]*c[A-Za-z]*)\b",
     re.MULTILINE,
 )
 
@@ -270,8 +278,8 @@ class _Frag(str):
     """A followed fragment's text, carrying its parsed view: every string
     (keys + values, `on` excluded) and every `run:` / `shell:` value."""
 
-    strings: list = []
-    runs: list = []
+    strings: tuple | list = ()
+    runs: tuple | list = ()
 
 
 def _run_values(node, out=None) -> list:
@@ -317,7 +325,7 @@ def _script_refs(text: str, file_kind=None):
         body = _drop_comment_lines(text)
         strings, runs = [body], ([] if file_kind == "py" else [body])
     elif isinstance(text, _Frag):
-        strings, runs = text.strings, text.runs
+        strings, runs = list(text.strings), list(text.runs)
     else:
         view = _yaml_view(text)
         if view is None:
