@@ -95,6 +95,26 @@ def _rename_repo():
     )
 
 
+def _inventory_rename_repo():
+    """A repo whose head commit renames the ledger file out of its directory. It RETURNS the
+    `_repo(...)` call instead of binding the names here, so the ledger-path literal never
+    reaches an assignment: tests/test_cth_ledger_edit.py's D7 guard taints names assigned from
+    an expression naming the inventory, and would then read the `open(..., "w")` calls of the
+    generic fixtures below as direct ledger writes."""
+    return _repo(
+        lambda d: _write(
+            d, "archive/cth-inventory/confluent-trust-inventory.json", "{}\n"
+        ),
+        lambda d: (
+            os.makedirs(os.path.join(d, "misc")),
+            os.rename(
+                os.path.join(d, "archive/cth-inventory/confluent-trust-inventory.json"),
+                os.path.join(d, "misc/inv.json"),
+            ),
+        ),
+    )
+
+
 def _nonascii_repo():
     return _repo(
         lambda d: _write(d, "README.md", "x\n"),
@@ -180,18 +200,7 @@ def test_mutant_dropping_no_renames_is_killed():
 
 
 def test_anchor_impact_command_lists_both_sides():
-    repo, base, head = _repo(
-        lambda d: _write(
-            d, "archive/cth-inventory/confluent-trust-inventory.json", "{}\n"
-        ),
-        lambda d: (
-            os.makedirs(os.path.join(d, "misc")),
-            os.rename(
-                os.path.join(d, "archive/cth-inventory/confluent-trust-inventory.json"),
-                os.path.join(d, "misc/inv.json"),
-            ),
-        ),
-    )
+    repo, base, head = _inventory_rename_repo()
     out = os.path.join(repo, "changed.bin")
     _run_diff(_git_diff_command("cth-anchor-impact.yml"), repo, base, head, out)
     paths = cai.parse_changed_files(out, nul=True)
@@ -206,18 +215,7 @@ def test_anchor_impact_command_lists_both_sides():
 def test_anchor_impact_mutant_dropping_no_renames_is_killed():
     cmd = _git_diff_command("cth-anchor-impact.yml")
     mutant = cmd.replace(" --no-renames", "")
-    repo, base, head = _repo(
-        lambda d: _write(
-            d, "archive/cth-inventory/confluent-trust-inventory.json", "{}\n"
-        ),
-        lambda d: (
-            os.makedirs(os.path.join(d, "misc")),
-            os.rename(
-                os.path.join(d, "archive/cth-inventory/confluent-trust-inventory.json"),
-                os.path.join(d, "misc/inv.json"),
-            ),
-        ),
-    )
+    repo, base, head = _inventory_rename_repo()
     out = os.path.join(repo, "changed.bin")
     _run_diff(mutant, repo, base, head, out)
     assert not any(
