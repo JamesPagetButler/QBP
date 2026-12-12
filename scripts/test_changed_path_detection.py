@@ -281,7 +281,13 @@ def test_nul_reader_is_exact_and_legacy_newline_reader_unchanged():
         open(f, "w").write("proofs/a.lean\n\n  b.md  \n")
         assert t3.read_paths(f) == ["proofs/a.lean", "b.md"]
         assert cai.parse_changed_files(f) == ["proofs/a.lean", "b.md"]
-        assert t3.read_paths(os.path.join(d, "missing"), nul=True) == []
+        for nul in (True, False):  # a missing list is an error now (§I4 M1), not []
+            try:
+                t3.read_paths(os.path.join(d, "missing"), nul=nul)
+            except SystemExit as exc:
+                assert "::error::" in str(exc.code)
+            else:
+                raise AssertionError("a missing changed-files list was accepted")
 
 
 # ── pr-process-lints.yml: pulls-API read with previous_filename ──────────────
@@ -330,6 +336,68 @@ def test_pr_process_lints_mutant_dropping_previous_filename_is_killed():
     mutant = ".[] | [.filename] | @tsv"
     assert "proofs/X.lean" not in _tsv_to_paths(mutant, API)
     assert "proofs/X.lean" in _tsv_to_paths(expr, API)
+
+
+# ── §I4 M1: an unreadable changed-files list is an error, never "no theory change" ──
+
+CAI = os.path.join(HERE, "check_cth_anchor_impact.py")
+
+
+def _run_gate(script, missing, extra=()):
+    with tempfile.TemporaryDirectory() as d:
+        labels = os.path.join(d, "labels.txt")
+        comments = os.path.join(d, "comments.json")
+        body = os.path.join(d, "body.md")
+        open(labels, "w").close()
+        open(comments, "w").write("[]")
+        open(body, "w").write("## CTH anchor impact\n- [x] N/A\n")
+        if script.endswith("check_tier3_label.py"):
+            cmd = [sys.executable, script, "--changed-files", missing]
+            cmd += ["--labels-file", labels, "--comments-json", comments, *extra]
+        else:
+            cmd = [sys.executable, script, "--changed-files", missing]
+            cmd += [
+                "--pr-body-file",
+                body,
+                "--summary-out",
+                os.path.join(d, "s.md"),
+                *extra,
+            ]
+        return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def test_missing_changed_files_list_is_an_error_in_both_scripts():
+    for script in (TIER3, CAI):
+        for extra in ((), ("--nul",)):
+            r = _run_gate(script, "/nonexistent/changed.bin", extra)
+            assert r.returncode != 0, (script, extra, r.stdout, r.stderr)
+            assert "::error::" in (r.stdout + r.stderr), (script, extra, r)
+
+
+def test_mutant_missing_list_reads_as_empty_is_killed():
+    """The old behaviour (missing file -> [] -> a silent pass) reproduced on a copy of the
+    script; the shipped script exits non-zero where the mutant exits 0."""
+    src = open(TIER3, encoding="utf-8").read()
+    assert 'raise SystemExit(f"::error::cannot read the changed-files list' in src
+    mutant = re.sub(
+        r"raise SystemExit\(f\"::error::cannot read the changed-files list[^\n]*\n",
+        "return []\n",
+        src,
+    )
+    assert mutant != src
+    with tempfile.TemporaryDirectory() as d:
+        m = os.path.join(d, "check_tier3_label.py")
+        open(m, "w", encoding="utf-8").write(mutant)
+        rm = _run_gate(m, "/nonexistent/changed.bin", ("--nul",))
+        assert rm.returncode == 0, "the mutant must reproduce the silent pass"
+    assert _run_gate(TIER3, "/nonexistent/changed.bin", ("--nul",)).returncode != 0
+
+
+def test_an_empty_but_present_list_is_a_legitimate_no_change():
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, "c.bin")
+        open(f, "wb").close()
+        assert _tier3_rc(f, nul=True) == 0
 
 
 if __name__ == "__main__":

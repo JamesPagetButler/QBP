@@ -173,7 +173,14 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    changed = parse_changed_files(args.changed_files, args.nul)
+    try:
+        changed = parse_changed_files(args.changed_files, args.nul)
+    except OSError as exc:
+        # an unreadable list must never read as "nothing changed" (issue #870, §I4 M1)
+        print(
+            f"::error::cannot read the changed-files list {args.changed_files!r}: {exc}"
+        )
+        return 1
     pr_body = Path(args.pr_body_file).read_text()
 
     substantive_changes = [p for p in changed if is_substantive_path(p)]

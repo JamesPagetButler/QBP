@@ -83,15 +83,22 @@ def read_lines(p):
 def read_paths(p, nul=False):
     """Changed paths. `nul=True`: the file is NUL-separated (`git diff -z`, issue #870): the
     bytes are exact, so a non-ASCII path is never C-quoted and a path with a newline in it
-    stays one path. Otherwise one path per line (the legacy format)."""
-    if not nul:
-        return read_lines(p)
+    stays one path. Otherwise one path per line (the legacy format).
+
+    A missing or unreadable file is an ERROR, never an empty list: an empty list reads as
+    "no theory file changed", a silent Tier-3 pass (issue #870, §I4 M1)."""
     try:
         with open(p, "rb") as f:
             raw = f.read()
-    except FileNotFoundError:
-        return []
-    return [x.decode("utf-8", "surrogateescape") for x in raw.split(b"\0") if x]
+    except OSError as exc:
+        raise SystemExit(f"::error::cannot read the changed-files list {p!r}: {exc}")
+    if nul:
+        return [x.decode("utf-8", "surrogateescape") for x in raw.split(b"\0") if x]
+    return [
+        ln.strip()
+        for ln in raw.decode("utf-8", "surrogateescape").splitlines()
+        if ln.strip()
+    ]
 
 
 def trusted_comment_blob(path):
