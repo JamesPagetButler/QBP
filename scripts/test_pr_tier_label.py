@@ -552,24 +552,33 @@ def test_widening_is_what_the_guard_prefixes_add():
         assert ptl.classify([p]) == 3, p
 
 
-def test_guard_paths_loader_fails_loudly_on_a_bad_source(tmp_path, monkeypatch):
-    monkeypatch.setattr(ptl, "HERE", str(tmp_path))
-    f = tmp_path / "merge_blocking_check.py"
-    for text in (
-        "X = 1\n",  # no THEORY_PATHS
-        'THEORY_PATHS = ["proofs/"]\n',  # a list, not a tuple
-        "THEORY_PATHS = ()\n",  # empty
-        "THEORY_PATHS = (1,)\n",  # not strings
-        "THEORY_PATHS = (os.sep,)\n",  # not a literal
-    ):
-        f.write_text(text)
+def test_guard_paths_loader_fails_loudly_on_a_bad_source():
+    """No pytest fixtures: the standalone `python3 scripts/test_pr_tier_label.py` runner
+    calls every test with zero arguments."""
+    orig = ptl.HERE
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, "merge_blocking_check.py")
+        ptl.HERE = d
         try:
-            ptl._load_guard_theory_paths()
-        except (SystemExit, ValueError):
-            continue
-        raise AssertionError(f"loader accepted {text!r}")
-    f.write_text('THEORY_PATHS = ("a/", "b/")\n')
-    assert ptl._load_guard_theory_paths() == ("a/", "b/")
+            for text in (
+                "X = 1\n",  # no THEORY_PATHS
+                'THEORY_PATHS = ["proofs/"]\n',  # a list, not a tuple
+                "THEORY_PATHS = ()\n",  # empty
+                "THEORY_PATHS = (1,)\n",  # not strings
+                "THEORY_PATHS = (os.sep,)\n",  # not a literal
+            ):
+                with open(f, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+                try:
+                    ptl._load_guard_theory_paths()
+                except (SystemExit, ValueError):
+                    continue
+                raise AssertionError(f"loader accepted {text!r}")
+            with open(f, "w", encoding="utf-8") as fh:
+                fh.write('THEORY_PATHS = ("a/", "b/")\n')
+            assert ptl._load_guard_theory_paths() == ("a/", "b/")
+        finally:
+            ptl.HERE = orig
 
 
 if __name__ == "__main__":
