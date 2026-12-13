@@ -70,6 +70,7 @@ import functools
 import hashlib
 import json
 import os
+import posixpath
 import re
 import sys
 import unicodedata
@@ -224,13 +225,28 @@ def _m_refs(text: str):
     return out
 
 
+def _norm_ref(ref: str):
+    """r15: a `scripts/…` ref normalised (posixpath.normpath), or None if it
+    escapes `scripts/` (`scripts/../tools/x.py`) — fail closed."""
+    n = posixpath.normpath(ref)
+    return n if n.startswith("scripts/") else None
+
+
 def _plain_refs(text: str):
-    """Every `scripts/…` ref in `text`: literal paths plus `-m scripts.x`; None
-    (fail closed) if `_m_refs` refuses."""
+    """Every `scripts/…` ref in `text`, NORMALISED (r15: `scripts/../scripts/x`
+    and `scripts/./a/../x` read as `scripts/x`): literal paths plus
+    `-m scripts.x`; None (fail closed) if `_m_refs` refuses or any ref escapes
+    `scripts/`."""
     m = _m_refs(text)
     if m is None:
         return None
-    return set(_WF_SCRIPT_RE.findall(text)) | m
+    out = set()
+    for ref in set(_WF_SCRIPT_RE.findall(text)) | m:
+        n = _norm_ref(ref)
+        if n is None:
+            return None
+        out.add(n)
+    return out
 
 
 def _runs_from_scripts_dir(text: str) -> bool:
@@ -1452,15 +1468,19 @@ def is_theory_bearing(labels, changed) -> bool:
 def touches_lane(changed, root: str = REPO_ROOT) -> bool:
     derived = workflow_scripts(root)
     for p in changed:
+        np_ = posixpath.normpath(p)  # r15: the derived set holds normal paths
         if any(p == lp or (lp.endswith("/") and p.startswith(lp)) for lp in LANE_PATHS):
             return True
         if os.path.basename(p) == "CODEOWNERS":
             return True
         if p.startswith(WF_DIR) and p[len(WF_DIR) :] in LANE_WORKFLOWS:
             return True
-        if derived is None and p.startswith(("scripts/", WF_DIR, ACTIONS_DIR)):
+        if derived is None and (
+            p.startswith(("scripts/", WF_DIR, ACTIONS_DIR))
+            or np_.startswith(("scripts/", WF_DIR, ACTIONS_DIR))
+        ):
             return True
-        if derived is not None and p in derived:
+        if derived is not None and (p in derived or np_ in derived):
             return True
         is_wf = p.startswith(WF_DIR) and p.endswith((".yml", ".yaml"))
         if is_wf and _workflow_has_power(p):

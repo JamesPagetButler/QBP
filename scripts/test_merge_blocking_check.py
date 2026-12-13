@@ -2563,10 +2563,10 @@ def test_r877_r7_python_dash_m_scripts_module_is_lane():
         import textwrap
 
         src = textwrap.dedent(inspect.getsource(c._plain_refs))
-        cut = " | m\n"
+        cut = " | m:"  # r15: the -m refs join the normalised ref loop here
         assert cut in src
         ns = dict(c.__dict__)
-        exec(compile(src.replace(cut, "\n"), "<mutant-877-r7>", "exec"), ns)
+        exec(compile(src.replace(cut, ":"), "<mutant-877-r7>", "exec"), ns)
         old = c._plain_refs
         c._plain_refs = ns["_plain_refs"]
         try:
@@ -3168,18 +3168,58 @@ def test_r877_r14_safe_shell_form_refuses_dot_segments():
         assert time.process_time() - t0 < 2.0, line[:16]
 
 
-def test_r877_r14_dotdot_ref_is_not_refused_by_ref_regex_or_read():
-    """Pins what Gemini r8 asked to check (reported, not changed in r14):
-    `_WF_SCRIPT_RE` captures a literal `scripts/../…` ref verbatim (no
-    normalisation, no refusal), and `_read` reads through the `..`."""
+def _r877_r15_lane(run, changed="scripts/other.py"):
+    """(derived set, touches_lane([changed])) for a write-holding workflow
+    whose step runs `run`."""
     import tempfile
 
+    wf = R877_WRITE_WF.replace("python3 scripts/impact_x.py", run)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        return c.workflow_scripts(d), c.touches_lane([changed], root=d)
+
+
+def test_r877_r15_refs_are_normalised_and_escapes_fail_closed():
+    # the r14 gap, fixed: a `scripts/../scripts/x` ref is the same file
+    for run in (
+        "python3 scripts/../scripts/other.py",
+        "python3 scripts/./a/../other.py",
+        "python3 ./scripts/other.py",
+    ):
+        derived, lane = _r877_r15_lane(run)
+        assert derived is not None and "scripts/other.py" in derived, (run, derived)
+        assert lane, run
+        assert not any(".." in p or "/./" in p for p in derived), derived
+    # a ref that escapes scripts/ fails the derivation closed
+    for run in ("python3 scripts/../tools/x.py", "bash scripts/../../etc/x"):
+        derived, lane = _r877_r15_lane(run)
+        assert derived is None, run
+        assert lane, run  # every scripts/ path is lane when derivation fails
+    # `-m scripts.x` refs are unchanged
+    assert c._plain_refs("python3 -m scripts.impact_x") >= {"scripts/impact_x.py"}
+    derived, _ = _r877_r15_lane("python3 -m scripts.impact_x", "scripts/impact_x.py")
+    assert {"scripts/impact_x.py", "scripts/helper_z.py"} <= derived
+    # the ref regex still captures verbatim; _plain_refs is where it normalises
     assert c._WF_SCRIPT_RE.findall("python3 scripts/../scripts/other.py") == [
         "scripts/../scripts/other.py"
     ]
-    with tempfile.TemporaryDirectory() as d:
-        _r877_repo(d, {})
-        assert c._read(os.path.join(d, "scripts/../scripts/other.py")) is not None
+    assert c._plain_refs("python3 scripts/../scripts/other.py") == {"scripts/other.py"}
+    assert c._plain_refs("python3 scripts/../tools/x.py") is None
+    # a changed-file path is compared normalised too
+    derived, lane = _r877_r15_lane("python3 scripts/other.py", "./scripts/other.py")
+    assert lane
+
+
+def test_r877_r15_normalisation_mutant_is_killed():
+    old = c._norm_ref
+    c._norm_ref = lambda r: r  # mutant: no normalisation, no escape check
+    try:
+        _, lane = _r877_r15_lane("python3 scripts/../scripts/other.py")
+        assert not lane  # the r14 fail-open comes back
+    finally:
+        c._norm_ref = old
+    _, lane = _r877_r15_lane("python3 scripts/../scripts/other.py")
+    assert lane
 
 
 def _r877_ac1_holds(ws, root):
