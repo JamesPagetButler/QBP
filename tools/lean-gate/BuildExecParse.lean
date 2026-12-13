@@ -9,6 +9,7 @@ usage: env -u LEAN_PATH \
          QBP_GATE_PROJECT_PATH=<dirs holding oleans of APPROVED project modules, ':'-separated> \
          QBP_GATE_SRC_ROOTS=<source roots, ':'-separated> \
          [QBP_GATE_FILE_TIMEOUT_S=<seconds, default 300>] \
+         [QBP_GATE_APPROVED=<file: project modules approved by earlier processes of this run>] \
        lean --run BuildExecParse.lean NONCE FILE...
 
 FILEs are processed in the ORDER GIVEN; a caller lists a project module before every file that
@@ -27,7 +28,10 @@ SOUNDNESS RULE (QBP#836 rulings, oppenheimer + architect, 2026-12-13):
     refused when imported DIRECTLY (it is not on the allowlist); such modules may only appear
     transitively, under Mathlib.
   * Any other import is a PROJECT module. It is imported only if it is the module name of an
-    EARLIER file of this run whose driver verdict was clean. Otherwise the file gets a
+    EARLIER file of this run whose driver verdict was clean, or is listed in QBP_GATE_APPROVED
+    (written by `run_gate.py`, which runs one driver process per import list: it lists only
+    modules an earlier process of the same gate run graded clean and that were then built from
+    the graded source bytes, sha256-checked). Otherwise the file gets a
     `gate-refusal` and the import is never performed.
   * Before the real import, a PRE-FLIGHT that imports nothing and runs no code reads the
     `.olean` of every project module in the import closure (`readModuleData`) and checks (a) it
@@ -522,7 +526,14 @@ unsafe def main (args : List String) : IO UInt32 := do
     emit (base file [("kind", "gate-refusal"), ("reason", toJson reason)])
     emit (base file [("kind", "file-done"), ("clean", toJson false), ("commands", toJson 0)])
   let mut cache : EnvCache := {}
+  -- Approved project modules from EARLIER driver processes of the same gate run (one process per
+  -- import list, `run_gate.py`): one module name per line. The orchestrator writes it only with
+  -- modules the grader cleared and it then built from the same source bytes (sha256-checked).
   let mut approved : Std.HashSet Name := {}
+  if let some ap ← IO.getEnv "QBP_GATE_APPROVED" then
+    for l in (← IO.FS.readFile ap).splitOn "\n" do
+      let m := l.trimAscii.toString
+      unless m.isEmpty do approved := approved.insert m.toName
   let mut timedOut := false
   let mut nClean := 0
   for file in files do

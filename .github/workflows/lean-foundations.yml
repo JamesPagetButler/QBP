@@ -87,6 +87,7 @@ jobs:
               - 'scripts/check_layer_imports.py'
               - 'scripts/test_check_layer_imports.py'
               - 'scripts/test_lean_foundations_workflow.py'
+              - 'tools/lean-gate/**'
               - '.github/workflows/lean-foundations.yml'
 
   # Fail-closed gating (#674, beekeeper ruling 2026-10-27). Every job that `needs: changes`
@@ -132,14 +133,100 @@ jobs:
           python3 scripts/test_lean_foundations_workflow.py
 
 
-  lake-build:
+  # BUILD-EXECUTION GATE (QBP#836; closes the PR #829 Red Team r3 finding S1 "olean substitution").
+  # Build-time code (`#eval`, `run_cmd`, an elaborator, `initialize`, ...) in a default-target module
+  # could replace another module's .olean with a valid compile of different source. This job parses
+  # every default-target file with Lean's own parser (never elaborating it) and refuses those
+  # commands; it builds each module (`lean -o`) only AFTER the grader clears its source, so no
+  # unvetted project code runs here, and `lake build` (the compile job below) starts only if this
+  # job succeeded. Like the audit job it uses the SHA-256-verified toolchain tarball, Mathlib from its
+  # own pinned commit, and never runs the project's lakefile. One driver process per import list
+  # (62 today), the approved set keyed by source sha256. See tools/lean-gate/README.md.
+  build-exec-gate:
     needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.lean == 'true') }}
+    name: Lean build-time execution gate (#836)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_RELEASE: v4.36.0
+      LEAN_TARBALL_SHA256: 2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
+      MATHLIB_REV: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: The workflow's pins equal the PR's toolchain and Mathlib pins
+        run: |
+          set -euo pipefail
+          tc="$(/usr/bin/cat proofs/lean-toolchain)"
+          [ "$tc" = "leanprover/lean4:$LEAN_RELEASE" ] || { echo "::error::proofs/lean-toolchain is '$tc', the gate job pins $LEAN_RELEASE; update both"; exit 1; }
+          n="$(/usr/bin/grep -c "mathlib4.git\" @ \"$MATHLIB_REV\"" proofs/lakefile.lean || true)"
+          [ "$n" = "1" ] || { echo "::error::proofs/lakefile.lean does not pin Mathlib to $MATHLIB_REV; update both"; exit 1; }
+      - name: Install the pinned Lean release (SHA-256 verified)
+        run: |
+          set -euo pipefail
+          v="${LEAN_RELEASE#v}"
+          cd "$RUNNER_TEMP"
+          /usr/bin/curl -sSfL -o lean.tar.zst \
+            "https://github.com/leanprover/lean4/releases/download/$LEAN_RELEASE/lean-$v-linux.tar.zst"
+          echo "$LEAN_TARBALL_SHA256  lean.tar.zst" | /usr/bin/sha256sum -c -
+          /usr/bin/tar --use-compress-program=/usr/bin/zstd -xf lean.tar.zst
+          tcd="$RUNNER_TEMP/lean-$v-linux"
+          "$tcd/bin/lean" --version
+          echo "TC=$tcd" >> "$GITHUB_ENV"
+      - name: Mathlib at its pinned commit, with its own cache (no project code)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          m="$RUNNER_TEMP/mathlib"
+          /usr/bin/git init -q "$m"
+          /usr/bin/git -C "$m" fetch -q --depth 1 https://github.com/leanprover-community/mathlib4.git "$MATHLIB_REV"
+          /usr/bin/git -C "$m" checkout -q FETCH_HEAD
+          [ "$(/usr/bin/git -C "$m" rev-parse HEAD)" = "$MATHLIB_REV" ]
+          cd "$m" && PATH="$TC/bin:/usr/bin:/bin" "$TC/bin/lake" exe cache get
+          # the driver wants <packages>/<name>/.lake/build/lib/lean: Mathlib and each dependency
+          pk="$RUNNER_TEMP/pinned-packages"
+          /usr/bin/mkdir -p "$pk"
+          /usr/bin/ln -s "$m" "$pk/mathlib"
+          for d in "$m"/.lake/packages/*; do /usr/bin/ln -s "$d" "$pk/$(/usr/bin/basename "$d")"; done
+          echo "PINNED_PACKAGES=$pk" >> "$GITHUB_ENV"
+      - name: Gate self-tests (plants, grader mutants, orchestrator conditions; real Lean)
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -m pip install --quiet pytest==9.2.0
+          cd tools/lean-gate
+          QBP_GATE_RUNNER=none QBP_GATE_LEAN="$TC/bin/lean" QBP_GATE_PACKAGES="$PINNED_PACKAGES" \
+            /usr/bin/python3 -m pytest -q -p no:cacheprovider test_check_build_exec.py test_run_gate.py test_check_signatures.py test_eval_removal.py
+      - name: Gate the default-target sources (parse only), building each module only after it is cleared
+        run: |
+          set -euo pipefail
+          QBP_GATE_RUNNER=none QBP_GATE_LEAN="$TC/bin/lean" \
+            /usr/bin/python3 -I tools/lean-gate/run_gate.py --proofs proofs --packages "$PINNED_PACKAGES" \
+            --out "$RUNNER_TEMP/gate-out"
+      - name: Declaration signatures of the converted Sprint12 modules did not change
+        run: |
+          set -euo pipefail
+          # the gate-built project oleans (cleared sources only), then Mathlib and its dependencies
+          lp="$RUNNER_TEMP/gate-out/oleans"
+          for d in "$PINNED_PACKAGES"/*/.lake/build/lib/lean; do lp="$lp:$d"; done
+          /usr/bin/python3 -I tools/lean-gate/check_signatures.py --lean "$TC/bin/lean" \
+            --lean-path "$lp"
+
+  lake-build:
+    needs: [changes, build-exec-gate]
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.lean == 'true') }}
     # Compiles the project. The REQUIRED check "lake build (zero errors)" is the axiom-audit job
     # below, which fails unless this job succeeded (PR #829 Red Team r2 finding 1).
     name: lake build (compile)
     runs-on: ubuntu-latest
     steps:
+      # QBP#836: no project code is built here unless the source gate cleared every default target.
+      - name: The build-time execution gate must have succeeded
+        run: |
+          if [ "${{ needs.build-exec-gate.result }}" != "success" ]; then
+            echo "::error::the build-time execution gate (#836) did not succeed (${{ needs.build-exec-gate.result }}); lake build does not run"; exit 1
+          fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install elan (pinned toolchain from proofs/lean-toolchain)
         run: |
@@ -304,7 +391,7 @@ jobs:
   # workflow_dispatch on a feature branch: only refs/heads/master files the red-master issue
   # (Red Team B1 on PR #864; schedule runs carry the default branch's ref).
   report-master-red:
-    needs: [changes, foundations-standard, lake-build, axiom-audit]
+    needs: [changes, foundations-standard, build-exec-gate, lake-build, axiom-audit]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped')) }}
     name: Report red master Lean run
     runs-on: ubuntu-latest

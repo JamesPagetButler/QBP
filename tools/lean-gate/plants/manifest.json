@@ -51,7 +51,8 @@
     "F_UnsafeDef.lean",
     "F_ImportPlausible.lean",
     "Mathlib/Evil.lean",
-    "F_ParseError.lean"
+    "F_ParseError.lean",
+    "ImportsRefused.lean"
   ],
   "expect": {
     "P_Theorem.lean": {
@@ -230,6 +231,10 @@
     "F_ParseError.lean": {
       "expect": "REFUSED",
       "must_contain": "parse error"
+    },
+    "ImportsRefused.lean": {
+      "expect": "REFUSED",
+      "must_contain": "imports unapproved project module F_Eval"
     }
   }
 }

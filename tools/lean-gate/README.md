@@ -11,6 +11,8 @@ verdict.
 | `deny_kinds.json` | The deny list (syntax kinds, attributes), the trusted import roots, the quotation kinds. Every entry says how its name was found. |
 | `plants/` + `plants/manifest.json` | Must-fail and must-pass plants with their expected verdicts. |
 | `test_check_build_exec.py` | pytest: the real driver on every plant, plus grader unit tests and grader mutants that must be killed. |
+| `run_gate.py` | Orchestrator over the real default targets: one driver process per import list, dependency order, build each module only after the grader clears it (see below). |
+| `test_run_gate.py` | pytest: orchestrator unit tests and real runs on small fake projects made of plants. |
 
 ## What it proves
 
@@ -86,13 +88,42 @@ an import with `withImportModules` made the next Mathlib import segfault). Measu
 in one process ended at RssAnon 5.1 GB + RssFile 3.2 GB (VmHWM 8.3 GB); a third distinct
 Mathlib list crossed boxrun's 10 000 MB cap (which in 3.2 also counts the mapped `.olean` pages)
 and was killed (exit 87). So a caller with many distinct import lists must split the files
-across driver processes or have more memory. Splitting changes the soundness rule's "same run";
-that is a design decision for QBP#836, not made here.
+across driver processes; `run_gate.py` does exactly that (ruling, oppenheimer seq 7694).
 
 The driver's own compile messages go to stdout; any non-JSON line there is refused by the
 grader, so the driver must compile without warnings.
 
-## Running it
+## The orchestrator: `run_gate.py`
+
+The default targets are 78 files with 62 distinct import lists (33 with Mathlib), so one driver
+process cannot hold them all. `run_gate.py` (ruling: oppenheimer seq 7694):
+
+1. Takes the default-target files and their imports from `scripts/check_layer_imports.py`
+   (`lakefile_targets`, `build_visible_files`, `imports_of`) and groups them by exact ordered
+   import list.
+2. Runs **one driver process per group**, in dependency order: a group runs only when every
+   project module it imports is CLEAN **and built** by this run. The approved module names go to
+   the next process in `QBP_GATE_APPROVED`; a process never caches more than one environment.
+3. After the grader clears a file, copies its source to a snapshot, checks that the snapshot's
+   sha256 equals the sha256 taken when it was graded, and builds the snapshot with `lean -o` into
+   the run's project-olean dir (`QBP_GATE_PROJECT_PATH` of later groups). A changed source is
+   refused and not built. **`lake build` is never run.**
+4. Fails closed: a file whose project import is not CLEAN is refused, never run and never built.
+   A pre-flight refusal (an `.olean` with `[init]` entries, an olean outside the project dir, an
+   unapproved module in the closure) of a file whose imports this run had approved, or a driver
+   header that disagrees with the ordered import list, is a **DISAGREEMENT**: exit 3.
+5. Prints one line per refusal and a per-group line (files, wall, driver max RSS). Exit 0 only if
+   every default-target file is CLEAN and built; 1 on a refusal; 3 on a disagreement.
+
+Every Lean process (driver and build) runs under `boxrun --wait --gpu --mem-mb 10000`; set
+`QBP_GATE_RUNNER=none` for CI (refused unless `CI` or `QBP_GATE_ALLOW_BARE=1` is set), or
+`QBP_GATE_RUNNER="<command> --"` for another wrapper.
+
+```bash
+python3 tools/lean-gate/run_gate.py --packages proofs/.lake/packages --out /tmp/lean-gate-run
+```
+
+## Running the driver by hand
 
 ```bash
 cd tools/lean-gate
