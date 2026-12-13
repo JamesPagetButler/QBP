@@ -1467,20 +1467,19 @@ def is_theory_bearing(labels, changed) -> bool:
 
 def touches_lane(changed, root: str = REPO_ROOT) -> bool:
     derived = workflow_scripts(root)
-    for p in changed:
-        np_ = posixpath.normpath(p)  # r15: the derived set holds normal paths
+    for raw in changed:
+        # r15/r16: normalise once; EVERY check below sees the normal path
+        # (`./.github/workflows/x.yml` is `.github/workflows/x.yml`)
+        p = posixpath.normpath(raw)
         if any(p == lp or (lp.endswith("/") and p.startswith(lp)) for lp in LANE_PATHS):
             return True
         if os.path.basename(p) == "CODEOWNERS":
             return True
         if p.startswith(WF_DIR) and p[len(WF_DIR) :] in LANE_WORKFLOWS:
             return True
-        if derived is None and (
-            p.startswith(("scripts/", WF_DIR, ACTIONS_DIR))
-            or np_.startswith(("scripts/", WF_DIR, ACTIONS_DIR))
-        ):
+        if derived is None and p.startswith(("scripts/", WF_DIR, ACTIONS_DIR)):
             return True
-        if derived is not None and (p in derived or np_ in derived):
+        if derived is not None and p in derived:
             return True
         is_wf = p.startswith(WF_DIR) and p.endswith((".yml", ".yaml"))
         if is_wf and _workflow_has_power(p):

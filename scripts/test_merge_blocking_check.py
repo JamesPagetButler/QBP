@@ -3222,6 +3222,35 @@ def test_r877_r15_normalisation_mutant_is_killed():
     assert lane
 
 
+def test_r877_r16_touches_lane_normalises_every_changed_path():
+    import tempfile
+
+    for path in (
+        "./.github/workflows/" + c.LANE_WORKFLOWS[0],
+        "./CODEOWNERS",
+        "./.github/CODEOWNERS",
+        "./" + c.LANE_PATHS[0],
+        "./.github/PULL_REQUEST_TEMPLATE/x.md",
+    ):
+        assert c.touches_lane([path]), path
+    # a ./-prefixed new workflow with write power (backstop on the head copy)
+    with tempfile.TemporaryDirectory() as head:
+        os.makedirs(os.path.join(head, ".github", "workflows"))
+        with open(os.path.join(head, ".github", "workflows", "new.yml"), "w") as fh:
+            fh.write("name: N\npermissions:\n  pull-requests: write\n")
+        old, c._HEAD_ROOT = c._HEAD_ROOT, head
+        try:
+            assert c.touches_lane(["./.github/workflows/new.yml"])
+            # mutant: every check uses the raw path (normalisation dropped)
+            raw_lane = _r11_mutant_fn(
+                "touches_lane", "p = posixpath.normpath(raw)", "p = raw"
+            )
+            assert not raw_lane(["./.github/workflows/new.yml"])  # KILLED
+            assert not raw_lane(["./.github/workflows/" + c.LANE_WORKFLOWS[0]])
+        finally:
+            c._HEAD_ROOT = old
+
+
 def _r877_ac1_holds(ws, root):
     """AC1's claim under the derivation `ws`: the write-holding workflow's
     script and its import are derived (hence lane); the read-only one's is not."""
