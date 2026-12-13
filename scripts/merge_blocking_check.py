@@ -171,13 +171,15 @@ LANE_WORKFLOWS = (
 # R-notes (known false-positive boundaries, not residuals):
 #  - a docstring or message naming a scripts/ glob in a script run by a power
 #    step makes that job's later steps lane (fail closed).
-# Task runners and `sh -c` are NOT residual: a token scan of every parsed
-# `run:` (`_runs_task_runner`: shlex words, continuations joined, basename of
-# each word against make/gmake/just/task/tox/nox/invoke/npx/yarn/pnpm/eval/
-# npm/poetry/pdm/hatch/uv/pre-commit, or a shell word then a -…c… flag) fails
-# closed, wherever the word sits (paths, wrappers, flags, continuations).
-# `scripts/` globs are NOT residual either: they fail closed.  No runner
-# config is followed.
+#  R7. Runner / shell names COMPUTED at run time (`$'\x6dake'`, `${X}ake`,
+#      `$(printf make)`) are not seen by the quote-stripped token scan.
+# Task runners and shells are NOT residual otherwise: deny by default
+# (`_run_denied`) — any quote-stripped token of a `run:` naming make/gmake/
+# just/task/tox/nox/invoke/npx/yarn/pnpm/eval/npm/poetry/pdm/hatch/uv/
+# pre-commit fails closed (prose too), and any shell token fails closed unless
+# its line is exactly `sh [-euxv…|-o pipefail] file.sh [plain args]`.  A
+# custom `shell:` template fails closed.  `scripts/` globs fail closed too.
+# No runner config is followed.
 WF_DIR = ".github/workflows/"
 REPO_ROOT = os.path.dirname(HERE)
 _WF_SCRIPT_RE = re.compile(r"(?<![\w.-])scripts/[A-Za-z0-9_./-]*[A-Za-z0-9_]")
@@ -258,125 +260,76 @@ def _has_scripts_glob(text: str) -> bool:
     return False
 
 
-# r9 (F2b), r11 (Gemini r5): a task runner or a `sh -c` in a parsed `run:` (or
-# a shell script a power step runs) executes scripts no literal ref names →
-# fail closed.  A TOKEN SCAN, not a command-position regex, so path-qualified
-# forms (/usr/bin/env make), wrappers and their flags (timeout 300 make, sudo
-# -E bash -c, nice -n 10 …), long or extra shell flags (bash --norc -O x -c),
-# quoted VAR="…" prefixes and backslash continuations all close structurally:
-# full-line `#` comments dropped, backslash-newlines joined, POSIX-shell words
-# (`_shell_words`: quotes and escapes resolved, `#` at a word start comments
-# to end of line, an unterminated quote fails closed — linear by construction;
-# shlex.split was measured super-linear, ~0.23 s at 64 KiB) split again on
-# ; & | ( ) { } `, then
-#  - any word whose basename (after the last `/`) is a runner name, or
-#  - a shell word (sh bash zsh dash ksh) followed later by a `-…c…` flag word.
-# Not command-position only: an unquoted runner name anywhere in a run counts
-# (prose inside one quoted word, e.g. `echo "make it so"`, does not).
+# r9 (F2b) … r12 (Gemini r6): DENY BY DEFAULT, no shell parsing (every smarter
+# parser round found another hole: substitutions, redirects, stdin shells).
+# On each `run:` value (or a shell script a power step runs), full-line `#`
+# comments dropped:
+#  1. runner words, quoting-proof: every ' " \ is deleted (so ma""ke, m\ake
+#     and "make" all read `make`), then the text is split on
+#     [^A-Za-z0-9_.+-]+ (linear; `/` splits too, so a path's basename is its
+#     own token).  Any token in _RUNNER_NAMES → fail closed.  Prose such as
+#     `echo "make it so"` fails closed too — deliberately.
+#  2. shells, allow-list only: any token in _SHELL_NAMES → fail closed UNLESS
+#     every line holding one fully matches _SAFE_SHELL_LINE_RE: a shell running
+#     a `.sh` file with plain args (no c / s flag, pipe, redirect, substitution
+#     or heredoc).
+# A `shell:` key passes only as one of GitHub's built-in names.
 _RUNNER_NAMES = frozenset(
     "make gmake just task tox nox invoke npx yarn pnpm eval npm poetry pdm"
     " hatch uv pre-commit".split()
 )
 _SHELL_NAMES = frozenset("sh bash zsh dash ksh".split())
-_WORD_SPLIT_RE = re.compile(r"[;&|(){}`]+")
-_SHELL_C_RE = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
-
-
-# One shell word: plain chars, a backslash escape, '…', or "…" (unrolled loop:
-# each alternative starts on a distinct character, so no backtracking).
-_SH_WORD_RE = re.compile(
-    r"(?:[^\s'\"\\]|\\[\s\S]|'[^']*'|\"[^\"\\]*(?:\\[\s\S][^\"\\]*)*\")+"
+_RUN_QUOTE_RE = re.compile(r"[\'\"\\]")
+_RUN_TOKEN_SPLIT_RE = re.compile(r"[^A-Za-z0-9_.+-]+")
+_SAFE_SHELL_LINE_RE = re.compile(
+    r"[ \t]*(?:ba|z|da|k)?sh(?:[ \t]+(?:-[euxv]+|-o[ \t]+pipefail))*"
+    r"[ \t]+[A-Za-z0-9_./-]+\.sh(?:[ \t]+[A-Za-z0-9_./=:-]+)*[ \t]*"
 )
-_SH_SEG_RE = re.compile(r"\\([\s\S])|'([^']*)'|\"((?:[^\"\\]|\\[\s\S])*)\"|([^'\"\\]+)")
-_SH_DQ_ESC_RE = re.compile(r"\\([\"\\$`\n])")
-_SH_SPACE_RE = re.compile(r"\s+")
+_BUILTIN_SHELLS = frozenset({"bash", "sh", "pwsh", "powershell", "python", "cmd"})
 
 
-def _shell_words(text: str):
-    """POSIX-shell words of `text` (quotes / escapes resolved), or None (fail
-    closed) on an unterminated quote or a trailing lone backslash."""
-    out: list = []
-    pos, n = 0, len(text)
-    while pos < n:
-        m = _SH_SPACE_RE.match(text, pos)
-        if m:
-            pos = m.end()
-            continue
-        if text[pos] == "#":  # comment to end of line
-            nl = text.find("\n", pos)
-            pos = n if nl < 0 else nl
-            continue
-        m = _SH_WORD_RE.match(text, pos)
-        if not m:
-            return None  # an unterminated quote (or lone backslash at the end)
-        val = []
-        for g in _SH_SEG_RE.finditer(m.group(0)):
-            esc, sq, dq, plain = g.groups()
-            if esc is not None:
-                val.append(esc)
-            elif sq is not None:
-                val.append(sq)
-            elif dq is not None:
-                val.append(_SH_DQ_ESC_RE.sub(r"\1", dq))
-            else:
-                val.append(plain)
-        out.append("".join(val))
-        pos = m.end()
-    return out
-
-
-def _run_words(run: str):
-    """The scan's words of one `run:` value / shell source, or None (fail
-    closed) if the tokenizer refuses it."""
-    body = _drop_comment_lines(run).replace("\\\n", " ")
-    words = _shell_words(body)
-    if words is None:
-        return None
-    return [p for w in words for p in _WORD_SPLIT_RE.split(w) if p]
-
-
-def _runs_task_runner(run: str) -> bool:
-    """True (fail closed) if `run` invokes a task runner or a shell with -c."""
-    words = _run_words(run)
-    if words is None:
-        return True
-    shell = False
-    for w in words:
-        base = w.rsplit("/", 1)[-1]
-        if base in _RUNNER_NAMES:
+def _run_denied(run: str) -> bool:
+    """True (fail closed) if a `run:` value / shell source names a task runner
+    anywhere (quote-stripped tokens) or a shell outside the one safe form."""
+    body = _drop_comment_lines(run)
+    for line in body.split("\n"):
+        toks = set(_RUN_TOKEN_SPLIT_RE.split(_RUN_QUOTE_RE.sub("", line)))
+        if toks & _RUNNER_NAMES:
             return True
-        if shell and _SHELL_C_RE.fullmatch(w):
+        if toks & _SHELL_NAMES and not _SAFE_SHELL_LINE_RE.fullmatch(line):
             return True
-        if base in _SHELL_NAMES:
-            shell = True
     return False
 
 
 class _Frag(str):
     """A followed fragment's text, carrying its parsed view: every string
-    (keys + values, `on` excluded) and every `run:` / `shell:` value."""
+    (keys + values, `on` excluded), every `run:` value and every `shell:`
+    value."""
 
     strings: tuple | list = ()
     runs: tuple | list = ()
+    shells: tuple | list = ()
 
 
-def _run_values(node, out=None) -> list:
+def _run_values(node, key: str = "run", out=None) -> list:
+    """Every value of `key` (`run` or `shell`) under `node`; a non-string
+    value is kept as its str() (so it is judged, never skipped)."""
     out = [] if out is None else out
     if isinstance(node, dict):
         for k, v in node.items():
-            if str(k) in ("run", "shell") and isinstance(v, str):
-                out.append(v)
-            _run_values(v, out)
+            if str(k) == key:
+                out.append(v if isinstance(v, str) else str(v))
+            _run_values(v, key, out)
     elif isinstance(node, list):
         for x in node:
-            _run_values(x, out)
+            _run_values(x, key, out)
     return out
 
 
 @functools.lru_cache(maxsize=512)
 def _yaml_view(text: str):
-    """(strings, run values) of a workflow / action file, `on` excluded; None
-    (fail closed) if it does not parse to a mapping."""
+    """(strings, run values, shell values) of a workflow / action file, `on`
+    excluded; None (fail closed) if it does not parse to a mapping."""
     try:
         import yaml
 
@@ -386,13 +339,17 @@ def _yaml_view(text: str):
     if not isinstance(doc, dict):
         return None
     body = {k: v for k, v in doc.items() if k not in ("on", True)}
-    return tuple(_yaml_strings(body)), tuple(_run_values(body))
+    return (
+        tuple(_yaml_strings(body)),
+        tuple(_run_values(body)),
+        tuple(_run_values(body, "shell")),
+    )
 
 
 def _script_refs(text: str, file_kind=None):
     """`_plain_refs`, or None (callers fail closed) if the text runs anything
-    from the scripts directory by bare name, names a `scripts/` glob, or has a
-    task runner in a `run:`.  `text` is a `_Frag`, a workflow / action file, or
+    from the scripts directory by bare name, names a `scripts/` glob, has a
+    `run:` that `_run_denied` refuses, or a non-built-in `shell:`.  `text` is a `_Frag`, a workflow / action file, or
     (file_kind "py" / "sh") a script's own source."""
     if _runs_from_scripts_dir(text):
         return None
@@ -402,17 +359,21 @@ def _script_refs(text: str, file_kind=None):
     if file_kind is not None:
         body = _drop_comment_lines(text)
         strings, runs = [body], ([] if file_kind == "py" else [body])
+        shells: list = []
     elif isinstance(text, _Frag):
         strings, runs = list(text.strings), list(text.runs)
+        shells = list(text.shells)
     else:
         view = _yaml_view(text)
         if view is None:
             return None
-        strings, runs = list(view[0]), list(view[1])
+        strings, runs, shells = list(view[0]), list(view[1]), list(view[2])
     if _has_scripts_glob("\n".join(strings)):
         return None
-    if any(_runs_task_runner(r) for r in runs):
+    if any(_run_denied(r) for r in runs):
         return None
+    if any(v.strip() not in _BUILTIN_SHELLS for v in shells):
+        return None  # a custom `shell:` template runs anything
     return refs
 
 
@@ -985,6 +946,7 @@ def _frag_text(node) -> str:
     f = _Frag("\n".join(strs + _uses_lines(node)) + "\n")
     f.strings = strs
     f.runs = _run_values(node)
+    f.shells = _run_values(node, "shell")
     return f
 
 
@@ -1032,9 +994,9 @@ def _step_leaks(step, root: str) -> bool:
     - a `scripts/…` file it runs (judging copy; transitively through refs and
       `scripts/` imports) names one of those files or a persistence form,
       redirects / tees (shell) or writes a file (Python), runs a glob, or
-      invokes a task runner or `sh -c` by the token scan
-      (`_runs_task_runner`: shlex words with continuations joined, each
-      word's basename), or cannot be read/parsed;
+      is refused by the deny-by-default run scan (`_run_denied`: a
+      quote-stripped runner token anywhere, or a shell outside the one safe
+      `sh file.sh args` form), or cannot be read/parsed;
     - its shape is not the expected one."""
     if not isinstance(step, dict):
         return True

@@ -2854,7 +2854,7 @@ def test_r877_r9_f2b_task_runner_in_a_run_fails_closed():
         )
         _tree(d, {"mk_a.py": "X = 1\n"})
         assert c.touches_lane(["scripts/mk_a.py"], root=d)
-        with _r9_mutant("_runs_task_runner"):
+        with _r9_mutant("_run_denied"):
             assert not c.touches_lane(["scripts/mk_a.py"], root=d)
     # a shell running a script file (no -c), or plain python, is not a runner
     for run in (
@@ -2863,13 +2863,22 @@ def test_r877_r9_f2b_task_runner_in_a_run_fails_closed():
         "sh -o pipefail scripts/x.sh",
         "python3 scripts/x.py --check",
         "# make it\necho ok",  # comment-only mention
-        'echo "make it so"',  # prose inside ONE quoted word
     ):
-        assert not c._runs_task_runner(run), run
-    # prose is never a runner: comments, names, echo text, `make` mid-line
+        assert not c._run_denied(run), run
+    # r12: prose INSIDE a run fails closed now (deny by default)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d,
+            {
+                "w.yml": R877_WRITE_WF.replace(
+                    "python3 scripts/impact_x.py", 'echo "make absence"'
+                )
+            },
+        )
+        assert c.workflow_scripts(d) is None
+    # comments and step names are never a runner
     for wf in (
         R877_WRITE_WF.replace("jobs:\n", "# make absence explicit\njobs:\n"),
-        R877_WRITE_WF.replace("python3 scripts/impact_x.py", 'echo "make absence"'),
         R877_WRITE_WF.replace(
             "steps:\n", "steps:\n      - name: make check\n" "        run: echo ok\n"
         ),
@@ -2897,8 +2906,8 @@ def test_r877_r9_new_regexes_are_linear():
         t0 = time.process_time()
         c._has_scripts_glob(line)
         assert time.process_time() - t0 < 2.0, line[:12]
-    # r11: the runner token scan on 1 MiB runs (CPU; measured worst ~2 s on
-    # this box, so the bound is 5 s: linear, with margin for a slow core)
+    # r11/r12: the deny-by-default run scan on 1 MiB runs (CPU; bound 5 s:
+    # linear, with margin for a slow core)
     for line in (
         "make " * (n // 5),
         "a" * n,
@@ -2913,9 +2922,12 @@ def test_r877_r9_new_regexes_are_linear():
         ";" * n,
         "bash" + " -o x" * (n // 5),
         "{" * n,
+        "\n" * n,  # r12: one line per char (the per-line loop)
+        "bash" + " -e" * (n // 3) + " |",  # r12: the safe-shell form, failing
+        "sh x.sh " * (n // 8),
     ):
         t0 = time.process_time()
-        c._runs_task_runner(line)
+        c._run_denied(line)
         assert time.process_time() - t0 < 5.0, line[:12]
     assert c._has_scripts_glob('python3 "$W"/scripts/*.py')
     assert c._has_scripts_glob("./scripts/{a,b}.py")
@@ -2923,20 +2935,20 @@ def test_r877_r9_new_regexes_are_linear():
 
 
 def _r11_mutant_fn(fn_name, cut, repl):
-    """Source-substitution mutant of one module function, swapped in."""
+    """Source-substitution mutant of one module function (not swapped in)."""
     import inspect
     import textwrap
 
     src = textwrap.dedent(inspect.getsource(getattr(c, fn_name)))
     assert cut in src, cut
     ns = dict(c.__dict__)
-    exec(compile(src.replace(cut, repl), f"<mutant-877-r11-{fn_name}>", "exec"), ns)
+    exec(compile(src.replace(cut, repl), f"<mutant-877-{fn_name}>", "exec"), ns)
     return ns[fn_name]
 
 
 def _r11_lane_with_run(run_block):
     """workflow_scripts on a write-holding workflow whose step is `run_block`
-    (already indented YAML for the step's `run:` key and value)."""
+    (already indented YAML for the step)."""
     import tempfile
 
     wf = R877_WRITE_WF.replace("      - run: python3 scripts/impact_x.py\n", run_block)
@@ -2946,79 +2958,102 @@ def _r11_lane_with_run(run_block):
         return c.workflow_scripts(d)
 
 
-def test_r877_r11_runner_token_scan_closes_paths_flags_wrappers():
-    # every Gemini r5 example (paths, long/extra shell flags, wrappers and
-    # their flags, quoted VAR= prefixes) fails closed in a power workflow
-    for run in (
-        "/bin/bash -c 'python3 x'",
-        "/usr/bin/env make",
-        "/usr/local/bin/just",
-        "bash --noprofile --norc -c 'python3 x'",
-        "bash -O extglob -c 'python3 x'",
-        "bash +e -c 'python3 x'",
-        "command -p make",
-        "env -i make",
-        "sudo -E bash -c 'python3 x'",
-        "timeout 300 make",
-        "nice -n 10 bash -c 'python3 x'",
-        "stdbuf -oL make",
-        "nohup make",
-        'FLAGS="-O2 -g" make',
-    ):
-        assert c._runs_task_runner(run), run
-        block = "      - run: " + json.dumps(run) + "\n"
-        assert _r11_lane_with_run(block) is None, run
-    # a backslash line continuation (block scalar, as written in a workflow)
-    cont = "      - run: |\n          FOO=1 \\\n          make check\n"
-    assert _r11_lane_with_run(cont) is None
-    # negatives stay housekeeping-derivable
-    for run in (
-        "bash scripts/x.sh",
-        "bash -e scripts/x.sh",
-        "python3 scripts/x.py --check",
-        'echo "make it so"',
-    ):
-        assert _r11_lane_with_run("      - run: " + json.dumps(run) + "\n") is not None
-    assert (
-        _r11_lane_with_run("      - run: |\n          # make it\n          echo ok\n")
-        is not None
-    )
+def _r12_step(run):
+    return "      - run: " + json.dumps(run) + "\n"
 
 
-def test_r877_r11_token_scan_mutants_are_killed():
-    # (1) basename stripping dropped → a path-qualified runner slips through
-    m1 = _r11_mutant_fn("_runs_task_runner", 'w.rsplit("/", 1)[-1]', "w")
-    assert c._runs_task_runner("/usr/local/bin/just")
-    assert not m1("/usr/local/bin/just")
-    # (2) continuation joining dropped → `\<newline>make` is one word "\nmake"
-    m2 = _r11_mutant_fn("_run_words", '.replace("\\\\\\n", " ")', "")
-    cont = "FOO=1 \\\nmake check\n"
-    assert c._runs_task_runner(cont)
-    old = c._run_words
-    c._run_words = m2
+R12_POSITIVES = (
+    # Gemini r6
+    'echo "$(make test)"',
+    'echo "`npm run build`"',
+    "make>out.log",
+    "tox</dev/null",
+    'curl -sSL "$U" | bash',
+    "bash -s -- x",
+    "bash <<EOF\npython3 x\nEOF",
+    'ma""ke',
+    "m\\ake",
+    # Gemini r5
+    "/bin/bash -c 'python3 x'",
+    "/usr/bin/env make",
+    "/usr/local/bin/just",
+    "bash --noprofile --norc -c 'python3 x'",
+    "bash -O extglob -c 'python3 x'",
+    "bash +e -c 'python3 x'",
+    "command -p make",
+    "env -i make",
+    "sudo -E bash -c 'python3 x'",
+    "timeout 300 make",
+    "nice -n 10 bash -c 'python3 x'",
+    "stdbuf -oL make",
+    "nohup make",
+    'FLAGS="-O2 -g" make',
+    "FOO=1 \\\nmake check",
+    # deliberate: prose inside a run
+    'echo "make it so"',
+)
+R12_NEGATIVES = (
+    "bash scripts/x.sh",
+    "bash -e scripts/x.sh arg",
+    "sh -o pipefail scripts/x.sh",
+    "bash -eux scripts/a/b.sh --k=v x:y",
+    "python3 scripts/x.py --check",
+    "# make it\necho ok",
+)
+
+
+def test_r877_r12_runner_rule_is_deny_by_default():
+    for run in R12_POSITIVES:
+        assert c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is None, run
+    for run in R12_NEGATIVES:
+        assert not c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is not None, run
+    # `shell:` keys: a built-in name passes, a custom template fails closed
+    for sh in ("bash", "sh", "pwsh", "powershell", "python", "cmd"):
+        step = f"      - shell: {sh}\n        run: bash scripts/x.sh\n"
+        assert _r11_lane_with_run(step) is not None, sh
+    for sh in ("perl {0}", "bash -c 'make {0}'", "python3 -u {0}"):
+        step = "      - shell: " + json.dumps(sh) + "\n        run: echo ok\n"
+        assert _r11_lane_with_run(step) is None, sh
+
+
+def test_r877_r12_deny_by_default_mutants_are_killed():
+    # (1) no quote deletion → ma""ke slips through
+    m1 = _r11_mutant_fn("_run_denied", '_RUN_QUOTE_RE.sub("", line)', "line")
+    assert c._run_denied('ma""ke') and not m1('ma""ke')
+    # (2) no `/` split → a path-qualified runner slips through
+    old = c._RUN_TOKEN_SPLIT_RE
+    c._RUN_TOKEN_SPLIT_RE = re.compile(r"[^A-Za-z0-9_.+/-]+")
     try:
-        assert not c._runs_task_runner(cont)
+        assert not c._run_denied("/usr/local/bin/just")
+        assert _r11_lane_with_run(_r12_step("/usr/local/bin/just")) is not None
     finally:
-        c._run_words = old
-    # (3) shell -c rule dropped → `bash -c '…'` (no runner word) slips through
-    m3 = _r11_mutant_fn(
-        "_runs_task_runner", "if shell and _SHELL_C_RE.fullmatch(w):", "if False:"
-    )
-    assert c._runs_task_runner("bash -c 'python3 x'")
-    assert not m3("bash -c 'python3 x'")
-    # and each survives nothing at the workflow level either
-    old = c._runs_task_runner
-    for mut, run in ((m1, "/usr/local/bin/just"), (m3, "bash -c 'python3 x'")):
-        c._runs_task_runner = mut
-        try:
-            got = _r11_lane_with_run("      - run: " + json.dumps(run) + "\n")
-            assert got is not None, run  # the mutant lets it through: KILLED
-        finally:
-            c._runs_task_runner = old
-    # the shell tokenizer itself: quotes, escapes, comments; unterminated → None
-    assert c._shell_words("a \"b c\" d\\ e 'f g' # x") == ["a", "b c", "d e", "f g"]
-    assert c._shell_words('"unterminated') is None
-    assert c._runs_task_runner('echo "unterminated')
+        c._RUN_TOKEN_SPLIT_RE = old
+    assert c._run_denied("/usr/local/bin/just")
+    # (3) the shell allow-list replaced by "any shell is fine"
+    old = c._SAFE_SHELL_LINE_RE
+    c._SAFE_SHELL_LINE_RE = re.compile(r"[\s\S]*")
+    try:
+        assert not c._run_denied('curl -sSL "$U" | bash')
+        assert _r11_lane_with_run(_r12_step('curl -sSL "$U" | bash')) is not None
+    finally:
+        c._SAFE_SHELL_LINE_RE = old
+    assert c._run_denied('curl -sSL "$U" | bash')
+
+    # (4) a custom `shell:` accepted
+    class _All(frozenset):
+        def __contains__(self, x):
+            return True
+
+    step = '      - shell: "perl {0}"\n        run: echo ok\n'
+    old = c._BUILTIN_SHELLS
+    c._BUILTIN_SHELLS = _All()
+    try:
+        assert _r11_lane_with_run(step) is not None
+    finally:
+        c._BUILTIN_SHELLS = old
+    assert _r11_lane_with_run(step) is None
 
 
 def _r877_ac1_holds(ws, root):
