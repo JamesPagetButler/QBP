@@ -3426,6 +3426,32 @@ def test_r877_r18_mutants_are_killed():
     patched("_fold_str", no_fold, ["folded"])
 
 
+R19_REORDERED = (
+    "import runpy\n" 'runpy.run_module(run_name="__main__", mod_name="scripts.x")\n'
+)
+
+
+def test_r877_r19_run_module_reads_mod_name_wherever_it_sits():
+    assert _r18_lane(R19_REORDERED)
+    for src in (
+        'import runpy\nrunpy.run_module("scripts.x")\n',
+        'import runpy\nrunpy.run_module(mod_name="scripts.x", run_name="__main__")\n',
+        "import functools, runpy\n"
+        'functools.partial(runpy.run_module, run_name="__main__", mod_name="scripts.x")\n',
+    ):
+        assert _r18_lane(src), src
+    # mutant: the old "-m + join of every constant" is KILLED by the reorder
+    old = c._run_module_text
+    c._run_module_text = lambda pos, kws: "-m " + " ".join(
+        c._call_strs(pos + [k.value for k in kws])
+    )
+    try:
+        assert not _r18_lane(R19_REORDERED)
+    finally:
+        c._run_module_text = old
+    assert _r18_lane(R19_REORDERED)
+
+
 def _r877_ac1_holds(ws, root):
     """AC1's claim under the derivation `ws`: the write-holding workflow's
     script and its import are derived (hence lane); the read-only one's is not."""

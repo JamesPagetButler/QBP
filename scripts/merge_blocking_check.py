@@ -1453,6 +1453,19 @@ def _call_strs(nodes) -> list:
     return out
 
 
+def _run_module_text(pos: list, kws: list) -> str:
+    """r19 (Gemini r11): runpy.run_module's module name — the `mod_name=`
+    keyword wherever it sits, else the first positional — read as `-m <name>`;
+    every other argument's constants are space-joined after it as usual."""
+    mod = next((k.value for k in kws if k.arg == "mod_name"), None)
+    if mod is None and pos:
+        mod = pos[0]
+    rest = [a for a in pos + [k.value for k in kws] if a is not mod]
+    name = _fold_str(mod) if mod is not None else None
+    head = "-m " + name if name is not None else ""
+    return " ".join([head] + _call_strs(rest))
+
+
 def _follow_py_refs(text: str):
     """r17/r18: `scripts/` refs a followed Python script passes to a spawn call
     (`_SPAWN_CALLS`, os.exec* / os.spawn* / os.posix_spawn*), matched by
@@ -1489,15 +1502,16 @@ def _follow_py_refs(text: str):
             if not isinstance(node, ast.Call):
                 continue
             target = resolve(node.func)
-            args = list(node.args) + [k.value for k in node.keywords]
+            pos, kws = list(node.args), list(node.keywords)
             if target == _PARTIAL and node.args:
                 target = resolve(node.args[0])
-                args = list(node.args[1:]) + [k.value for k in node.keywords]
+                pos = pos[1:]
             if target is None or not _is_spawn_call(*target):
                 continue
-            joined = " ".join(_call_strs(args))
             if target == _RUN_MODULE:
-                joined = "-m " + joined
+                joined = _run_module_text(pos, kws)
+            else:
+                joined = " ".join(_call_strs(pos + [k.value for k in kws]))
             refs = _plain_refs(joined)
             if refs is None:
                 return None
