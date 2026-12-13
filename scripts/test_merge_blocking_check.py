@@ -2041,7 +2041,7 @@ def _r877_mutant_lane_only():
 
     src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
     start = src.index("    try:\n        names = sorted(os.listdir(")
-    end = src.index("    todo = [p for p in found")
+    end = src.index("    real_scripts = os.path.realpath(")  # r20: the follow loop
     mutated = src[:start] + src[end:]
     for call in (
         "_text_has_power(",
@@ -3211,14 +3211,18 @@ def test_r877_r15_refs_are_normalised_and_escapes_fail_closed():
 
 
 def test_r877_r15_normalisation_mutant_is_killed():
+    # r20: for a file that EXISTS the follow loop's realpath step also maps
+    # `scripts/../scripts/x` onto `scripts/x`; the ref normalisation is what
+    # covers a file the PR ADDS (no file yet, nothing to resolve)
+    run = "python3 scripts/../scripts/new.py"
     old = c._norm_ref
     c._norm_ref = lambda r: r  # mutant: no normalisation, no escape check
     try:
-        _, lane = _r877_r15_lane("python3 scripts/../scripts/other.py")
+        _, lane = _r877_r15_lane(run, "scripts/new.py")
         assert not lane  # the r14 fail-open comes back
     finally:
         c._norm_ref = old
-    _, lane = _r877_r15_lane("python3 scripts/../scripts/other.py")
+    _, lane = _r877_r15_lane(run, "scripts/new.py")
     assert lane
 
 
@@ -3450,6 +3454,149 @@ def test_r877_r19_run_module_reads_mod_name_wherever_it_sits():
     finally:
         c._run_module_text = old
     assert _r18_lane(R19_REORDERED)
+
+
+def _r20_derive(run, files, links=None):
+    """(derived, {path: lane}) for a write-holding workflow running `run`, with
+    nested scripts/ `files` {relpath: text} and `links` {relpath: target}."""
+    import tempfile
+
+    wf = R877_WRITE_WF.replace("python3 scripts/impact_x.py", run)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        for rel, text in files.items():
+            full = os.path.join(d, "scripts", rel)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w") as fh:
+                fh.write(text)
+        for rel, target in (links or {}).items():
+            full = os.path.join(d, "scripts", rel)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            os.symlink(
+                target if os.path.isabs(target) else os.path.join(d, target), full
+            )
+        derived = c.workflow_scripts(d)
+        names = list(files) + list(links or {}) + ["other.py"]
+        lane = {n: c.touches_lane([f"scripts/{n}"], root=d) for n in names}
+        return derived, lane
+
+
+R20_RUN = "python3 scripts/impact_x.py"
+
+
+def test_r877_r20_too_large_script_fails_closed_not_crashes():
+    big = "x = " + "-" * 100_000 + "1\n"
+    derived, lane = _r20_derive(R20_RUN, {"impact_x.py": big})
+    assert derived is None and lane["other.py"]
+    assert c._script_imports(big, ".") is None
+
+
+R20_IMPORTS = {
+    # B5-B8: dotted, from-scripts, package submodule, relative
+    "import scripts.t\n": "t.py",
+    "from scripts import t\n": "t.py",
+    "import pk.sub\n": "pk/sub.py",
+    "from pk import sub\n": "pk/sub.py",
+    "from . import t\n": "t.py",
+}
+
+
+def test_r877_r20_dotted_package_and_relative_imports_are_followed():
+    base = {"t.py": "X = 1\n", "pk/__init__.py": "", "pk/sub.py": "X = 1\n"}
+    for src, want in R20_IMPORTS.items():
+        _, lane = _r20_derive(R20_RUN, dict(base, **{"impact_x.py": src}))
+        assert lane[want], src
+    # relative from inside a package, and a stdlib import stays out
+    files = dict(base, **{"impact_x.py": "import pk.sub\n"})
+    files["pk/sub.py"] = "from .inner import m\nfrom .. import t\nimport os\n"
+    files["pk/inner/__init__.py"] = ""
+    files["pk/inner/m.py"] = "X = 1\n"
+    derived, lane = _r20_derive(R20_RUN, files)
+    assert lane["pk/inner/m.py"] and lane["t.py"] and not lane["other.py"]
+    # mutant: the r17 first-component-only import resolution (KILLED)
+    old = c._script_imports
+
+    def first_component_only(text, root, path=None):
+        import ast as _ast
+
+        out = set()
+        for node in _ast.walk(_ast.parse(text)):
+            names = []
+            if isinstance(node, _ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, _ast.ImportFrom) and node.module and not node.level:
+                names = [node.module]
+            for n in names:
+                cand = f"scripts/{n.split('.')[0]}.py"
+                if os.path.isfile(os.path.join(root, cand)):
+                    out.add(cand)
+        return out
+
+    c._script_imports = first_component_only
+    try:
+        for src in ("import scripts.t\n", "import pk.sub\n", "from . import t\n"):
+            _, lane = _r20_derive(R20_RUN, dict(base, **{"impact_x.py": src}))
+            want = R20_IMPORTS[src]
+            assert not lane[want], src
+    finally:
+        c._script_imports = old
+
+
+def test_r877_r20_extensionless_files_follow_by_shebang():
+    callee = {"y.py": "X = 1\n"}
+    # B23: a python-shebang tool run directly; B24: an sh-shebang tool
+    for run, tool in (
+        ("scripts/tool", "#!/usr/bin/env python3\nimport y\n"),
+        ("scripts/tool", "#!/bin/bash\npython3 scripts/y.py\n"),
+        ("scripts/tool", "#!/usr/bin/env -S bash -e\npython3 scripts/y.py\n"),
+        ("python3 scripts/tool", "import y\n"),  # no shebang, run by python
+    ):
+        derived, lane = _r20_derive(run, dict(callee, tool=tool))
+        assert derived is not None and lane["y.py"], (run, tool)
+    # a shebang naming another interpreter, or no shebang and not run by
+    # python and not data → fail closed; a data file is fine
+    for run, tool in (
+        ("scripts/tool", "#!/usr/bin/perl\nprint 1;\n"),
+        ("scripts/tool", "echo hi\n"),
+    ):
+        derived, _ = _r20_derive(run, {"tool": tool})
+        assert derived is None, tool
+    derived, _ = _r20_derive(
+        "python3 scripts/x.py scripts/conf.json", {"conf.json": "{}"}
+    )
+    assert derived is not None
+    # mutant: non-.py/.sh files treated as data (no shebang follow) — KILLED
+    old = c._follow_kind
+    c._follow_kind = lambda p, t: (
+        "py" if p.endswith(".py") else ("sh" if p.endswith(".sh") else "data")
+    )
+    try:
+        _, lane = _r20_derive(
+            "scripts/tool", dict(callee, tool="#!/bin/sh\npython3 scripts/y.py\n")
+        )
+        assert not lane["y.py"]
+    finally:
+        c._follow_kind = old
+
+
+def test_r877_r20_symlink_escape_fails_closed():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as out:
+        with open(os.path.join(out, "x.py"), "w") as fh:
+            fh.write("X = 1\n")
+        # B11: scripts/esc.py → a file outside the repo
+        derived, lane = _r20_derive(
+            "python3 scripts/esc.py", {}, {"esc.py": os.path.join(out, "x.py")}
+        )
+        assert derived is None and lane["other.py"]
+    # a link that stays inside scripts/ adds its target (same execution)
+    derived, lane = _r20_derive(
+        "python3 scripts/alias.py",
+        {"real.py": "X = 1\n"},
+        {"alias.py": "scripts/real.py"},
+    )
+    assert derived is not None and lane["real.py"] and lane["alias.py"]
 
 
 def _r877_ac1_holds(ws, root):

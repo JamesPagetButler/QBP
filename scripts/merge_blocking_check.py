@@ -155,13 +155,20 @@ LANE_WORKFLOWS = (
 #      STATE, _PERSIST_RE forms, any `>`/tee in a run: or shell script, any
 #      .write()/os.system/shutil.copy in a Python script, any action but a
 #      non-persisting checkout.
-#  R2. Paths built at run time: `cd "$VAR"`, `python3 "$S"`, `-m "$M"`, a
-#      script name read from a file or an env var, `find`/`ls scripts` piped to
-#      an interpreter (a bare `scripts` directory with no `/` + glob).
+#  R2. Paths built at run time: `cd "$VAR"`, `cd "$(dirname "$0")"; ./t.sh`,
+#      `python3 "$S"`, `-m "$M"`, a script name read from a file or an env
+#      var, `find`/`ls scripts` piped to an interpreter (a bare `scripts`
+#      directory with no `/` + glob).
 #  R3. A script running another `scripts/` file through a computed path or
-#      another mechanism (a computed subprocess argument, `importlib` with a
-#      computed name, exec of read text); literal paths in subprocess / os /
-#      runpy calls and in shell scripts are followed.
+#      another mechanism: a spawn through a variable (`cmd = [...];
+#      subprocess.run(cmd)`), an alias assignment (`r = subprocess.run`),
+#      `__import__("subprocess")`, a star-import (`from subprocess import *`),
+#      `importlib` with a computed name, exec of read text.  Followed: literal
+#      paths in subprocess / os / runpy / asyncio / pty spawn calls (direct,
+#      aliased module, `from … import`, functools.partial), in shell scripts,
+#      and imports (dotted, package, relative).  (Measured 2026-12-13: 46
+#      spawn calls with a non-constant argument sit in followed scripts, so
+#      failing closed on them would void the derivation.)
 #  R4. Cross-run channels into a power job: artifacts / caches from another
 #      run or workflow (workflow_run, actions/cache restore keys), and state
 #      left on a self-hosted runner.
@@ -362,16 +369,18 @@ def _yaml_view(text: str):
         import yaml
 
         doc = yaml.safe_load(text)
-    except Exception:
+        if not isinstance(doc, dict):
+            return None
+        body = {k: v for k, v in doc.items() if k not in ("on", True)}
+        # r20: the recursive walks sit inside the guard too (a deep tree
+        # that parsed must not crash the judge)
+        return (
+            tuple(_yaml_strings(body)),
+            tuple(_run_values(body)),
+            tuple(_run_values(body, "shell")),
+        )
+    except Exception:  # incl. RecursionError, MemoryError
         return None
-    if not isinstance(doc, dict):
-        return None
-    body = {k: v for k, v in doc.items() if k not in ("on", True)}
-    return (
-        tuple(_yaml_strings(body)),
-        tuple(_run_values(body)),
-        tuple(_run_values(body, "shell")),
-    )
 
 
 def _script_refs(text: str, file_kind=None):
@@ -910,23 +919,73 @@ def _read(path: str):
         return None
 
 
-def _script_imports(text: str, root: str):
-    """`scripts/<m>.py` modules imported by a script, or None if unparseable."""
+_PY_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _module_files(root: str, parts: list) -> set:
+    """r20: the `scripts/` files importing the dotted module `parts` (relative
+    to scripts/) executes: every enclosing package's __init__.py plus the
+    module itself as `….py` or `…/__init__.py` — whichever exist."""
+    out: set = set()
+    d = "scripts"
+    for i, part in enumerate(parts):
+        if not _PY_IDENT_RE.fullmatch(part):
+            return out
+        d = f"{d}/{part}"
+        init = f"{d}/__init__.py"
+        if os.path.isfile(os.path.join(root, init)):
+            out.add(init)
+        if i == len(parts) - 1 and os.path.isfile(os.path.join(root, d + ".py")):
+            out.add(d + ".py")
+    return out
+
+
+def _module_roots(parts: list) -> list:
+    """The ways a dotted name can land under scripts/: with scripts/ itself
+    on sys.path (`python3 scripts/x.py` → `import pk.sub`), or from the repo
+    root as the `scripts` package (`import scripts.t`)."""
+    roots = [parts]
+    if parts and parts[0] == "scripts":
+        roots.append(parts[1:])
+    return roots
+
+
+def _script_imports(text: str, root: str, path=None):
+    """`scripts/` files a script's imports execute, or None if unparseable
+    (r20: a too-deep / too-large tree — RecursionError, MemoryError — too).
+    r20 (code review B5-B8): full dotted names (`import scripts.t`,
+    `import pk.sub`), `from M import n` as module M and as submodule M.n, and
+    relative imports (`from . import t`) resolved against `path`'s package.
+    A name resolving to nothing under scripts/ is not a scripts import."""
     try:
         tree = ast.parse(text)
-    except (SyntaxError, ValueError):
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
         return None
-    out = set()
+    pkg = posixpath.dirname(path).split("/")[1:] if path else None
+    out: set = set()
     for node in ast.walk(tree):
-        names = []
+        targets = []  # dotted parts relative to a module root
         if isinstance(node, ast.Import):
-            names = [a.name for a in node.names]
-        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
-            names = [node.module]
-        for n in names:
-            cand = f"scripts/{n.split('.')[0]}.py"
-            if os.path.isfile(os.path.join(root, cand)):
-                out.add(cand)
+            targets = [a.name.split(".") for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            mod = node.module.split(".") if node.module else []
+            if node.level:
+                if pkg is None or node.level - 1 > len(pkg):
+                    continue  # no anchor, or climbs above scripts/: not ours
+                base = pkg[: len(pkg) - (node.level - 1)]
+                parts = base + mod
+                targets = [parts] + [parts + [a.name] for a in node.names]
+                for t in targets:
+                    out |= _module_files(root, t)
+                continue
+            targets = [mod] + [mod + [a.name] for a in node.names if mod]
+        for t in targets:
+            for r in _module_roots(t):
+                out |= _module_files(root, r)
+                if r is not t and os.path.isfile(
+                    os.path.join(root, "scripts/__init__.py")
+                ):
+                    out.add("scripts/__init__.py")
     return out
 
 
@@ -1074,7 +1133,7 @@ def _step_leaks(step, root: str) -> bool:
             return True
         todo.update(more)
         if ref.endswith(".py"):
-            imps = _script_imports(t, root)
+            imps = _script_imports(t, root, ref)
             if imps is None:
                 return True
             todo.update(imps)
@@ -1304,6 +1363,55 @@ def _local_action_scripts(root: str, texts):
     return found
 
 
+# r20 (code review): a followed file that is neither .py nor .sh is read by its
+# shebang; with none it is data (allow-listed extension), a Python script when
+# something runs it as `python… scripts/<it>`, and otherwise fails closed.
+_DATA_EXTS = frozenset({".json", ".yml", ".yaml", ".toml", ".txt", ".md", ".csv"})
+_PY_INVOKE_RE = re.compile(
+    r"(?<![\w.-])python[0-9.]*(?:[ \t]+-[A-Za-z]+)*[ \t]+[\"']?(?:\./)?"
+    r"(scripts/[A-Za-z0-9_./-]*[A-Za-z0-9_])"
+)
+
+
+def _py_invoked(text: str) -> set:
+    """Normalised `scripts/` paths `text` runs with a python interpreter."""
+    out = set()
+    for ref in _PY_INVOKE_RE.findall(text):
+        n = _norm_ref(ref)
+        if n is not None:
+            out.add(n)
+    return out
+
+
+def _follow_kind(path: str, text: str) -> str:
+    """ "py" / "sh" / "data" / "unknown" (no shebang, not data) / "deny" (a
+    shebang naming an interpreter the follow cannot read)."""
+    ext = posixpath.splitext(path)[1].lower()
+    if ext == ".py":
+        return "py"
+    if ext == ".sh":
+        return "sh"
+    first = text.split("\n", 1)[0]
+    if first.startswith("#!"):
+        toks = first[2:].split()
+        if not toks:
+            return "deny"
+        name = posixpath.basename(toks[0])
+        if name == "env":
+            rest = [t for t in toks[1:] if not t.startswith("-") and "=" not in t]
+            if not rest:
+                return "deny"
+            name = posixpath.basename(rest[0])
+        if name.startswith("python"):
+            return "py"
+        if name in _SHELL_NAMES:
+            return "sh"
+        return "deny"
+    if ext in _DATA_EXTS:
+        return "data"
+    return "unknown"
+
+
 def workflow_scripts(root: str = REPO_ROOT):
     """`scripts/…` paths the lane workflows, the power workflows AND the power
     composite actions (`_power_action_scripts`) reference, plus those of every
@@ -1369,28 +1477,72 @@ def workflow_scripts(root: str = REPO_ROOT):
     # source names, under the same deny-by-default run scan and glob check as a
     # run: (`_script_refs(…, file_kind="sh")`).  Any unreadable / unparseable /
     # refused file, or a ref escaping scripts/ → None (fail closed).
-    todo = [p for p in found if p.endswith((".py", ".sh"))]
-    while todo:
+    # r20 (code review): every file in `found` is followed by its kind
+    # (`_follow_kind`: extension, else shebang, else data / python-invoked /
+    # fail closed); a file inside scripts/ whose real path leaves scripts/ (a
+    # symlink escape) fails closed, and one pointing elsewhere inside scripts/
+    # adds its target too (an edit to the target is the same execution).
+    real_scripts = os.path.realpath(os.path.join(root, "scripts"))
+    py_invoked: set = set()
+    for t in power_texts:
+        py_invoked |= _py_invoked(t)
+    todo = sorted(found)
+    deferred: list = []
+    done: set = set()
+    while todo or deferred:
+        if not todo:
+            # a no-shebang, non-data file: python only if something runs it so
+            ready = [d for d in deferred if d in py_invoked]
+            if not ready:
+                return None
+            deferred = [d for d in deferred if d not in py_invoked]
+            todo.extend(ready)
+            for r in ready:
+                done.discard(r)
         p = todo.pop()
-        if not os.path.isfile(os.path.join(root, p)):
+        if p in done:
+            continue
+        done.add(p)
+        full = os.path.join(root, p)
+        if not os.path.isfile(full):
             continue  # a referenced path that is not a file (fragment / prose)
-        text = _read(os.path.join(root, p))
+        rp = os.path.realpath(full)
+        if os.path.commonpath([rp, real_scripts]) != real_scripts:
+            return None  # resolves outside scripts/ (symlink escape)
+        target = "scripts/" + os.path.relpath(rp, real_scripts).replace(os.sep, "/")
+        if target != p and target not in found:
+            found.add(target)
+            todo.append(target)
+        text = _read(full)
         if text is None:
             return None
-        if p.endswith(".py"):
-            imports = _script_imports(text, root)
+        kind = _follow_kind(p, text)
+        if kind == "unknown" and p in py_invoked:
+            kind = "py"
+        if kind == "deny":
+            return None
+        if kind == "data":
+            continue
+        if kind == "unknown":
+            deferred.append(p)
+            continue
+        if kind == "py":
+            imports = _script_imports(text, root, p)
             literal = _follow_py_refs(text)
-            if imports is None or literal is None:
+            spawn_texts = _spawn_call_texts(text)
+            if imports is None or literal is None or spawn_texts is None:
                 return None
+            for t in spawn_texts:
+                py_invoked |= _py_invoked(t)
             new = imports | literal
         else:
             new = _follow_sh_refs(text)
             if new is None:
                 return None
+            py_invoked |= _py_invoked(_drop_comment_lines(text))
         for m in new - found:
             found.add(m)
-            if m.endswith((".py", ".sh")):
-                todo.append(m)
+            todo.append(m)
     return found
 
 
@@ -1468,13 +1620,29 @@ def _run_module_text(pos: list, kws: list) -> str:
 
 def _follow_py_refs(text: str):
     """r17/r18: `scripts/` refs a followed Python script passes to a spawn call
+    (see `_spawn_call_texts`); None (fail closed) on a SyntaxError / too-deep
+    tree, or a ref in such a call escaping scripts/."""
+    texts = _spawn_call_texts(text)
+    if texts is None:
+        return None
+    out: set = set()
+    for joined in texts:
+        refs = _plain_refs(joined)
+        if refs is None:
+            return None
+        out |= refs
+    return out
+
+
+def _spawn_call_texts(text: str):
+    """r17/r18: the text each spawn call in a Python script passes
     (`_SPAWN_CALLS`, os.exec* / os.spawn* / os.posix_spawn*), matched by
     `mod.fn(...)` (module aliases followed) or a direct `from mod import fn
     [as x]`; also `functools.partial(<spawn fn>, …)`.  The (folded) string
     constants in a call's arguments are space-joined and read with
     `_plain_refs` (so `["python3", "-m", "scripts.x"]` maps too); for
-    `runpy.run_module` they are read as `-m <name>`.  None (fail closed) on a
-    SyntaxError / too-deep tree, or a ref in such a call escaping scripts/."""
+    `runpy.run_module` they are read as `-m <name>`.  A list of those joined
+    texts, or None on a SyntaxError / too-deep tree."""
     try:
         tree = ast.parse(text)
         mod_alias: dict = {}
@@ -1497,7 +1665,7 @@ def _follow_py_refs(text: str):
                 return direct[f.id]
             return None
 
-        out: set = set()
+        out: list = []
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
@@ -1512,10 +1680,7 @@ def _follow_py_refs(text: str):
                 joined = _run_module_text(pos, kws)
             else:
                 joined = " ".join(_call_strs(pos + [k.value for k in kws]))
-            refs = _plain_refs(joined)
-            if refs is None:
-                return None
-            out |= refs
+            out.append(joined)
         return out
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return None
@@ -1615,7 +1780,10 @@ def is_theory_bearing(labels, changed) -> bool:
 
 
 def touches_lane(changed, root: str = REPO_ROOT) -> bool:
-    derived = workflow_scripts(root)
+    try:
+        derived = workflow_scripts(root)
+    except (RecursionError, MemoryError):
+        derived = None  # r20 backstop: never crash the judge; fail closed
     for raw in changed:
         # r15/r16: normalise once; EVERY check below sees the normal path
         # (`./.github/workflows/x.yml` is `.github/workflows/x.yml`)
