@@ -4,6 +4,7 @@
 Run: python3 scripts/test_merge_blocking_check.py   (also pytest-collectable)
 """
 
+import json
 import os
 import re
 import subprocess
@@ -736,7 +737,7 @@ def _child_cpu():
 
 # a wall-clock bound only to catch a true hang; generous, so a thermal pause
 # cannot trip it.  The real timing limit is the CPU assertion beside it.
-HANG_GUARD_S = 600
+HANG_GUARD_S = 120
 
 
 def test_r5_f4_f6_symlink_and_unreadable_head_workflow_are_lane():
@@ -2705,7 +2706,8 @@ def _r9_sibling_lane(step, files=None):
         if files:
             _tree(d, files)
         derived = c.workflow_scripts(d)
-        assert derived is not None, step
+        if derived is None:
+            return True  # r11: failed closed (e.g. `npm` is a runner word) → all lane
         return "scripts/lint_ro.py" in derived
 
 
@@ -2852,15 +2854,18 @@ def test_r877_r9_f2b_task_runner_in_a_run_fails_closed():
         )
         _tree(d, {"mk_a.py": "X = 1\n"})
         assert c.touches_lane(["scripts/mk_a.py"], root=d)
-        with _r9_mutant("_RUNNER_RE"):
+        with _r9_mutant("_runs_task_runner"):
             assert not c.touches_lane(["scripts/mk_a.py"], root=d)
-    # a shell running a script file (no -c) is not a runner
+    # a shell running a script file (no -c), or plain python, is not a runner
     for run in (
         "bash scripts/x.sh",
         "bash -e scripts/x.sh",
         "sh -o pipefail scripts/x.sh",
+        "python3 scripts/x.py --check",
+        "# make it\necho ok",  # comment-only mention
+        'echo "make it so"',  # prose inside ONE quoted word
     ):
-        assert not c._RUNNER_RE.search(run), run
+        assert not c._runs_task_runner(run), run
     # prose is never a runner: comments, names, echo text, `make` mid-line
     for wf in (
         R877_WRITE_WF.replace("jobs:\n", "# make absence explicit\njobs:\n"),
@@ -2879,22 +2884,11 @@ def test_r877_r9_new_regexes_are_linear():
 
     n = 1 << 20
     for rx, line in (
-        (c._RUNNER_RE, "sudo " * (n // 5)),
-        (c._RUNNER_RE, ";" * n),
-        (c._RUNNER_RE, "do " * (n // 3)),
         (c._TOKEN_SPLIT_RE, "scripts/" + "a" * n),
         (c._TOKEN_SPLIT_RE, "scripts/" * (n // 8)),
         (c._PERSIST_RE, "gpg " * (n // 4)),
         (c._PERSIST_RE, "gh " * (n // 3)),
         (c._PY_WRITE_RE, ".write " * (n // 7)),
-        # r10 alternatives: assignment prefixes, shell flags with no -c, braces
-        (c._RUNNER_RE, "FOO=bar " * (n // 8)),
-        (c._RUNNER_RE, "a=" * (n // 2)),
-        (c._RUNNER_RE, "bash" + " -o x" * (n // 5)),
-        (c._RUNNER_RE, "bash" + " -o -o" * (n // 6)),
-        (c._RUNNER_RE, "bash" + " -euo x" * (n // 7)),
-        (c._RUNNER_RE, "sh" + " -e" * (n // 3)),
-        (c._RUNNER_RE, "{" * n),
     ):
         t0 = time.process_time()
         rx.search(line)
@@ -2903,9 +2897,128 @@ def test_r877_r9_new_regexes_are_linear():
         t0 = time.process_time()
         c._has_scripts_glob(line)
         assert time.process_time() - t0 < 2.0, line[:12]
+    # r11: the runner token scan on 1 MiB runs (CPU; measured worst ~2 s on
+    # this box, so the bound is 5 s: linear, with margin for a slow core)
+    for line in (
+        "make " * (n // 5),
+        "a" * n,
+        '"' + "a" * n + '"',
+        '"' + "a" * n,  # unterminated → None → fail closed
+        "x \\\n" * (n // 4),
+        "'" * n,
+        '"' * n,
+        "\\" * n,
+        "#" * n,
+        "sudo " * (n // 5),
+        ";" * n,
+        "bash" + " -o x" * (n // 5),
+        "{" * n,
+    ):
+        t0 = time.process_time()
+        c._runs_task_runner(line)
+        assert time.process_time() - t0 < 5.0, line[:12]
     assert c._has_scripts_glob('python3 "$W"/scripts/*.py')
     assert c._has_scripts_glob("./scripts/{a,b}.py")
     assert not c._has_scripts_glob("python3 scripts/a.py && echo '*'")
+
+
+def _r11_mutant_fn(fn_name, cut, repl):
+    """Source-substitution mutant of one module function, swapped in."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(getattr(c, fn_name)))
+    assert cut in src, cut
+    ns = dict(c.__dict__)
+    exec(compile(src.replace(cut, repl), f"<mutant-877-r11-{fn_name}>", "exec"), ns)
+    return ns[fn_name]
+
+
+def _r11_lane_with_run(run_block):
+    """workflow_scripts on a write-holding workflow whose step is `run_block`
+    (already indented YAML for the step's `run:` key and value)."""
+    import tempfile
+
+    wf = R877_WRITE_WF.replace("      - run: python3 scripts/impact_x.py\n", run_block)
+    assert wf != R877_WRITE_WF
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        return c.workflow_scripts(d)
+
+
+def test_r877_r11_runner_token_scan_closes_paths_flags_wrappers():
+    # every Gemini r5 example (paths, long/extra shell flags, wrappers and
+    # their flags, quoted VAR= prefixes) fails closed in a power workflow
+    for run in (
+        "/bin/bash -c 'python3 x'",
+        "/usr/bin/env make",
+        "/usr/local/bin/just",
+        "bash --noprofile --norc -c 'python3 x'",
+        "bash -O extglob -c 'python3 x'",
+        "bash +e -c 'python3 x'",
+        "command -p make",
+        "env -i make",
+        "sudo -E bash -c 'python3 x'",
+        "timeout 300 make",
+        "nice -n 10 bash -c 'python3 x'",
+        "stdbuf -oL make",
+        "nohup make",
+        'FLAGS="-O2 -g" make',
+    ):
+        assert c._runs_task_runner(run), run
+        block = "      - run: " + json.dumps(run) + "\n"
+        assert _r11_lane_with_run(block) is None, run
+    # a backslash line continuation (block scalar, as written in a workflow)
+    cont = "      - run: |\n          FOO=1 \\\n          make check\n"
+    assert _r11_lane_with_run(cont) is None
+    # negatives stay housekeeping-derivable
+    for run in (
+        "bash scripts/x.sh",
+        "bash -e scripts/x.sh",
+        "python3 scripts/x.py --check",
+        'echo "make it so"',
+    ):
+        assert _r11_lane_with_run("      - run: " + json.dumps(run) + "\n") is not None
+    assert (
+        _r11_lane_with_run("      - run: |\n          # make it\n          echo ok\n")
+        is not None
+    )
+
+
+def test_r877_r11_token_scan_mutants_are_killed():
+    # (1) basename stripping dropped → a path-qualified runner slips through
+    m1 = _r11_mutant_fn("_runs_task_runner", 'w.rsplit("/", 1)[-1]', "w")
+    assert c._runs_task_runner("/usr/local/bin/just")
+    assert not m1("/usr/local/bin/just")
+    # (2) continuation joining dropped → `\<newline>make` is one word "\nmake"
+    m2 = _r11_mutant_fn("_run_words", '.replace("\\\\\\n", " ")', "")
+    cont = "FOO=1 \\\nmake check\n"
+    assert c._runs_task_runner(cont)
+    old = c._run_words
+    c._run_words = m2
+    try:
+        assert not c._runs_task_runner(cont)
+    finally:
+        c._run_words = old
+    # (3) shell -c rule dropped → `bash -c '…'` (no runner word) slips through
+    m3 = _r11_mutant_fn(
+        "_runs_task_runner", "if shell and _SHELL_C_RE.fullmatch(w):", "if False:"
+    )
+    assert c._runs_task_runner("bash -c 'python3 x'")
+    assert not m3("bash -c 'python3 x'")
+    # and each survives nothing at the workflow level either
+    old = c._runs_task_runner
+    for mut, run in ((m1, "/usr/local/bin/just"), (m3, "bash -c 'python3 x'")):
+        c._runs_task_runner = mut
+        try:
+            got = _r11_lane_with_run("      - run: " + json.dumps(run) + "\n")
+            assert got is not None, run  # the mutant lets it through: KILLED
+        finally:
+            c._runs_task_runner = old
+    # the shell tokenizer itself: quotes, escapes, comments; unterminated → None
+    assert c._shell_words("a \"b c\" d\\ e 'f g' # x") == ["a", "b c", "d e", "f g"]
+    assert c._shell_words('"unterminated') is None
+    assert c._runs_task_runner('echo "unterminated')
 
 
 def _r877_ac1_holds(ws, root):
