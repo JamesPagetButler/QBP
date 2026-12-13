@@ -292,9 +292,9 @@ theorem half_ratio_universal : checkHalfRatio = true := by
 -- SECTION 7: EVAL CHECKS
 -- ═══════════════════════════════════════════════════════════
 
-#eval checkMomentExponents          -- expect: true
-#eval checkConvergenceOrdering      -- expect: true
-#eval checkCorrelationConstraint    -- expect: true
-#eval checkGrowthExponent           -- expect: true
-#eval checkThreeMoments             -- expect: true
-#eval checkHalfRatio                -- expect: true
+-- (#836: build-time `#eval checkMomentExponents` removed from this default-target module; kernel-checked by `moment_scaling_hierarchy`)
+-- (#836: build-time `#eval checkConvergenceOrdering` removed from this default-target module; kernel-checked by `convergence_ordering`)
+-- (#836: build-time `#eval checkCorrelationConstraint` removed from this default-target module; kernel-checked by `variation_correlation`)
+-- (#836: build-time `#eval checkGrowthExponent` removed from this default-target module; kernel-checked by `growth_enhancement`)
+-- (#836: build-time `#eval checkThreeMoments` removed from this default-target module; kernel-checked by `three_moments_dim_imH`)
+-- (#836: build-time `#eval checkHalfRatio` removed from this default-target module; kernel-checked by `half_ratio_universal`)

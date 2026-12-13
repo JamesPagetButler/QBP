@@ -454,14 +454,14 @@ theorem eigenspace_gauge_match : checkEigenspaceDimensions = true := by
 -- SECTION 8: EVAL CHECKS
 -- ═══════════════════════════════════════════════════════════
 
-#eval checkQuaternionClosure          -- expect: true
-#eval checkQuaternionTable            -- expect: true
-#eval checkSU2CommutationRelations    -- expect: true
-#eval checkSU2Casimir                 -- expect: true
-#eval checkTimeReversalSquare         -- expect: true
-#eval checkKramersOrthogonality       -- expect: true
-#eval checkKramersDegeneracy          -- expect: true
-#eval checkHurwitzQuaternion          -- expect: true
-#eval checkHurwitzFailsSedenion       -- expect: true
-#eval checkDoubleCover                -- expect: true
-#eval checkEigenspaceDimensions       -- expect: true
+-- (#836: build-time `#eval checkQuaternionClosure` removed from this default-target module; kernel-checked by `quaternion_closure`)
+-- (#836: build-time `#eval checkQuaternionTable` removed from this default-target module; kernel-checked by `quaternion_table`)
+-- (#836: build-time `#eval checkSU2CommutationRelations` removed from this default-target module; kernel-checked by `su2_commutation`)
+-- (#836: build-time `#eval checkSU2Casimir` removed from this default-target module; kernel-checked by `su2_casimir`)
+-- (#836: build-time `#eval checkTimeReversalSquare` removed from this default-target module; kernel-checked by `time_reversal_square_minus_one`)
+-- (#836: build-time `#eval checkKramersOrthogonality` removed from this default-target module; kernel-checked by `kramers_orthogonality`)
+-- (#836: build-time `#eval checkKramersDegeneracy` removed from this default-target module; kernel-checked by `kramers_degeneracy`)
+-- (#836: build-time `#eval checkHurwitzQuaternion` removed from this default-target module; kernel-checked by `hurwitz_quaternion`)
+-- (#836: build-time `#eval checkHurwitzFailsSedenion` removed from this default-target module; kernel-checked by `hurwitz_fails_sedenion`)
+-- (#836: build-time `#eval checkDoubleCover` removed from this default-target module; kernel-checked by `double_cover_z2`)
+-- (#836: build-time `#eval checkEigenspaceDimensions` removed from this default-target module; kernel-checked by `eigenspace_gauge_match`)

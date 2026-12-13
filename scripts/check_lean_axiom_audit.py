@@ -34,15 +34,19 @@ or `initialize` block of an audited module can change what it computes or prints
   * a constant that is referenced but absent from the loaded environment (DANGLING) fails the
     run instead of counting as axiom-free (Red Team r3), so an inconsistent .olean set (a module
     replaced by a compile that lacks a constant its dependents use) cannot pass silently.
-KNOWN LIMIT, STATED PRECISELY (Red Team r3 finding S1, "olean substitution"; closure pending a
-beekeeper threat-model ruling, tracked in issue #836): the gate audits the
-.olean files the compile job hands over, NOT the sources. Code that runs at build time in any
-audited module (`#eval`, `run_cmd`, `run_elab`, `run_meta`, an elaborator or `initialize`) can
-replace another module's .olean with a VALID compile of different source (e.g. a clean version
-of a module that `lake build` compiled with a `sorry`): the audit then PASSES with coverage
-satisfied, although `lake build` warned about the `sorry`. A kernel re-check (lean4checker)
-would not catch this either, because the substitute is well-typed; what is missing is a
-source <-> .olean binding. Nine proofs/ files use `#eval` today (all pure computations).
+FORMER LIMIT S1 ("olean substitution", PR #829 Red Team r3), CLOSED BY THE BUILD-EXECUTION GATE (issue
+#836, beekeeper decision 2026-11-25, option 1): this audit still checks the .olean files the compile
+job hands over, not the sources, so build-time code in an audited module could once replace another
+module's .olean with a VALID compile of different source (the audit then passed although `lake build`
+warned about a `sorry`; a kernel re-check would not catch it, the substitute being well-typed). The
+closure is a SOURCE gate, tools/lean-gate/check_build_exec.py, run in CI before the audit: Lean's own
+parser (never elaboration) refuses, in every default-target module, `#eval` (all variants), `run_cmd`,
+`run_elab`, `run_meta`, `initialize` / `builtin_initialize`, `elab` / `elab_rules`, simproc
+registration, and `@[init]` / `@[implemented_by]` / `@[extern]`. CARVE-OUT, stated: pure syntax macros
+(`syntax`, `macro`, `macro_rules`, `notation`) stay allowed when their expansion contains none of the
+above. NOT closed by that gate: untrusted proof text such as model-generated proofs (Hyggja#7), which
+needs a per-module sandboxed rebuild (issue #836 option 2, a future item). The 75 build-time `#eval`s
+that sat in 8 default-target files were removed or moved (tools/lean-gate/eval-removal-manifest.json).
 
 SEMANTIC VACUITY (PR #829 Red Team r6/r7): in the same auditor run, every audited Prop-typed
 constant (theorem, def, abbrev, opaque) is reduced (whnf at `.all` transparency with smart unfolding

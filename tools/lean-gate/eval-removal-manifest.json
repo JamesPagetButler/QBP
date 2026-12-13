@@ -1,0 +1,632 @@
+{
+ "issue": 836,
+ "base_sha": "8717dbc1805519d1e0e3a7a511638ca0a07e6f20",
+ "counts": {
+  "commands (^\\s*#eval)": 78,
+  "in default-target modules": 75,
+  "lines containing the substring '#eval' on base": 85,
+  "note": "the issue said 84; the 7 extra lines containing the substring are prose/comment mentions (e.g. LeftMulDet's explanatory comments), not commands"
+ },
+ "outcomes": {
+  "removed (redundant)": 69,
+  "moved to QBPDemos": 6,
+  "unchanged (non-default)": 3
+ },
+ "sites": [
+  {
+   "file": "proofs/Sprint12-Inherited/Crystallisation.lean",
+   "text": "#eval checkMomentExponents          -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "moment_scaling_hierarchy",
+   "statement": ": checkMomentExponents = true",
+   "base_line": 295
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Crystallisation.lean",
+   "text": "#eval checkConvergenceOrdering      -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "convergence_ordering",
+   "statement": ": checkConvergenceOrdering = true",
+   "base_line": 296
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Crystallisation.lean",
+   "text": "#eval checkCorrelationConstraint    -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "variation_correlation",
+   "statement": ": checkCorrelationConstraint = true",
+   "base_line": 297
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Crystallisation.lean",
+   "text": "#eval checkGrowthExponent           -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "growth_enhancement",
+   "statement": ": checkGrowthExponent = true",
+   "base_line": 298
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Crystallisation.lean",
+   "text": "#eval checkThreeMoments             -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "three_moments_dim_imH",
+   "statement": ": checkThreeMoments = true",
+   "base_line": 299
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Crystallisation.lean",
+   "text": "#eval checkHalfRatio                -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "half_ratio_universal",
+   "statement": ": checkHalfRatio = true",
+   "base_line": 300
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkQuaternionClosure          -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "quaternion_closure",
+   "statement": ": checkQuaternionClosure = true",
+   "base_line": 457
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkQuaternionTable            -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "quaternion_table",
+   "statement": ": checkQuaternionTable = true",
+   "base_line": 458
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkSU2CommutationRelations    -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "su2_commutation",
+   "statement": ": checkSU2CommutationRelations = true",
+   "base_line": 459
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkSU2Casimir                 -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "su2_casimir",
+   "statement": ": checkSU2Casimir = true",
+   "base_line": 460
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkTimeReversalSquare         -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "time_reversal_square_minus_one",
+   "statement": ": checkTimeReversalSquare = true",
+   "base_line": 461
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkKramersOrthogonality       -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "kramers_orthogonality",
+   "statement": ": checkKramersOrthogonality = true",
+   "base_line": 462
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkKramersDegeneracy          -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "kramers_degeneracy",
+   "statement": ": checkKramersDegeneracy = true",
+   "base_line": 463
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkHurwitzQuaternion          -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "hurwitz_quaternion",
+   "statement": ": checkHurwitzQuaternion = true",
+   "base_line": 464
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkHurwitzFailsSedenion       -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "hurwitz_fails_sedenion",
+   "statement": ": checkHurwitzFailsSedenion = true",
+   "base_line": 465
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkDoubleCover                -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "double_cover_z2",
+   "statement": ": checkDoubleCover = true",
+   "base_line": 466
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Quaternion.lean",
+   "text": "#eval checkEigenspaceDimensions       -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "eigenspace_gauge_match",
+   "statement": ": checkEigenspaceDimensions = true",
+   "base_line": 467
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkCyclicProduct        -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "honeycomb_z3_cyclic",
+   "statement": ": checkCyclicProduct = true",
+   "base_line": 442
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkAntiCyclicProduct    -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "honeycomb_chirality",
+   "statement": ": checkAntiCyclicProduct = true",
+   "base_line": 443
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkZ3Z2Structure        -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "graphene_z3z2",
+   "statement": ": checkZ3Z2Structure = true",
+   "base_line": 444
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkC2zSquare            -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "c2z_square_minus_one",
+   "statement": ": checkC2zSquare = true",
+   "base_line": 445
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkC2zAction            -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "c2z_reverses_momentum",
+   "statement": ": checkC2zAction = true",
+   "base_line": 446
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkC2zTSquare           -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "c2zt_square_plus_one",
+   "statement": ": checkC2zTSquare = true",
+   "base_line": 447
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkProtectionType       -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "protection_type_differs",
+   "statement": ": checkProtectionType = true",
+   "base_line": 448
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkHelicity             -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "dirac_helicity",
+   "statement": ": checkHelicity = true",
+   "base_line": 449
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkMoireHelicity        -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "moire_fragile_topology",
+   "statement": ": checkMoireHelicity = true",
+   "base_line": 450
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkAlphaObservation     -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "alpha_near_inv_sqrt3",
+   "statement": ": checkAlphaObservation = true",
+   "base_line": 451
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Graphene.lean",
+   "text": "#eval checkMottStructure        -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "mott_from_hessian",
+   "statement": ": checkMottStructure = true",
+   "base_line": 452
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Bi2Se3.lean",
+   "text": "#eval checkSlaterBi            -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "slater_bi_correct",
+   "statement": ": checkSlaterBi = true",
+   "base_line": 317
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Bi2Se3.lean",
+   "text": "#eval checkSlaterSe            -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "slater_se_correct",
+   "statement": ": checkSlaterSe = true",
+   "base_line": 318
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Bi2Se3.lean",
+   "text": "#eval checkBiScreening         -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "bi_screening_valid",
+   "statement": ": checkBiScreening = true",
+   "base_line": 319
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Bi2Se3.lean",
+   "text": "#eval checkSeScreening         -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "se_screening_valid",
+   "statement": ": checkSeScreening = true",
+   "base_line": 320
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Bi2Se3.lean",
+   "text": "#eval checkBandInversion       -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "band_inversion_satisfied",
+   "statement": ": checkBandInversion = true",
+   "base_line": 321
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Bi2Se3.lean",
+   "text": "#eval checkFullChainSummary    -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "full_chain_consistent",
+   "statement": ": checkFullChainSummary = true",
+   "base_line": 322
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+   "text": "#eval checkLeftIdentity         -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "identity_element",
+   "statement": ": checkLeftIdentity && checkRightIdentity = true",
+   "base_line": 416
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+   "text": "#eval checkRightIdentity        -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "identity_element",
+   "statement": ": checkLeftIdentity && checkRightIdentity = true",
+   "base_line": 417
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+   "text": "#eval checkSquareMinusOne       -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "imaginary_square_minus_one",
+   "statement": ": checkSquareMinusOne = true",
+   "base_line": 418
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+   "text": "#eval checkAntiCommute          -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "anticommutation_105",
+   "statement": ": checkAntiCommute = true",
+   "base_line": 419
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+   "text": "#eval countAntiCommutingPairs   -- expect: 105",
+   "outcome": "removed (redundant)",
+   "covered_by": "anticommuting_count",
+   "statement": ": countAntiCommutingPairs = 105",
+   "base_line": 420
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+   "text": "#eval countZeroDivisors         -- expect: 42",
+   "outcome": "removed (redundant)",
+   "covered_by": "zero_divisor_count_42",
+   "statement": "checkZDCount42 = true  (def checkZDCount42 := countZeroDivisors == 42)",
+   "base_line": 421
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+   "text": "#eval checkAllHessianTraces128  -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "hessian_trace_128_universal",
+   "statement": ": checkAllHessianTraces128 = true",
+   "base_line": 422
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+   "text": "#eval checkSpectrumUnique       -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "spectrum_unique",
+   "statement": ": checkSpectrumUnique = true",
+   "base_line": 425
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+   "text": "#eval checkCouplingRatios       -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "coupling_ratios",
+   "statement": ": checkCouplingRatios = true",
+   "base_line": 426
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Sedenion.lean",
+   "text": "#eval checkCasimirMatch         -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "casimir_identification",
+   "statement": ": checkCasimirMatch = true",
+   "base_line": 427
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkTripleProduct              -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "plaquette_flux_z2",
+   "statement": ": checkTripleProduct = true",
+   "base_line": 510
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkTripleProductSquared       -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "flux_squared_identity",
+   "statement": ": checkTripleProductSquared = true",
+   "base_line": 511
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkAllTripleProducts          -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "triple_product_all_orderings",
+   "statement": ": checkAllTripleProducts = true",
+   "base_line": 512
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkCliffordAnticommutation    -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "clifford_anticommutation",
+   "statement": ": checkCliffordAnticommutation = true",
+   "base_line": 513
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkCliffordCollapse           -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "clifford_collapse_to_quaternion",
+   "statement": ": checkCliffordCollapse = true",
+   "base_line": 514
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkNonCommutativity           -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "non_abelian_braiding",
+   "statement": ": checkNonCommutativity = true",
+   "base_line": 515
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkMajoranaCentralCharge      -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "majorana_central_charge",
+   "statement": ": checkMajoranaCentralCharge = true",
+   "base_line": 516
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkBondCompleteness           -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "bond_completeness",
+   "statement": ": checkBondCompleteness = true",
+   "base_line": 517
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkSlaterRu                   -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "ru_screening_correct",
+   "statement": ": checkSlaterRu = true",
+   "base_line": 518
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkSlaterCl                   -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "cl_screening_correct",
+   "statement": ": checkSlaterCl = true",
+   "base_line": 519
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkSOCRegime                  -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "soc_regime_valid",
+   "statement": ": checkSOCRegime = true",
+   "base_line": 520
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkJeffHalfFilling            -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "jeff_half_filling",
+   "statement": ": checkJeffHalfFilling = true",
+   "base_line": 521
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Kitaev.lean",
+   "text": "#eval checkFullKitaevChain            -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "full_kitaev_chain",
+   "statement": ": checkFullKitaevChain = true",
+   "base_line": 522
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkShellFormula           -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "shell_capacity_formula",
+   "statement": ": checkShellFormula = true",
+   "base_line": 321
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkDimensions             -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "quantum_number_structure",
+   "statement": ": checkDimensions = true",
+   "base_line": 322
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkSubshellCounts         -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "subshell_counts",
+   "statement": ": checkSubshellCounts = true",
+   "base_line": 323
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkNobleGases             -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "noble_gas_atomic_numbers",
+   "statement": ": checkNobleGases = true",
+   "base_line": 324
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkHydrogenRatios         -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "hydrogen_energy_ratios",
+   "statement": ": checkHydrogenRatios = true",
+   "base_line": 325
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkCabibboMatch           -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "cabibbo_fano_match",
+   "statement": ": checkCabibboMatch && checkFanoConnection = true",
+   "base_line": 326
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkFanoConnection         -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "cabibbo_fano_match",
+   "statement": ": checkCabibboMatch && checkFanoConnection = true",
+   "base_line": 327
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkKoideAlgebraic         -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "koide_ratio_two_thirds",
+   "statement": ": checkKoideAlgebraic && checkZ3FromQuaternion = true",
+   "base_line": 328
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkZ3FromQuaternion       -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "koide_ratio_two_thirds",
+   "statement": ": checkKoideAlgebraic && checkZ3FromQuaternion = true",
+   "base_line": 329
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkFullChain              -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "algebraic_chain_to_atoms",
+   "statement": ": checkFullChain = true",
+   "base_line": 330
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkElementCount           -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "periodic_table_structure",
+   "statement": ": checkElementCount && checkPeriodFormula = true",
+   "base_line": 331
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval checkPeriodFormula          -- expect: true",
+   "outcome": "removed (redundant)",
+   "covered_by": "periodic_table_structure",
+   "statement": ": checkElementCount && checkPeriodFormula = true",
+   "base_line": 332
+  },
+  {
+   "file": "proofs/Sprint12-Inherited/Elements.lean",
+   "text": "#eval aufbauOrder.length          -- expect: sufficient for 118 elements",
+   "outcome": "moved to QBPDemos/Sprint12Demos.lean",
+   "covered_by": null,
+   "base_line": 333
+  },
+  {
+   "file": "proofs/QBP/Foundations/LeftMulDet.lean",
+   "base_line": 370,
+   "text": "#eval demoRows                        -- the concrete 8×8 structure matrix",
+   "outcome": "moved to QBPDemos/LeftMulDetDemo.lean (verbatim)",
+   "covered_by": null
+  },
+  {
+   "file": "proofs/QBP/Foundations/LeftMulDet.lean",
+   "base_line": 376,
+   "text": "#eval @decide (∀ i j : Fin 8, demoMat i j = octonionLeftMul demoX i j)",
+   "outcome": "moved to QBPDemos/LeftMulDetDemo.lean (verbatim)",
+   "covered_by": null
+  },
+  {
+   "file": "proofs/QBP/Foundations/LeftMulDet.lean",
+   "base_line": 380,
+   "text": "#eval demoMat.det                     -- 1731891456",
+   "outcome": "moved to QBPDemos/LeftMulDetDemo.lean (verbatim)",
+   "covered_by": null
+  },
+  {
+   "file": "proofs/QBP/Foundations/LeftMulDet.lean",
+   "base_line": 381,
+   "text": "#eval N demoX ^ 4                     -- 1731891456  (= 204⁴, matching the theorem)",
+   "outcome": "moved to QBPDemos/LeftMulDetDemo.lean (verbatim)",
+   "covered_by": null
+  },
+  {
+   "file": "proofs/QBP/Foundations/LeftMulDet.lean",
+   "base_line": 382,
+   "text": "#eval decide (demoMat.det = N demoX ^ 4)                       -- true",
+   "outcome": "moved to QBPDemos/LeftMulDetDemo.lean (verbatim)",
+   "covered_by": null
+  },
+  {
+   "file": "proofs/FanoSnapshotGen.lean",
+   "base_line": 19,
+   "text": "#eval IO.println \"===SNAPSHOT===\"",
+   "outcome": "unchanged: not a default target (a standalone script, run by hand)",
+   "covered_by": null
+  },
+  {
+   "file": "proofs/FanoSnapshotGen.lean",
+   "base_line": 20,
+   "text": "#eval IO.println snapLines",
+   "outcome": "unchanged: not a default target (a standalone script, run by hand)",
+   "covered_by": null
+  },
+  {
+   "file": "proofs/FanoSnapshotGen.lean",
+   "base_line": 21,
+   "text": "#eval IO.println \"===AXIOMS===\"",
+   "outcome": "unchanged: not a default target (a standalone script, run by hand)",
+   "covered_by": null
+  }
+ ]
+}

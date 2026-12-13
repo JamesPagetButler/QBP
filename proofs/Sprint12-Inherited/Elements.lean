@@ -318,16 +318,16 @@ theorem periodic_table_structure :
 -- SECTION 10: #eval CHECKS
 -- ═══════════════════════════════════════════════════════════
 
-#eval checkShellFormula           -- expect: true
-#eval checkDimensions             -- expect: true
-#eval checkSubshellCounts         -- expect: true
-#eval checkNobleGases             -- expect: true
-#eval checkHydrogenRatios         -- expect: true
-#eval checkCabibboMatch           -- expect: true
-#eval checkFanoConnection         -- expect: true
-#eval checkKoideAlgebraic         -- expect: true
-#eval checkZ3FromQuaternion       -- expect: true
-#eval checkFullChain              -- expect: true
-#eval checkElementCount           -- expect: true
-#eval checkPeriodFormula          -- expect: true
-#eval aufbauOrder.length          -- expect: sufficient for 118 elements
+-- (#836: build-time `#eval checkShellFormula` removed from this default-target module; kernel-checked by `shell_capacity_formula`)
+-- (#836: build-time `#eval checkDimensions` removed from this default-target module; kernel-checked by `quantum_number_structure`)
+-- (#836: build-time `#eval checkSubshellCounts` removed from this default-target module; kernel-checked by `subshell_counts`)
+-- (#836: build-time `#eval checkNobleGases` removed from this default-target module; kernel-checked by `noble_gas_atomic_numbers`)
+-- (#836: build-time `#eval checkHydrogenRatios` removed from this default-target module; kernel-checked by `hydrogen_energy_ratios`)
+-- (#836: build-time `#eval checkCabibboMatch` removed from this default-target module; kernel-checked by `cabibbo_fano_match`)
+-- (#836: build-time `#eval checkFanoConnection` removed from this default-target module; kernel-checked by `cabibbo_fano_match`)
+-- (#836: build-time `#eval checkKoideAlgebraic` removed from this default-target module; kernel-checked by `koide_ratio_two_thirds`)
+-- (#836: build-time `#eval checkZ3FromQuaternion` removed from this default-target module; kernel-checked by `koide_ratio_two_thirds`)
+-- (#836: build-time `#eval checkFullChain` removed from this default-target module; kernel-checked by `algebraic_chain_to_atoms`)
+-- (#836: build-time `#eval checkElementCount` removed from this default-target module; kernel-checked by `periodic_table_structure`)
+-- (#836: build-time `#eval checkPeriodFormula` removed from this default-target module; kernel-checked by `periodic_table_structure`)
+-- (#836: build-time `#eval aufbauOrder.length` moved to QBPDemos/Sprint12Demos.lean; it proved nothing)
