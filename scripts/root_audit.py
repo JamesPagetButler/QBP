@@ -450,8 +450,8 @@ def anchor_grounds(node, a):
         # It grounds only as a BARE definition / convention: no chain of its own and no
         # theory / derived-claim kind; otherwise it is walked, and grounds only if its own
         # chain does.
-        if [x for x in _as_list(a.get("prediction_chain")) if x != node]:
-            return False
+        if _as_list(a.get("prediction_chain")):
+            return False  # any chain, even a self-reference: it is walked (a cycle fails closed)
         not_bare = (
             WISDOM_NOT_BARE_KINDS
             if node.startswith("WISDOM-")
@@ -779,9 +779,15 @@ def audit(ledger, open_roots_reg, chain_debt_reg, register_problems):
             )
 
     # an owner is only fully grounded if NO path dangles and NO cited id is missing
-    not_grounded = set(dangling_by_owner) | {
-        path.split(" -> ")[0] for paths in unresolved_by_id.values() for path in paths
-    }
+    not_grounded = (
+        set(dangling_by_owner)
+        | set(cycles_by_owner)
+        | {
+            path.split(" -> ")[0]
+            for paths in unresolved_by_id.values()
+            for path in paths
+        }
+    )
     algebra_grounded = algebra_grounded_owners(
         owners, roots, principles, anchors, inputs_ids, gated_owner, not_grounded
     )

@@ -473,7 +473,7 @@ EXPECTED_GROUNDS = {
     "defn_described": True,
     "defn_no_description": False,
     "defn_with_own_chain": False,
-    "defn_self_chain_only": True,
+    "defn_self_chain_only": False,  # a self-reference is a chain: walked, not bare
     "defn_theory_kind": True,  # vocabulary, not a claim (oppenheimer, seq 7648)
     "defn_derivation_kind": False,
     "defn_internal_compute_kind": False,
@@ -570,11 +570,11 @@ GROUND_MUTANTS = [
         "a DEFN/CONV/WISDOM with its own chain allowed to ground (F1 on PR #882)",
         [
             (
-                '        if [x for x in _as_list(a.get("prediction_chain")) if x != node]:\n            return False\n        not_bare = (',
-                "        if False:\n            return False\n        not_bare = (",
+                '        if _as_list(a.get("prediction_chain")):\n            return False',
+                "        if False:\n            return False",
             )
         ],
-        {"defn_with_own_chain"},
+        {"defn_with_own_chain", "defn_self_chain_only"},
     ),
     (
         "a DEFN/CONV declaring derivation/internal-compute allowed to ground (F1)",
@@ -769,6 +769,29 @@ def test_algebra_grounded_grade_one_fixture_per_side():
     }, graded
     # the grade is report-only: it feeds no failure and no exit code
     assert not any("algebra" in f for f in res["failures"])
+
+
+def test_an_owner_in_a_cycle_is_listed_and_flagged_half_grounded():
+    """Gemini t2 minor: a cycle also makes an owner not fully grounded."""
+    pv = dict(
+        id="PROOF-v", status="coherent", proof_state="verified", prediction_chain=[]
+    )
+    led = {
+        "derived_principles": [],
+        "inputs": [],
+        "anchors": [
+            pv,
+            dict(id="PRED-c", prediction_chain=["PROOF-v", "PRED-d"]),
+            dict(id="PRED-d", prediction_chain=["PRED-c"]),
+        ],
+    }
+    res = ra.audit(led, {}, {}, [])
+    assert res["cycles"], "the fixture must contain a cycle"
+    graded = {o: half for o, _, half in res["algebra_grounded"]}
+    assert graded.get("PRED-c") is True, graded
+    mutant = _load_mutant(("        | set(cycles_by_owner)\n", ""))
+    mres = mutant.audit(led, {}, {}, [])
+    assert {o: h for o, _, h in mres["algebra_grounded"]}.get("PRED-c") is False
 
 
 def test_grade_mutants_are_killed():
