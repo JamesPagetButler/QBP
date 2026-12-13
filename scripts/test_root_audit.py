@@ -805,10 +805,11 @@ def test_grade_shows_in_the_summary_line_and_report(tmp_path, capsys):
                 "open_roots": [],
                 "chain_debt": [
                     {
-                        "id": "PRED-dangling",
+                        "id": rid,
                         "kind": "dangling-derived-chain",
                         "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
                     }
+                    for rid in GRADE_REG
                 ],
             }
         )
