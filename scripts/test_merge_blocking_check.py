@@ -3009,11 +3009,20 @@ def test_r877_r12_runner_rule_is_deny_by_default():
     for run in R12_NEGATIVES:
         assert not c._run_denied(run), run
         assert _r11_lane_with_run(_r12_step(run)) is not None, run
-    # `shell:` keys: a built-in name passes, a custom template fails closed
-    for sh in ("bash", "sh", "pwsh", "powershell", "python", "cmd"):
+    # `shell:` keys: bash / sh pass; any other value fails closed (r13: the
+    # scan reads POSIX shell only — python / pwsh / cmd bodies go unread)
+    for sh in ("bash", "sh"):
         step = f"      - shell: {sh}\n        run: bash scripts/x.sh\n"
         assert _r11_lane_with_run(step) is not None, sh
-    for sh in ("perl {0}", "bash -c 'make {0}'", "python3 -u {0}"):
+    for sh in (
+        "python",
+        "pwsh",
+        "cmd",
+        "powershell",
+        "perl {0}",
+        "bash -c 'make {0}'",
+        "python3 -u {0}",
+    ):
         step = "      - shell: " + json.dumps(sh) + "\n        run: echo ok\n"
         assert _r11_lane_with_run(step) is None, sh
 
@@ -3054,6 +3063,70 @@ def test_r877_r12_deny_by_default_mutants_are_killed():
     finally:
         c._BUILTIN_SHELLS = old
     assert _r11_lane_with_run(step) is None
+
+
+R13_OLD_BUILTINS = frozenset({"bash", "sh", "pwsh", "powershell", "python", "cmd"})
+R13_OLD_SAFE_SHELL_RE = re.compile(
+    r"[ \t]*(?:ba|z|da|k)?sh(?:[ \t]+(?:-[euxv]+|-o[ \t]+pipefail))*"
+    r"[ \t]+[A-Za-z0-9_./-]+\.sh(?:[ \t]+[A-Za-z0-9_./=:-]+)*[ \t]*"
+)
+
+
+def test_r877_r13_posix_shells_continuations_and_scripts_only_safe_form():
+    # positives: non-POSIX built-in shells, names split by a continuation,
+    # a shell running a .sh file outside scripts/
+    for sh in ("python", "pwsh", "cmd", "powershell"):
+        step = f"      - shell: {sh}\n        run: echo ok\n"
+        assert _r11_lane_with_run(step) is None, sh
+    for run in (
+        "ev\\\nal x",
+        "bas\\\nh -c x",
+        "ev\\\r\nal x",  # CRLF continuation
+        "bash tools/x.sh",
+        "bash /tmp/run.sh",
+        "bash scripts/x.sh\r\nmake\r",  # CRLF: the \r is stripped, make still seen
+    ):
+        assert c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is None, run
+    # negatives
+    for sh in ("bash", "sh"):
+        step = f"      - shell: {sh}\n        run: bash scripts/x.sh\n"
+        assert _r11_lane_with_run(step) is not None, sh
+    for run in (
+        "bash \\\nscripts/x.sh",  # joined: `bash scripts/x.sh`
+        "bash scripts/x.sh\r",  # CRLF line: \r stripped, still the safe form
+        "bash ./scripts/x.sh a",
+    ):
+        assert not c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is not None, run
+
+
+def test_r877_r13_mutants_are_killed():
+    step = "      - shell: python\n        run: echo ok\n"
+    # (1) the old built-in set (python / pwsh / powershell / cmd accepted)
+    old = c._BUILTIN_SHELLS
+    c._BUILTIN_SHELLS = R13_OLD_BUILTINS
+    try:
+        assert _r11_lane_with_run(step) is not None
+    finally:
+        c._BUILTIN_SHELLS = old
+    assert _r11_lane_with_run(step) is None
+    # (2) no continuation join
+    old = c._CONTINUATION_RE
+    c._CONTINUATION_RE = re.compile(r"(?!x)x")
+    try:
+        assert not c._run_denied("ev\\\nal x")
+    finally:
+        c._CONTINUATION_RE = old
+    assert c._run_denied("ev\\\nal x")
+    # (3) any .sh path accepted by the safe-shell form
+    old = c._SAFE_SHELL_LINE_RE
+    c._SAFE_SHELL_LINE_RE = R13_OLD_SAFE_SHELL_RE
+    try:
+        assert not c._run_denied("bash tools/x.sh")
+    finally:
+        c._SAFE_SHELL_LINE_RE = old
+    assert c._run_denied("bash tools/x.sh")
 
 
 def _r877_ac1_holds(ws, root):

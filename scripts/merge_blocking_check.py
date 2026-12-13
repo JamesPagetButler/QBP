@@ -177,8 +177,8 @@ LANE_WORKFLOWS = (
 # (`_run_denied`) — any quote-stripped token of a `run:` naming make/gmake/
 # just/task/tox/nox/invoke/npx/yarn/pnpm/eval/npm/poetry/pdm/hatch/uv/
 # pre-commit fails closed (prose too), and any shell token fails closed unless
-# its line is exactly `sh [-euxv…|-o pipefail] file.sh [plain args]`.  A
-# custom `shell:` template fails closed.  `scripts/` globs fail closed too.
+# its line is exactly `sh [-euxv…|-o pipefail] scripts/….sh [plain args]`.  A
+# `shell:` other than bash / sh fails closed.  `scripts/` globs fail closed too.
 # No runner config is followed.
 WF_DIR = ".github/workflows/"
 REPO_ROOT = os.path.dirname(HERE)
@@ -271,9 +271,10 @@ def _has_scripts_glob(text: str) -> bool:
 #     `echo "make it so"` fails closed too — deliberately.
 #  2. shells, allow-list only: any token in _SHELL_NAMES → fail closed UNLESS
 #     every line holding one fully matches _SAFE_SHELL_LINE_RE: a shell running
-#     a `.sh` file with plain args (no c / s flag, pipe, redirect, substitution
-#     or heredoc).
-# A `shell:` key passes only as one of GitHub's built-in names.
+#     a `scripts/….sh` file (the derivation follows it) with plain args (no
+#     c / s flag, pipe, redirect, substitution or heredoc).
+# Backslash continuations are joined first; a trailing \r is stripped.
+# A `shell:` key passes only as `bash` or `sh` (r13: the scan reads POSIX).
 _RUNNER_NAMES = frozenset(
     "make gmake just task tox nox invoke npx yarn pnpm eval npm poetry pdm"
     " hatch uv pre-commit".split()
@@ -283,16 +284,22 @@ _RUN_QUOTE_RE = re.compile(r"[\'\"\\]")
 _RUN_TOKEN_SPLIT_RE = re.compile(r"[^A-Za-z0-9_.+-]+")
 _SAFE_SHELL_LINE_RE = re.compile(
     r"[ \t]*(?:ba|z|da|k)?sh(?:[ \t]+(?:-[euxv]+|-o[ \t]+pipefail))*"
-    r"[ \t]+[A-Za-z0-9_./-]+\.sh(?:[ \t]+[A-Za-z0-9_./=:-]+)*[ \t]*"
+    r"[ \t]+(?:\./)?scripts/[A-Za-z0-9_./-]+\.sh(?:[ \t]+[A-Za-z0-9_./=:-]+)*[ \t]*"
 )
-_BUILTIN_SHELLS = frozenset({"bash", "sh", "pwsh", "powershell", "python", "cmd"})
+# r13 (Gemini r7): only the POSIX built-ins — `_run_denied` reads POSIX shell,
+# so a `shell: python` / `pwsh` / `cmd` / `powershell` body would go unread.
+_BUILTIN_SHELLS = frozenset({"bash", "sh"})
+_CONTINUATION_RE = re.compile(r"\\\r?\n")
 
 
 def _run_denied(run: str) -> bool:
     """True (fail closed) if a `run:` value / shell source names a task runner
     anywhere (quote-stripped tokens) or a shell outside the one safe form."""
-    body = _drop_comment_lines(run)
+    # r13: join backslash continuations first, so a name split across lines
+    # (`ev\` + `al`) is one token; a trailing \r (CRLF) is stripped per line
+    body = _CONTINUATION_RE.sub("", _drop_comment_lines(run))
     for line in body.split("\n"):
+        line = line.rstrip("\r")
         toks = set(_RUN_TOKEN_SPLIT_RE.split(_RUN_QUOTE_RE.sub("", line)))
         if toks & _RUNNER_NAMES:
             return True
