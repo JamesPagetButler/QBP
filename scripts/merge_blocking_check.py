@@ -158,9 +158,10 @@ LANE_WORKFLOWS = (
 #  R2. Paths built at run time: `cd "$VAR"`, `python3 "$S"`, `-m "$M"`, a
 #      script name read from a file or an env var, `find`/`ls scripts` piped to
 #      an interpreter (a bare `scripts` directory with no `/` + glob).
-#  R3. Scripts that a lane or power script runs other than by a Python import
-#      (subprocess / shell call of another scripts/ file): only `scripts/`
-#      imports are followed transitively from a derived script.
+#  R3. A script running another `scripts/` file through a computed path or
+#      another mechanism (a computed subprocess argument, `importlib` with a
+#      computed name, exec of read text); literal paths in subprocess / os /
+#      runpy calls and in shell scripts are followed.
 #  R4. Cross-run channels into a power job: artifacts / caches from another
 #      run or workflow (workflow_run, actions/cache restore keys), and state
 #      left on a self-hosted runner.
@@ -1362,19 +1363,104 @@ def workflow_scripts(root: str = REPO_ROOT):
     if local is None:
         return None
     found.update(local)
-    todo = [p for p in found if p.endswith(".py")]
+    # Transitive follow (r17, Red Team F1): a `.py` adds its `scripts/` imports
+    # AND the literal `scripts/` refs inside its subprocess / os / runpy spawn
+    # calls (`_follow_py_refs`, an AST walk); a `.sh` adds the refs its
+    # source names, under the same deny-by-default run scan and glob check as a
+    # run: (`_script_refs(…, file_kind="sh")`).  Any unreadable / unparseable /
+    # refused file, or a ref escaping scripts/ → None (fail closed).
+    todo = [p for p in found if p.endswith((".py", ".sh"))]
     while todo:
         p = todo.pop()
         if not os.path.isfile(os.path.join(root, p)):
             continue  # a referenced path that is not a file (fragment / prose)
         text = _read(os.path.join(root, p))
-        imports = None if text is None else _script_imports(text, root)
-        if imports is None:
+        if text is None:
             return None
-        for m in imports - found:
+        if p.endswith(".py"):
+            imports = _script_imports(text, root)
+            literal = _follow_py_refs(text)
+            if imports is None or literal is None:
+                return None
+            new = imports | literal
+        else:
+            new = _follow_sh_refs(text)
+            if new is None:
+                return None
+        for m in new - found:
             found.add(m)
-            todo.append(m)
+            if m.endswith((".py", ".sh")):
+                todo.append(m)
     return found
+
+
+# r17 (Red Team F1, option 2): the calls through which a Python script runs
+# another file.  Only string constants INSIDE these calls' arguments are read
+# (never prose, docstrings or test fixtures).
+_SPAWN_CALLS = {
+    "subprocess": frozenset({"run", "call", "check_call", "check_output", "Popen"}),
+    "os": frozenset({"system", "popen"}),
+    "runpy": frozenset({"run_path"}),
+}
+_OS_SPAWN_PREFIXES = ("exec", "spawn")
+
+
+def _is_spawn_call(mod: str, name: str) -> bool:
+    if name in _SPAWN_CALLS.get(mod, ()):
+        return True
+    return mod == "os" and name.startswith(_OS_SPAWN_PREFIXES)
+
+
+def _follow_py_refs(text: str):
+    """r17: `scripts/` refs a followed Python script passes to a spawn call
+    (`_SPAWN_CALLS`, os.exec* / os.spawn*), matched by `mod.fn(...)` (module
+    aliases followed) or a direct `from mod import fn [as x]`.  The string
+    constants anywhere in a call's arguments are joined and read with
+    `_plain_refs` (so `["python3", "-m", "scripts.x"]` maps too).  None (fail
+    closed) on a SyntaxError, or a ref in such a call escaping scripts/."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return None
+    mod_alias: dict = {}
+    direct: dict = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                if a.name in _SPAWN_CALLS:
+                    mod_alias[a.asname or a.name] = a.name
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            if node.module in _SPAWN_CALLS:
+                for a in node.names:
+                    direct[a.asname or a.name] = (node.module, a.name)
+    out: set = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        f, target = node.func, None
+        if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
+            if f.value.id in mod_alias:
+                target = (mod_alias[f.value.id], f.attr)
+        elif isinstance(f, ast.Name) and f.id in direct:
+            target = direct[f.id]
+        if target is None or not _is_spawn_call(*target):
+            continue
+        consts = [
+            sub.value
+            for arg in list(node.args) + [k.value for k in node.keywords]
+            for sub in ast.walk(arg)
+            if isinstance(sub, ast.Constant) and isinstance(sub.value, str)
+        ]
+        refs = _plain_refs(" ".join(consts))
+        if refs is None:
+            return None
+        out |= refs
+    return out
+
+
+def _follow_sh_refs(text: str):
+    """r17: refs a followed shell script names (deny-by-default scan)."""
+    return _script_refs(text, file_kind="sh")
 
 
 def _workflow_has_power(path: str) -> bool:

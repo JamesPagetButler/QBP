@@ -3251,6 +3251,109 @@ def test_r877_r16_touches_lane_normalises_every_changed_path():
             c._HEAD_ROOT = old
 
 
+def _r17_derive(run, files):
+    """(derived, workflow_scripts root) for a write-holding workflow running
+    `run`, with extra scripts/ `files` {name: text}."""
+    import tempfile
+
+    wf = R877_WRITE_WF.replace("python3 scripts/impact_x.py", run)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        _tree(d, files)
+        derived = c.workflow_scripts(d)
+        lane = {
+            n: c.touches_lane([f"scripts/{n}"], root=d)
+            for n in list(files) + ["other.py"]
+        }
+        return derived, lane
+
+
+R17_SH = {
+    "probe_x.sh": "python3 scripts/probe_y.py\n",
+    "probe_y.py": "import helper_z\n",
+}
+
+
+def test_r877_r17_shell_scripts_are_followed():
+    # N5 / N2: the callee of a followed .sh is lane; .sh → .py → import chain
+    for run in ("sh scripts/probe_x.sh", "$SHELL scripts/probe_x.sh"):
+        derived, lane = _r17_derive(run, R17_SH)
+        assert derived is not None, run
+        assert {"scripts/probe_x.sh", "scripts/probe_y.py", "scripts/helper_z.py"} <= (
+            derived
+        ), (run, derived)
+        assert lane["probe_y.py"] and not lane["other.py"], (run, lane)
+    # a followed .sh that runs a task runner fails closed
+    derived, lane = _r17_derive("sh scripts/probe_x.sh", {"probe_x.sh": "make check\n"})
+    assert derived is None and lane["other.py"]
+    # mutant: no .sh follow → the callee reads as housekeeping (KILLED)
+    old = c._follow_sh_refs
+    c._follow_sh_refs = lambda t: set()
+    try:
+        _, lane = _r17_derive("sh scripts/probe_x.sh", R17_SH)
+        assert not lane["probe_y.py"]
+    finally:
+        c._follow_sh_refs = old
+
+
+def test_r877_r17_literal_spawn_call_refs_are_followed():
+    run = "python3 scripts/impact_x.py"
+    spawn = {
+        "impact_x.py": 'import subprocess\nsubprocess.run(["python3", "scripts/z.py"])\n',
+        "z.py": "X = 1\n",
+    }
+    derived, lane = _r17_derive(run, spawn)
+    assert "scripts/z.py" in derived and lane["z.py"] and not lane["other.py"]
+    # direct import form; the .sh it runs is then followed in turn
+    direct = {
+        "impact_x.py": "from subprocess import check_call\n"
+        'check_call(["bash", "scripts/w.sh"])\n',
+        "w.sh": "python3 scripts/w2.py\n",
+        "w2.py": "X = 1\n",
+    }
+    derived, lane = _r17_derive(run, direct)
+    assert {"scripts/w.sh", "scripts/w2.py"} <= derived, derived
+    assert lane["w.sh"] and lane["w2.py"]
+    # other spawn forms map too (aliases, os.*, runpy, -m in a list)
+    for src, want in (
+        ('import subprocess as sp\nsp.Popen(["python3", "scripts/z.py"])\n', "z.py"),
+        ('import os\nos.system("python3 scripts/z.py")\n', "z.py"),
+        ('import os\nos.execv("/usr/bin/python3", ["p", "scripts/z.py"])\n', "z.py"),
+        ('import runpy\nrunpy.run_path("scripts/z.py")\n', "z.py"),
+        ('import subprocess\nsubprocess.run(["python3", "-m", "scripts.z"])\n', "z.py"),
+    ):
+        derived, _ = _r17_derive(run, {"impact_x.py": src, "z.py": "X = 1\n"})
+        assert f"scripts/{want}" in derived, src
+    # a docstring / prose naming scripts/../x is never scanned: still derivable
+    doc = {"impact_x.py": '"""See scripts/../x for the old layout."""\nX = 1\n'}
+    derived, _ = _r17_derive(run, doc)
+    assert derived is not None
+    # a spawn-call ref escaping scripts/ fails closed; a .py that does not
+    # parse fails closed
+    for src in (
+        'import subprocess\nsubprocess.run(["python3", "scripts/../tools/x.py"])\n',
+        "def (:\n",
+    ):
+        derived, lane = _r17_derive(run, {"impact_x.py": src})
+        assert derived is None and lane["other.py"], src
+    # mutant: no call-arg follow → z.py reads as housekeeping (KILLED)
+    old = c._follow_py_refs
+    c._follow_py_refs = lambda t: set()
+    try:
+        _, lane = _r17_derive(run, spawn)
+        assert not lane["z.py"]
+    finally:
+        c._follow_py_refs = old
+    # mutant: scan ALL string constants (prose / docstrings) → the docstring
+    # negative fails closed (KILLED)
+    c._follow_py_refs = lambda t: c._plain_refs(t)
+    try:
+        derived, _ = _r17_derive(run, doc)
+        assert derived is None
+    finally:
+        c._follow_py_refs = old
+
+
 def _r877_ac1_holds(ws, root):
     """AC1's claim under the derivation `ws`: the write-holding workflow's
     script and its import are derived (hence lane); the read-only one's is not."""
