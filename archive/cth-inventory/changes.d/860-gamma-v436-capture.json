@@ -1,0 +1,12 @@
+{
+  "issue": 860,
+  "slug": "gamma-v436-capture",
+  "pr": 883,
+  "encoder": "scripts/encode_860_gamma_capture.py",
+  "note": "QBP#860: INSIGHT-octonion-quaternion-branching's verification now rests on a DIRECT v4.36.0 capture of all six witnesses (gamma_mul, gamma_add, gamma_smul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective) from one clean CI build (Lean Foundations Gate run 49042187534, mathlib fc4f59e, batteries b4b25a3): every closure within {propext, Classical.choice, Quot.sound}, none changed since the v4.30.0 capture. The 'derived' wording for gamma_add / gamma_smul is replaced by the capture; verification.toolchain / libraries / verified_at updated to the build's; description names the ℝ-linearity witnesses. Print-only edit to OctonionAutBranching.lean (two #print axioms lines). axiom_closure and witnesses unchanged. Encoding: qbp-implementor writer lane.",
+  "touched_ids": [
+    "INSIGHT-octonion-quaternion-branching"
+  ],
+  "version": null,
+  "date": null
+}
