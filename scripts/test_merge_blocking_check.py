@@ -3354,6 +3354,78 @@ def test_r877_r17_literal_spawn_call_refs_are_followed():
         c._follow_py_refs = old
 
 
+R18_FORMS = {
+    "asyncio_exec": "import asyncio, sys\n"
+    'asyncio.create_subprocess_exec(sys.executable, "scripts/x.py")\n',
+    "asyncio_shell": "import asyncio\n"
+    'asyncio.create_subprocess_shell("python3 scripts/x.py")\n',
+    "posix_spawn": "import os\n"
+    'os.posix_spawn("python3", ["python3", "scripts/x.py"], os.environ)\n',
+    "pty": 'import pty\npty.spawn(["python3", "scripts/x.py"])\n',
+    "run_module": 'import runpy\nrunpy.run_module("scripts.x")\n',
+    "partial": "import functools, subprocess\n"
+    'functools.partial(subprocess.run, ["python3", "scripts/x.py"])\n',
+    "folded": 'import subprocess\nsubprocess.run(["python3", "scripts/" + "x.py"])\n',
+}
+
+
+def _r18_lane(src):
+    _, lane = _r17_derive(
+        "python3 scripts/impact_x.py", {"impact_x.py": src, "x.py": "X = 1\n"}
+    )
+    return lane["x.py"]
+
+
+def test_r877_r18_more_spawn_forms_are_followed():
+    for name, src in R18_FORMS.items():
+        assert _r18_lane(src), name
+    # direct-import partial, getoutput, and a .py with no spawn call
+    assert _r18_lane(
+        "from functools import partial\nfrom subprocess import run\n"
+        'partial(run, ["python3", "scripts/x.py"])\n'
+    )
+    assert _r18_lane(
+        'import subprocess\nsubprocess.getoutput("python3 scripts/x.py")\n'
+    )
+    assert not _r18_lane('print("scripts/x.py")\n')
+
+
+def test_r877_r18_mutants_are_killed():
+    import ast as _ast
+
+    def patched(attr, value, names):
+        old = getattr(c, attr)
+        setattr(c, attr, value)
+        try:
+            for name in names:
+                assert not _r18_lane(R18_FORMS[name]), (attr, name)  # KILLED
+        finally:
+            setattr(c, attr, old)
+        for name in names:
+            assert _r18_lane(R18_FORMS[name]), name
+
+    # fix 1: the r17 spawn set (no asyncio / pty / getoutput / posix_spawn)
+    r17_calls = {
+        "subprocess": frozenset({"run", "call", "check_call", "check_output", "Popen"}),
+        "os": frozenset({"system", "popen"}),
+        "runpy": frozenset({"run_path", "run_module"}),
+    }
+    patched("_SPAWN_CALLS", r17_calls, ["asyncio_exec", "asyncio_shell", "pty"])
+    patched("_OS_SPAWN_PREFIXES", ("exec", "spawn"), ["posix_spawn"])
+    # fix 2: run_module read without the `-m` mapping
+    patched("_RUN_MODULE", ("x", "y"), ["run_module"])
+    # fix 3: partial not unwrapped
+    patched("_PARTIAL", ("x", "y"), ["partial"])
+
+    # fix 4: no `+` folding (each constant its own word)
+    def no_fold(n):
+        if isinstance(n, _ast.Constant) and isinstance(n.value, str):
+            return n.value
+        return None
+
+    patched("_fold_str", no_fold, ["folded"])
+
+
 def _r877_ac1_holds(ws, root):
     """AC1's claim under the derivation `ws`: the write-holding workflow's
     script and its import are derived (hence lane); the read-only one's is not."""

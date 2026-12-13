@@ -1394,15 +1394,30 @@ def workflow_scripts(root: str = REPO_ROOT):
     return found
 
 
-# r17 (Red Team F1, option 2): the calls through which a Python script runs
-# another file.  Only string constants INSIDE these calls' arguments are read
-# (never prose, docstrings or test fixtures).
+# r17 (Red Team F1, option 2), r18 (Gemini r10): the calls through which a
+# Python script runs another file.  Only string constants INSIDE these calls'
+# arguments are read (never prose, docstrings or test fixtures).
 _SPAWN_CALLS = {
-    "subprocess": frozenset({"run", "call", "check_call", "check_output", "Popen"}),
+    "subprocess": frozenset(
+        {
+            "run",
+            "call",
+            "check_call",
+            "check_output",
+            "Popen",
+            "getoutput",
+            "getstatusoutput",
+        }
+    ),
     "os": frozenset({"system", "popen"}),
-    "runpy": frozenset({"run_path"}),
+    "runpy": frozenset({"run_path", "run_module"}),
+    "asyncio": frozenset({"create_subprocess_exec", "create_subprocess_shell"}),
+    "pty": frozenset({"spawn"}),
 }
-_OS_SPAWN_PREFIXES = ("exec", "spawn")
+_OS_SPAWN_PREFIXES = ("exec", "spawn", "posix_spawn")
+_RUN_MODULE = ("runpy", "run_module")  # its first constant is a module name
+_PARTIAL = ("functools", "partial")  # partial(<spawn fn>, args…)
+_ALIASED_MODULES = frozenset(_SPAWN_CALLS) | {"functools"}
 
 
 def _is_spawn_call(mod: str, name: str) -> bool:
@@ -1411,51 +1426,85 @@ def _is_spawn_call(mod: str, name: str) -> bool:
     return mod == "os" and name.startswith(_OS_SPAWN_PREFIXES)
 
 
+def _fold_str(node):
+    """A str constant, or a `+` chain of them folded into one string; else None
+    (r18: `"scripts/" + "x.py"` is one ref, not two words)."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _fold_str(node.left), _fold_str(node.right)
+        if left is not None and right is not None:
+            return left + right
+    return None
+
+
+def _call_strs(nodes) -> list:
+    """Every (folded) str constant anywhere inside `nodes`, in source order
+    (so `["python3", "-m", "scripts.x"]` joins as `python3 -m scripts.x`)."""
+    out: list = []
+    todo = list(reversed(list(nodes)))
+    while todo:
+        n = todo.pop()
+        folded = _fold_str(n)
+        if folded is not None:
+            out.append(folded)
+            continue
+        todo.extend(reversed(list(ast.iter_child_nodes(n))))
+    return out
+
+
 def _follow_py_refs(text: str):
-    """r17: `scripts/` refs a followed Python script passes to a spawn call
-    (`_SPAWN_CALLS`, os.exec* / os.spawn*), matched by `mod.fn(...)` (module
-    aliases followed) or a direct `from mod import fn [as x]`.  The string
-    constants anywhere in a call's arguments are joined and read with
-    `_plain_refs` (so `["python3", "-m", "scripts.x"]` maps too).  None (fail
-    closed) on a SyntaxError, or a ref in such a call escaping scripts/."""
+    """r17/r18: `scripts/` refs a followed Python script passes to a spawn call
+    (`_SPAWN_CALLS`, os.exec* / os.spawn* / os.posix_spawn*), matched by
+    `mod.fn(...)` (module aliases followed) or a direct `from mod import fn
+    [as x]`; also `functools.partial(<spawn fn>, …)`.  The (folded) string
+    constants in a call's arguments are space-joined and read with
+    `_plain_refs` (so `["python3", "-m", "scripts.x"]` maps too); for
+    `runpy.run_module` they are read as `-m <name>`.  None (fail closed) on a
+    SyntaxError / too-deep tree, or a ref in such a call escaping scripts/."""
     try:
         tree = ast.parse(text)
-    except (SyntaxError, ValueError):
-        return None
-    mod_alias: dict = {}
-    direct: dict = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for a in node.names:
-                if a.name in _SPAWN_CALLS:
-                    mod_alias[a.asname or a.name] = a.name
-        elif isinstance(node, ast.ImportFrom) and not node.level:
-            if node.module in _SPAWN_CALLS:
+        mod_alias: dict = {}
+        direct: dict = {}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
                 for a in node.names:
-                    direct[a.asname or a.name] = (node.module, a.name)
-    out: set = set()
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        f, target = node.func, None
-        if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
-            if f.value.id in mod_alias:
-                target = (mod_alias[f.value.id], f.attr)
-        elif isinstance(f, ast.Name) and f.id in direct:
-            target = direct[f.id]
-        if target is None or not _is_spawn_call(*target):
-            continue
-        consts = [
-            sub.value
-            for arg in list(node.args) + [k.value for k in node.keywords]
-            for sub in ast.walk(arg)
-            if isinstance(sub, ast.Constant) and isinstance(sub.value, str)
-        ]
-        refs = _plain_refs(" ".join(consts))
-        if refs is None:
+                    if a.name in _ALIASED_MODULES:
+                        mod_alias[a.asname or a.name] = a.name
+            elif isinstance(node, ast.ImportFrom) and not node.level:
+                if node.module in _ALIASED_MODULES:
+                    for a in node.names:
+                        direct[a.asname or a.name] = (node.module, a.name)
+
+        def resolve(f):
+            if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
+                if f.value.id in mod_alias:
+                    return (mod_alias[f.value.id], f.attr)
+            elif isinstance(f, ast.Name) and f.id in direct:
+                return direct[f.id]
             return None
-        out |= refs
-    return out
+
+        out: set = set()
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            target = resolve(node.func)
+            args = list(node.args) + [k.value for k in node.keywords]
+            if target == _PARTIAL and node.args:
+                target = resolve(node.args[0])
+                args = list(node.args[1:]) + [k.value for k in node.keywords]
+            if target is None or not _is_spawn_call(*target):
+                continue
+            joined = " ".join(_call_strs(args))
+            if target == _RUN_MODULE:
+                joined = "-m " + joined
+            refs = _plain_refs(joined)
+            if refs is None:
+                return None
+            out |= refs
+        return out
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
 
 
 def _follow_sh_refs(text: str):
