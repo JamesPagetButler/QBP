@@ -507,16 +507,16 @@ theorem full_kitaev_chain : checkFullKitaevChain = true := by
 -- SECTION 7: EVAL CHECKS
 -- ═══════════════════════════════════════════════════════════
 
-#eval checkTripleProduct              -- expect: true
-#eval checkTripleProductSquared       -- expect: true
-#eval checkAllTripleProducts          -- expect: true
-#eval checkCliffordAnticommutation    -- expect: true
-#eval checkCliffordCollapse           -- expect: true
-#eval checkNonCommutativity           -- expect: true
-#eval checkMajoranaCentralCharge      -- expect: true
-#eval checkBondCompleteness           -- expect: true
-#eval checkSlaterRu                   -- expect: true
-#eval checkSlaterCl                   -- expect: true
-#eval checkSOCRegime                  -- expect: true
-#eval checkJeffHalfFilling            -- expect: true
-#eval checkFullKitaevChain            -- expect: true
+-- (#836: build-time `#eval checkTripleProduct` removed from this default-target module; kernel-checked by `plaquette_flux_z2`)
+-- (#836: build-time `#eval checkTripleProductSquared` removed from this default-target module; kernel-checked by `flux_squared_identity`)
+-- (#836: build-time `#eval checkAllTripleProducts` removed from this default-target module; kernel-checked by `triple_product_all_orderings`)
+-- (#836: build-time `#eval checkCliffordAnticommutation` removed from this default-target module; kernel-checked by `clifford_anticommutation`)
+-- (#836: build-time `#eval checkCliffordCollapse` removed from this default-target module; kernel-checked by `clifford_collapse_to_quaternion`)
+-- (#836: build-time `#eval checkNonCommutativity` removed from this default-target module; kernel-checked by `non_abelian_braiding`)
+-- (#836: build-time `#eval checkMajoranaCentralCharge` removed from this default-target module; kernel-checked by `majorana_central_charge`)
+-- (#836: build-time `#eval checkBondCompleteness` removed from this default-target module; kernel-checked by `bond_completeness`)
+-- (#836: build-time `#eval checkSlaterRu` removed from this default-target module; kernel-checked by `ru_screening_correct`)
+-- (#836: build-time `#eval checkSlaterCl` removed from this default-target module; kernel-checked by `cl_screening_correct`)
+-- (#836: build-time `#eval checkSOCRegime` removed from this default-target module; kernel-checked by `soc_regime_valid`)
+-- (#836: build-time `#eval checkJeffHalfFilling` removed from this default-target module; kernel-checked by `jeff_half_filling`)
+-- (#836: build-time `#eval checkFullKitaevChain` removed from this default-target module; kernel-checked by `full_kitaev_chain`)

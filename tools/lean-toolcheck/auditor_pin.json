@@ -1,7 +1,7 @@
 {
  "pr": 829,
  "commit": "3b78fef (inter#325 slot 8: re-pin check_lean_axiom_audit.py's Quot.sound module for v4.36.0, on master after PR #829's a44ff37)",
- "note": "The PR #829 auditor files on master (scripts/), which run.sh uses by default. Re-pin whenever scripts/LeanAxiomAudit.lean or scripts/check_lean_axiom_audit.py changes. check_lean_axiom_audit.py re-pinned here for the QBP#854 (inter#325 slot 8) v4.36.0 bump: same Quot.sound fingerprint, pure Mathlib module relocation (Init.Core -> Init.Prelude), no behavior change.",
+ "note": "The PR #829 auditor files on master (scripts/), which run.sh uses by default. Re-pin whenever scripts/LeanAxiomAudit.lean or scripts/check_lean_axiom_audit.py changes. check_lean_axiom_audit.py re-pinned here for the QBP#854 (inter#325 slot 8) v4.36.0 bump: same Quot.sound fingerprint, pure Mathlib module relocation (Init.Core -> Init.Prelude), no behavior change. Re-pinned again for QBP#836 (check_lean_axiom_audit.py only): a DOCSTRING-ONLY change that records the S1 'olean substitution' limit as closed by the build-execution gate (tools/lean-gate/check_build_exec.py); no code or behaviour change (the module body is byte-identical apart from that docstring paragraph).",
  "LeanAxiomAudit.lean": "dd951cbb6ea99c00d302ca04ad9caf1e8c8873550806032a25fe039cee33f411",
- "check_lean_axiom_audit.py": "b0c960daaa46b7450fe294f274046e8a125ea7817e3a86cabd4c9ff5efb73543"
+ "check_lean_axiom_audit.py": "5293eaa288bf149c54e31a5f0d3bbccb1834947ed9ea10eb54b4b96765389fa3"
 }

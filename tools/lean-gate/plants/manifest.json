@@ -1,0 +1,235 @@
+{
+  "_comment": "Plants of the QBP#836 build-exec gate. `order` is the single driver run (a project module is listed before the files that import it). `expect` is the grader verdict; `must_contain` must appear in at least one offence for that file. `compile` lists the project oleans the test builds first, into a scratch dir outside the repo (source -> module).",
+  "compile": {
+    "Marker.lean": "Marker",
+    "NotationDef.lean": "NotationDef",
+    "forge/MarkerForged.lean": "MarkerForged"
+  },
+  "order": [
+    "P_Theorem.lean",
+    "P_Notation.lean",
+    "LeakA.lean",
+    "LeakB.lean",
+    "NotationDef.lean",
+    "NotationUse.lean",
+    "Marker.lean",
+    "UsesMarker.lean",
+    "MarkerForged.lean",
+    "UsesMarkerForged.lean",
+    "F_Eval.lean",
+    "F_EvalBang.lean",
+    "F_RunCmd.lean",
+    "F_RunElab.lean",
+    "F_RunMeta.lean",
+    "F_Initialize.lean",
+    "F_BuiltinInitialize.lean",
+    "F_Elab.lean",
+    "F_ElabRules.lean",
+    "F_Simproc.lean",
+    "F_SimprocDecl.lean",
+    "F_Dsimproc.lean",
+    "F_BuiltinSimproc.lean",
+    "F_AttrInit.lean",
+    "F_AttrBuiltinInit.lean",
+    "F_AttrInitCommand.lean",
+    "F_AttrImplementedBy.lean",
+    "F_AttrExtern.lean",
+    "F_AttrCommandElab.lean",
+    "F_AttrTermElab.lean",
+    "F_AttrMacro.lean",
+    "F_AttrTermParser.lean",
+    "F_MacroEval.lean",
+    "F_MacroRunCmd.lean",
+    "F_MacroRulesEval.lean",
+    "F_MacroDo.lean",
+    "F_MacroSplice.lean",
+    "F_TokenCommentForge.lean",
+    "F_RunCmdTokenThenVacuous.lean",
+    "F_Guard.lean",
+    "F_RunTac.lean",
+    "F_UnsafeTerm.lean",
+    "F_UnsafeDef.lean",
+    "F_ImportPlausible.lean",
+    "Mathlib/Evil.lean",
+    "F_ParseError.lean"
+  ],
+  "expect": {
+    "P_Theorem.lean": {
+      "expect": "CLEAN"
+    },
+    "P_Notation.lean": {
+      "expect": "CLEAN"
+    },
+    "LeakA.lean": {
+      "expect": "CLEAN"
+    },
+    "LeakB.lean": {
+      "expect": "CLEAN"
+    },
+    "NotationDef.lean": {
+      "expect": "CLEAN"
+    },
+    "NotationUse.lean": {
+      "expect": "CLEAN"
+    },
+    "Marker.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.initialize"
+    },
+    "UsesMarker.lean": {
+      "expect": "REFUSED",
+      "must_contain": "imports unapproved project module Marker"
+    },
+    "MarkerForged.lean": {
+      "expect": "CLEAN"
+    },
+    "UsesMarkerForged.lean": {
+      "expect": "REFUSED",
+      "must_contain": "project module MarkerForged carries"
+    },
+    "F_Eval.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.eval"
+    },
+    "F_EvalBang.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.evalBang"
+    },
+    "F_RunCmd.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.runCmd"
+    },
+    "F_RunElab.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.runElab"
+    },
+    "F_RunMeta.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.runMeta"
+    },
+    "F_Initialize.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.initialize"
+    },
+    "F_BuiltinInitialize.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.initialize"
+    },
+    "F_Elab.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.elab"
+    },
+    "F_ElabRules.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.elab_rules"
+    },
+    "F_Simproc.lean": {
+      "expect": "REFUSED",
+      "must_contain": "command__Simproc__"
+    },
+    "F_SimprocDecl.lean": {
+      "expect": "REFUSED",
+      "must_contain": "command_Simproc_decl"
+    },
+    "F_Dsimproc.lean": {
+      "expect": "REFUSED",
+      "must_contain": "command__Dsimproc__"
+    },
+    "F_BuiltinSimproc.lean": {
+      "expect": "REFUSED",
+      "must_contain": "command__Builtin_simproc__"
+    },
+    "F_AttrInit.lean": {
+      "expect": "REFUSED",
+      "must_contain": "denied attribute simple:init"
+    },
+    "F_AttrBuiltinInit.lean": {
+      "expect": "REFUSED",
+      "must_contain": "denied attribute simple:builtin_init"
+    },
+    "F_AttrInitCommand.lean": {
+      "expect": "REFUSED",
+      "must_contain": "denied attribute simple:init"
+    },
+    "F_AttrImplementedBy.lean": {
+      "expect": "REFUSED",
+      "must_contain": "denied attribute simple:implemented_by"
+    },
+    "F_AttrExtern.lean": {
+      "expect": "REFUSED",
+      "must_contain": "denied attribute Lean.Parser.Attr.extern"
+    },
+    "F_AttrCommandElab.lean": {
+      "expect": "REFUSED",
+      "must_contain": "denied attribute simple:command_elab"
+    },
+    "F_AttrTermElab.lean": {
+      "expect": "REFUSED",
+      "must_contain": "denied attribute simple:term_elab"
+    },
+    "F_AttrMacro.lean": {
+      "expect": "REFUSED",
+      "must_contain": "denied attribute Lean.Parser.Attr.macro"
+    },
+    "F_AttrTermParser.lean": {
+      "expect": "REFUSED",
+      "must_contain": "denied attribute simple:term_parser"
+    },
+    "F_MacroEval.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.eval"
+    },
+    "F_MacroRunCmd.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.runCmd"
+    },
+    "F_MacroRulesEval.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.eval"
+    },
+    "F_MacroDo.lean": {
+      "expect": "REFUSED",
+      "must_contain": "not a pure syntax quotation"
+    },
+    "F_MacroSplice.lean": {
+      "expect": "REFUSED",
+      "must_contain": "not a pure syntax quotation"
+    },
+    "F_TokenCommentForge.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.eval"
+    },
+    "F_RunCmdTokenThenVacuous.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.runCmd"
+    },
+    "F_Guard.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.guardCmd"
+    },
+    "F_RunTac.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Tactic.runTac"
+    },
+    "F_UnsafeTerm.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Term.unsafe"
+    },
+    "F_UnsafeDef.lean": {
+      "expect": "REFUSED",
+      "must_contain": "Lean.Parser.Command.unsafe"
+    },
+    "F_ImportPlausible.lean": {
+      "expect": "REFUSED",
+      "must_contain": "not on trusted_import_roots"
+    },
+    "Mathlib/Evil.lean": {
+      "expect": "REFUSED",
+      "must_contain": "claims the pinned root Mathlib"
+    },
+    "F_ParseError.lean": {
+      "expect": "REFUSED",
+      "must_contain": "parse error"
+    }
+  }
+}

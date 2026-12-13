@@ -413,15 +413,15 @@ theorem casimir_identification : checkCasimirMatch = true := by
 -- SECTION 8: EVAL CHECKS (for development / quick verification)
 -- ═══════════════════════════════════════════════════════════
 
-#eval checkLeftIdentity         -- expect: true
-#eval checkRightIdentity        -- expect: true  
-#eval checkSquareMinusOne       -- expect: true
-#eval checkAntiCommute          -- expect: true
-#eval countAntiCommutingPairs   -- expect: 105
-#eval countZeroDivisors         -- expect: 42
-#eval checkAllHessianTraces128  -- expect: true
+-- (#836: build-time `#eval checkLeftIdentity` removed from this default-target module; kernel-checked by `identity_element`)
+-- (#836: build-time `#eval checkRightIdentity` removed from this default-target module; kernel-checked by `identity_element`)
+-- (#836: build-time `#eval checkSquareMinusOne` removed from this default-target module; kernel-checked by `imaginary_square_minus_one`)
+-- (#836: build-time `#eval checkAntiCommute` removed from this default-target module; kernel-checked by `anticommutation_105`)
+-- (#836: build-time `#eval countAntiCommutingPairs` removed from this default-target module; kernel-checked by `anticommuting_count`)
+-- (#836: build-time `#eval countZeroDivisors` removed from this default-target module; kernel-checked by `zero_divisor_count_42`)
+-- (#836: build-time `#eval checkAllHessianTraces128` removed from this default-target module; kernel-checked by `hessian_trace_128_universal`)
 -- Note: checkAllHessianTracesSq1152 may take a few seconds
 -- Note: checkFirstZDTraceCube may take longer (O(32³) per ZD)
-#eval checkSpectrumUnique       -- expect: true
-#eval checkCouplingRatios       -- expect: true
-#eval checkCasimirMatch         -- expect: true
+-- (#836: build-time `#eval checkSpectrumUnique` removed from this default-target module; kernel-checked by `spectrum_unique`)
+-- (#836: build-time `#eval checkCouplingRatios` removed from this default-target module; kernel-checked by `coupling_ratios`)
+-- (#836: build-time `#eval checkCasimirMatch` removed from this default-target module; kernel-checked by `casimir_identification`)
