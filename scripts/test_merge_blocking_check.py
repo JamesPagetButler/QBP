@@ -2711,7 +2711,7 @@ def _r9_sibling_lane(step, files=None):
         return "scripts/lint_ro.py" in derived
 
 
-R9_SECRET_ENV = "      - env:\n          T: ${{ secrets.PAT }}\n"
+R9_STEP_ENV_FIXTURE = "      - env:\n          T: ${{ secrets.PAT }}\n"
 
 
 def test_r877_r9_f1_credential_persistence_forms_leak():
@@ -2729,7 +2729,7 @@ def test_r877_r9_f1_credential_persistence_forms_leak():
         'cp tok "$HOME/tok"',
         "cp tok ~/tok",
     ):
-        step = R9_SECRET_ENV + "        run: " + run.replace("\\", "") + "\n"
+        step = R9_STEP_ENV_FIXTURE + "        run: " + run.replace("\\", "") + "\n"
         assert _r9_sibling_lane(step), run
     # the P1 mutant (persistence forms dropped) is KILLED
     p1 = '      - run: echo "${{ secrets.PAT }}" | gh auth login --with-token\n'
@@ -2745,22 +2745,22 @@ def test_r877_r9_f1_redirect_or_tee_in_a_power_run_leaks():
         'echo "$T" | tee tok.txt',
         "python3 -c 'print(1)' 2>&1",
     ):
-        step = R9_SECRET_ENV + "        run: " + run + "\n"
+        step = R9_STEP_ENV_FIXTURE + "        run: " + run + "\n"
         assert _r9_sibling_lane(step), run
     p2 = '      - run: echo "${{ secrets.PAT }}" > tok.txt\n'
     with _r9_mutant("_REDIRECT_RE"):
         assert not _r9_sibling_lane(p2)
     # no redirect, no named form: the r5 scoping holds (sibling not lane)
-    assert not _r9_sibling_lane(R9_SECRET_ENV + "        run: echo ok\n")
+    assert not _r9_sibling_lane(R9_STEP_ENV_FIXTURE + "        run: echo ok\n")
 
 
 def test_r877_r9_f1_scripts_run_by_a_power_step_are_scanned():
-    step = R9_SECRET_ENV + "        run: bash scripts/persist.sh\n"
+    step = R9_STEP_ENV_FIXTURE + "        run: bash scripts/persist.sh\n"
     assert _r9_sibling_lane(step, {"persist.sh": 'echo "$T" > /tmp/t\n'})
     assert _r9_sibling_lane(step, {"persist.sh": "gh auth setup-git\n"})
     # a comment-only `>` in the shell script is not a redirect
     assert not _r9_sibling_lane(step, {"persist.sh": "# a -> b\necho ok\n"})
-    py = R9_SECRET_ENV + "        run: python3 scripts/impact_x.py\n"
+    py = R9_STEP_ENV_FIXTURE + "        run: python3 scripts/impact_x.py\n"
     assert _r9_sibling_lane(
         py, {"helper_z.py": "open('t', 'w').write(__import__('os').environ['T'])\n"}
     )
