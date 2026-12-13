@@ -186,7 +186,12 @@ def test_terminator_pa_pool():
         _anchor(
             "PROOF-b", proof_state="verified", status="killed", pa_effective=2
         ),  # dead
-        _anchor("MEAS-c", status="converged", pa_effective=2),
+        _anchor(
+            "MEAS-c",
+            provenance_kind="experiment",
+            status="converged",
+            pa_effective=2,
+        ),
         _anchor("DERIV-d", pa_effective=2),  # not a terminal prefix
         _anchor("AXIOM-e", pa_effective=2),  # not a terminal prefix
         _anchor("PROOF-n", proof_state="verified", status="coherent"),  # no pa field
@@ -321,3 +326,536 @@ if __name__ == "__main__":
     import pytest
 
     sys.exit(pytest.main([__file__, "-v"]))
+
+
+# ---- issue #857: per-kind grounding rules (fail closed) + the report-only grade ----------
+
+import types  # noqa: E402
+
+ROOT_AUDIT_SRC = pathlib.Path(__file__).resolve().parent / "root_audit.py"
+
+
+def _load_mutant(*replacements):
+    """root_audit.py's own source with each (old, new) applied once, loaded as a module: a
+    mutant of the real code, never a copy of its logic."""
+    src = ROOT_AUDIT_SRC.read_text(encoding="utf-8")
+    for old, new in replacements:
+        assert src.count(old) == 1, f"mutation site not unique/found: {old!r}"
+        src = src.replace(old, new)
+    ns = {"__name__": "root_audit_mutant", "__file__": str(ROOT_AUDIT_SRC)}
+    exec(compile(src, "root_audit_mutant.py", "exec"), ns)
+    return types.SimpleNamespace(**ns)
+
+
+PIN = "PDG 2024 (Phys. Rev. D 110, 030001)"
+
+
+def _grounds(m):
+    """{scenario: does the node ground a chain?} on module `m` (the real one or a mutant)."""
+
+    def g(node, **rec):
+        a = {"id": node, **rec}
+        return bool(m.is_terminal(node, {}, {node: a}))
+
+    return {
+        "proof_verified": g("PROOF-a", proof_state="verified", status="coherent"),
+        "proof_stub": g("PROOF-b", proof_state="stub", status="coherent"),
+        "proof_no_field": g("PROOF-c", status="coherent"),
+        "proof_verified_but_dead": g(
+            "PROOF-d", proof_state="verified", status="killed"
+        ),
+        "meas_experiment": g("MEAS-a", provenance_kind="experiment", status="coherent"),
+        "meas_theory_kind": g("MEAS-b", provenance_kind="theory", status="coherent"),
+        "meas_theory_external": g(
+            "MEAS-c", provenance_kind="theory-external", status="coherent"
+        ),
+        "meas_no_kind": g("MEAS-d", status="coherent"),
+        "meas_experiment_untested": g(
+            "MEAS-e", provenance_kind="experiment", status="untested"
+        ),
+        "meas_experiment_no_status": g("MEAS-f", provenance_kind="experiment"),
+        "ref_pinned": g("REF-a", status="coherent", measured_source=PIN),
+        "ref_marginal_pinned": g("REF-b", status="marginal", measured_source=PIN),
+        "ref_untested": g("REF-c", status="untested", measured_source=PIN),
+        "ref_no_status": g("REF-d", measured_source=PIN),
+        "ref_empty_status": g("REF-j", status="", measured_source=PIN),
+        "ref_blank_status": g("REF-k", status="  ", measured_source=PIN),
+        "ref_non_string_status": g("REF-l", status=3, measured_source=PIN),
+        "ref_no_source": g("REF-e", status="coherent"),
+        "ref_empty_source": g("REF-f", status="coherent", measured_source="  "),
+        "ref_unpinned": g(
+            "REF-g", status="coherent", measured_source="unpinned (see citing text)"
+        ),
+        "ref_declares_derived": g(
+            "REF-h",
+            status="coherent",
+            measured_source=PIN,
+            provenance_kind="internal-compute",
+        ),
+        "ext_pinned": g("EXT-a", status="coherent", measured_source=PIN),
+        "ext_untested": g("EXT-b", status="untested", measured_source=PIN),
+        "inst_pinned": g("INST-a", measured_source=PIN),
+        "inst_no_source": g("INST-b"),
+        "inst_declares_derived": g(
+            "INST-c", measured_source=PIN, provenance_kind="internal-compute"
+        ),
+        "defn_described": g("DEFN-a", description="the doubling map"),
+        "defn_no_description": g("DEFN-b"),
+        "defn_with_own_chain": g(
+            "DEFN-c", description="the doubling map", prediction_chain=["PROOF-z"]
+        ),
+        "defn_self_chain_only": g(
+            "DEFN-d", description="a bare definition", prediction_chain=["DEFN-d"]
+        ),
+        "defn_theory_kind": g(
+            "DEFN-e", description="the doubling map", provenance_kind="theory"
+        ),
+        "defn_derivation_kind": g(
+            "DEFN-f", description="the doubling map", provenance_kind="derivation"
+        ),
+        "defn_internal_compute_kind": g(
+            "DEFN-g", description="the doubling map", provenance_kind="internal-compute"
+        ),
+        "conv_theory_kind": g(
+            "CONV-d", description="a convention", provenance_kind="theory"
+        ),
+        "wisdom_theory_kind": g(
+            "WISDOM-e", description="a claim", provenance_kind="theory"
+        ),
+        "wisdom_derivation_kind": g(
+            "WISDOM-c", description="a claim", provenance_kind="derivation"
+        ),
+        "wisdom_internal_compute_kind": g(
+            "WISDOM-d", description="a claim", provenance_kind="internal-compute"
+        ),
+        "conv_philosophy_bare": g(
+            "CONV-b", description="a convention", provenance_kind="philosophy"
+        ),
+        "conv_theory_external_bare": g(
+            "CONV-c", description="a convention", provenance_kind="theory-external"
+        ),
+        "conv_blank_description": g("CONV-a", description="   "),
+        "wisdom_non_string": g("WISDOM-a", description=5),
+        "wisdom_described": g("WISDOM-b", description="change is constant"),
+        "other_provenance_E": g("OBS-a", provenance="E"),
+        "other_no_provenance": g("OBS-b"),
+        "ref_dead_even_if_pinned": g("REF-i", status="killed", measured_source=PIN),
+    }
+
+
+EXPECTED_GROUNDS = {
+    "proof_verified": True,
+    "proof_stub": False,
+    "proof_no_field": False,
+    "proof_verified_but_dead": False,
+    "meas_experiment": True,
+    "meas_theory_kind": False,
+    "meas_theory_external": False,
+    "meas_no_kind": False,
+    "meas_experiment_untested": False,
+    "meas_experiment_no_status": False,
+    "ref_pinned": True,
+    "ref_marginal_pinned": True,
+    "ref_untested": False,
+    "ref_no_status": False,
+    "ref_empty_status": False,
+    "ref_blank_status": False,
+    "ref_non_string_status": False,
+    "ref_no_source": False,
+    "ref_empty_source": False,
+    "ref_unpinned": False,
+    "ref_declares_derived": False,
+    "ext_pinned": True,
+    "ext_untested": False,
+    "inst_pinned": True,
+    "inst_no_source": False,
+    "inst_declares_derived": False,
+    "defn_described": True,
+    "defn_no_description": False,
+    "defn_with_own_chain": False,
+    "defn_self_chain_only": False,  # a self-reference is a chain: walked, not bare
+    "defn_theory_kind": True,  # vocabulary, not a claim (oppenheimer, seq 7648)
+    "defn_derivation_kind": False,
+    "defn_internal_compute_kind": False,
+    "conv_theory_kind": True,
+    "wisdom_theory_kind": False,  # WISDOM states claims
+    "wisdom_derivation_kind": False,
+    "wisdom_internal_compute_kind": False,
+    "conv_philosophy_bare": True,
+    "conv_theory_external_bare": True,
+    "conv_blank_description": False,
+    "wisdom_non_string": False,
+    "wisdom_described": True,
+    "other_provenance_E": True,
+    "other_no_provenance": False,
+    "ref_dead_even_if_pinned": False,
+}
+
+
+def test_per_kind_grounding_rules_fail_closed():
+    got = _grounds(ra)
+    assert got == EXPECTED_GROUNDS, {
+        k: (got[k], EXPECTED_GROUNDS[k]) for k in got if got[k] != EXPECTED_GROUNDS[k]
+    }
+
+
+# Each mutant removes ONE check from the real source; the named scenarios must flip.
+GROUND_MUTANTS = [
+    (
+        "PROOF without the proof_state check",
+        [('return a.get("proof_state") == "verified"', "return True")],
+        {"proof_stub", "proof_no_field"},
+    ),
+    (
+        "MEAS without the measurement-provenance check",
+        [('a.get("provenance_kind") in MEASUREMENT_PROVENANCE_KINDS', "True")],
+        {"meas_theory_kind", "meas_theory_external", "meas_no_kind"},
+    ),
+    (
+        "MEAS without the forcing-status check",
+        [
+            (
+                '            and a.get("status") in FORCING_STATUSES\n        )\n    if node.startswith(PINNED_SOURCE_KINDS)',
+                "            and True\n        )\n    if node.startswith(PINNED_SOURCE_KINDS)",
+            )
+        ],
+        {"meas_experiment_untested", "meas_experiment_no_status"},
+    ),
+    (
+        "REF/EXT without the untested exclusion",
+        [('or st.strip() == "untested":', "or False:")],
+        {"ref_untested", "ext_untested"},
+    ),
+    (
+        "REF/EXT missing status read as fine (fail-open on a missing field)",
+        [
+            (
+                'if not isinstance(st, str) or not st.strip() or st.strip() == "untested":',
+                'if st == "untested":',
+            )
+        ],
+        {
+            "ref_no_status",
+            "ref_empty_status",
+            "ref_blank_status",
+            "ref_non_string_status",
+        },
+    ),
+    (
+        "REF/EXT/INST without the unpinned check",
+        [('and not ms.strip().startswith("unpinned")', "and True")],
+        {"ref_unpinned"},
+    ),
+    (
+        "REF/EXT/INST without the measured_source presence check",
+        [
+            (
+                "def _pinned_source(a):",
+                "def _pinned_source(a):\n    return True\n\n\ndef _pinned_source_orig(a):",
+            )
+        ],
+        {"ref_no_source", "ref_empty_source", "ref_unpinned", "inst_no_source"},
+    ),
+    (
+        "REF/EXT able to ground while declaring a derived-claim kind",
+        [('if a.get("provenance_kind") in GATED_PROVENANCE_KINDS:', "if False:")],
+        {"ref_declares_derived", "inst_declares_derived"},
+    ),
+    (
+        "DEFN/CONV/WISDOM without the description check",
+        [("return isinstance(d, str) and bool(d.strip())", "return True")],
+        {"defn_no_description", "conv_blank_description", "wisdom_non_string"},
+    ),
+    (
+        "a DEFN/CONV/WISDOM with its own chain allowed to ground (F1 on PR #882)",
+        [
+            (
+                '        if _as_list(a.get("prediction_chain")):\n            return False',
+                "        if False:\n            return False",
+            )
+        ],
+        {"defn_with_own_chain", "defn_self_chain_only"},
+    ),
+    (
+        "a DEFN/CONV declaring derivation/internal-compute allowed to ground (F1)",
+        [("            else DEFN_CONV_NOT_BARE_KINDS\n", "            else ()\n")],
+        {"defn_derivation_kind", "defn_internal_compute_kind"},
+    ),
+    (
+        "a theory-kind WISDOM allowed to ground (F1)",
+        [
+            (
+                "            WISDOM_NOT_BARE_KINDS\n            if node.startswith",
+                "            DEFN_CONV_NOT_BARE_KINDS\n            if node.startswith",
+            )
+        ],
+        {"wisdom_theory_kind"},
+    ),
+    (
+        "a theory-kind DEFN/CONV wrongly walked (over-blocking, the narrowing)",
+        [
+            (
+                'DEFN_CONV_NOT_BARE_KINDS = ("derivation", "internal-compute")',
+                'DEFN_CONV_NOT_BARE_KINDS = ("theory", "derivation", "internal-compute")',
+            )
+        ],
+        {"defn_theory_kind", "conv_theory_kind"},
+    ),
+    (
+        "a dead anchor allowed to ground",
+        [
+            (
+                "return False  # a killed / incoherent / refuted anchor grounds nothing",
+                "pass",
+            )
+        ],
+        {"proof_verified_but_dead", "ref_dead_even_if_pinned"},
+    ),
+]
+
+
+def test_every_grounding_check_has_a_killed_mutant():
+    for name, reps, must_flip in GROUND_MUTANTS:
+        mutant = _grounds(_load_mutant(*reps))
+        flipped = {k for k in mutant if mutant[k] != EXPECTED_GROUNDS[k]}
+        assert must_flip <= flipped, (
+            name,
+            sorted(must_flip - flipped),
+            sorted(flipped),
+        )
+
+
+def _chain_ledger(owner, owner_chain, *targets):
+    return {
+        "derived_principles": [],
+        "anchors": [dict(id=owner, prediction_chain=owner_chain)]
+        + [dict(t) for t in targets],
+        "inputs": [],
+    }
+
+
+def test_unverified_proof_stub_leaves_a_gated_chain_dangling():
+    stub = dict(id="PROOF-stub", status="coherent", prediction_chain=[])
+    ok = dict(stub, proof_state="verified")
+    bad = ra.audit(_chain_ledger("PRED-p", ["PROOF-stub"], stub), {}, {}, [])
+    assert "PRED-p" in bad["dangling"]
+    assert any(f.startswith("CHAIN DANGLING PRED-p") for f in bad["failures"])
+    good = ra.audit(_chain_ledger("PRED-p", ["PROOF-stub"], ok), {}, {}, [])
+    assert "PRED-p" not in good["dangling"] and good["failures"] == []
+
+
+def test_theory_kind_meas_leaves_a_gated_chain_dangling():
+    meas = dict(
+        id="MEAS-t", status="coherent", provenance_kind="theory", prediction_chain=[]
+    )
+    bad = ra.audit(_chain_ledger("PRED-q", ["MEAS-t"], meas), {}, {}, [])
+    assert "PRED-q" in bad["dangling"]
+    ok = dict(meas, provenance_kind="experiment")
+    good = ra.audit(_chain_ledger("PRED-q", ["MEAS-t"], ok), {}, {}, [])
+    assert "PRED-q" not in good["dangling"] and good["failures"] == []
+
+
+def test_untested_or_unpinned_ref_leaves_a_gated_chain_dangling():
+    ref = dict(id="REF-x", status="coherent", measured_source=PIN, prediction_chain=[])
+    ok = ra.audit(_chain_ledger("PRED-r", ["REF-x"], ref), {}, {}, [])
+    assert "PRED-r" not in ok["dangling"]
+    for bad_ref in (
+        dict(ref, status="untested"),
+        dict(ref, measured_source="unpinned (interpretation only)"),
+        {k: v for k, v in ref.items() if k != "measured_source"},
+    ):
+        res = ra.audit(_chain_ledger("PRED-r", ["REF-x"], bad_ref), {}, {}, [])
+        assert "PRED-r" in res["dangling"], bad_ref
+
+
+def test_a_stated_record_with_its_own_chain_is_walked_not_terminal():
+    """F1 on PR #882: a WISDOM record chained to an unverified PROOF does not ground the
+    PRED that cites it; the same record with a verified PROOF behind it does."""
+    stub = dict(id="PROOF-stub", status="coherent", prediction_chain=[])
+    ok = dict(stub, proof_state="verified")
+    wis = dict(
+        id="WISDOM-w",
+        description="a claim",
+        provenance_kind="theory",
+        prediction_chain=["PROOF-stub"],
+    )
+    led = lambda proof: {
+        "derived_principles": [],
+        "inputs": [],
+        "anchors": [dict(id="PRED-x", prediction_chain=["WISDOM-w"]), wis, proof],
+    }
+    bad = ra.audit(led(stub), {}, {}, [])
+    assert "PRED-x" in bad["dangling"]
+    assert any(f.startswith("CHAIN DANGLING PRED-x") for f in bad["failures"])
+    good = ra.audit(led(ok), {}, {}, [])
+    assert "PRED-x" not in good["dangling"] and good["failures"] == []
+
+
+def test_terminator_pool_excludes_what_does_not_ground():
+    anchors = _anchors(
+        _anchor("PROOF-ok", proof_state="verified", status="coherent"),
+        _anchor("PROOF-stub", proof_state="stub", status="coherent"),
+        _anchor("MEAS-ok", provenance_kind="experiment", status="coherent"),
+        _anchor("MEAS-theory", provenance_kind="theory", status="coherent"),
+    )
+    assert {r["id"] for r in ra.terminator_pa(anchors)} == {"PROOF-ok", "MEAS-ok"}
+    mutant = _load_mutant(
+        (
+            "if not anchor_grounds(aid, a):\n            continue",
+            "if False:\n            continue",
+        )
+    )
+    assert {r["id"] for r in mutant.terminator_pa(anchors)} == {
+        "PROOF-ok",
+        "PROOF-stub",
+        "MEAS-ok",
+        "MEAS-theory",
+    }
+
+
+# ---- the report-only grade -------------------------------------------------------------
+
+
+GRADE_REG = {"PRED-dangling": {"issue": "x"}, "PROOF-ghost": {"issue": "x"}}
+
+
+def _grade_ledger():
+    pv = dict(
+        id="PROOF-v", status="coherent", proof_state="verified", prediction_chain=[]
+    )
+    stub = dict(id="PROOF-stub", status="coherent", prediction_chain=[])
+    me = dict(
+        id="MEAS-e",
+        status="coherent",
+        provenance_kind="experiment",
+        prediction_chain=[],
+    )
+    return {
+        "derived_principles": [],
+        "inputs": [],
+        "anchors": [
+            pv,
+            stub,
+            me,
+            dict(id="PRED-alg", prediction_chain=["PROOF-v"]),  # PROOF only: graded
+            dict(id="PRED-mixed", prediction_chain=["PROOF-v", "MEAS-e"]),  # mixed
+            dict(id="PRED-dangling", prediction_chain=["PROOF-v", "PROOF-stub"]),
+            dict(id="PRED-unresolved", prediction_chain=["PROOF-v", "PROOF-ghost"]),
+            dict(
+                id="INSIGHT-alg",
+                provenance_kind="derivation",
+                prediction_chain=["PROOF-v"],
+            ),  # gated by kind, graded
+            dict(
+                id="INSIGHT-ungated", prediction_chain=["PROOF-v"]
+            ),  # not a gated owner
+            dict(
+                id="DERIV-alg", prediction_chain=["PROOF-v"]
+            ),  # not a physics-claim kind
+        ],
+    }
+
+
+def test_algebra_grounded_grade_one_fixture_per_side():
+    res = ra.audit(_grade_ledger(), {}, GRADE_REG, [])
+    graded = {o: (t, half) for o, t, half in res["algebra_grounded"]}
+    # fully grounded: unflagged. Half-grounded (a dangling path or a missing id): listed AND
+    # flagged. Mixed terminators (PRED-mixed), an ungated INSIGHT and a DERIV are not listed.
+    assert graded == {
+        "PRED-alg": (["PROOF-v"], False),
+        "INSIGHT-alg": (["PROOF-v"], False),
+        "PRED-dangling": (["PROOF-v"], True),
+        "PRED-unresolved": (["PROOF-v"], True),
+    }, graded
+    # the grade is report-only: it feeds no failure and no exit code
+    assert not any("algebra" in f for f in res["failures"])
+
+
+def test_an_owner_in_a_cycle_is_listed_and_flagged_half_grounded():
+    """Gemini t2 minor: a cycle also makes an owner not fully grounded."""
+    pv = dict(
+        id="PROOF-v", status="coherent", proof_state="verified", prediction_chain=[]
+    )
+    led = {
+        "derived_principles": [],
+        "inputs": [],
+        "anchors": [
+            pv,
+            dict(id="PRED-c", prediction_chain=["PROOF-v", "PRED-d"]),
+            dict(id="PRED-d", prediction_chain=["PRED-c"]),
+        ],
+    }
+    res = ra.audit(led, {}, {}, [])
+    assert res["cycles"], "the fixture must contain a cycle"
+    graded = {o: half for o, _, half in res["algebra_grounded"]}
+    assert graded.get("PRED-c") is True, graded
+    mutant = _load_mutant(("        | set(cycles_by_owner)\n", ""))
+    mres = mutant.audit(led, {}, {}, [])
+    assert {o: h for o, _, h in mres["algebra_grounded"]}.get("PRED-c") is False
+
+
+def test_grade_mutants_are_killed():
+    ledger = _grade_ledger()
+    reg = GRADE_REG
+    base = {o for o, _, _ in ra.audit(ledger, {}, reg, [])["algebra_grounded"]}
+    drop = _load_mutant(
+        ('if terms and all(t.startswith("PROOF-") for t in terms):', "if False:")
+    )
+    assert {
+        o for o, _, _ in drop.audit(ledger, {}, reg, [])["algebra_grounded"]
+    } != base
+    anyp = _load_mutant(
+        (
+            'if terms and all(t.startswith("PROOF-") for t in terms):',
+            'if terms and any(t.startswith("PROOF-") for t in terms):',
+        )
+    )
+    assert "PRED-mixed" in {
+        o for o, _, _ in anyp.audit(ledger, {}, reg, [])["algebra_grounded"]
+    }
+    assert "PRED-mixed" not in base
+
+
+def test_grade_shows_in_the_summary_line_and_report(tmp_path, capsys):
+    import json
+
+    led, regf, rep = tmp_path / "l.json", tmp_path / "r.json", tmp_path / "rep.md"
+    led.write_text(json.dumps(_grade_ledger()))
+    regf.write_text(
+        json.dumps(
+            {
+                "register_version": "1.0",
+                "open_roots": [],
+                "chain_debt": [
+                    {
+                        "id": rid,
+                        "kind": "dangling-derived-chain",
+                        "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+                    }
+                    for rid in GRADE_REG
+                ],
+            }
+        )
+    )
+    import sys as _sys
+
+    old = _sys.argv
+    _sys.argv = [
+        "root_audit.py",
+        "--ledger",
+        str(led),
+        "--register",
+        str(regf),
+        "--report-md",
+        str(rep),
+    ]
+    try:
+        rc = ra.main()
+    finally:
+        _sys.argv = old
+    out = capsys.readouterr().out
+    assert f"{ra.ALGEBRA_GROUNDED_LABEL}=4, of which also ungrounded=2" in out, out
+    text = rep.read_text()
+    assert ra.ALGEBRA_GROUNDED_LABEL in text and "`PRED-alg`" in text
+    assert "status` on a non-numeric REF/EXT record is informational" in text
+    assert rc == 0, out  # every gated dangling owner in the fixture is registered

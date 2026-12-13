@@ -44,7 +44,13 @@ D2 — CHAIN-TO-ROOT. Chains are followed transitively: a DERIV-* principle via
 `derived_from`, an anchor via `prediction_chain`. A path TERMINATES at a root id, a
 PROOF-*/MEAS-* anchor, or an anchor with `provenance: "E"` (an experimental fact — the
 beekeeper's zero-axiom target) — PROVIDED its status is not killed/incoherent/refuted/
-falsified. A dead anchor grounds nothing AND ends the path: the walker never recurses
+falsified AND (issue #857, qbp-oppenheimer's section C ruling) it meets its kind's grounding
+rule, all fail-closed (a missing field means not terminal): PROOF-* needs `proof_state:
+verified`; MEAS-* a measurement provenance_kind and a forcing status; REF-/EXT-/INST- a
+pinned `measured_source` (REF/EXT also a status other than `untested`) and no declared
+derived-claim kind; DEFN-/CONV-/WISDOM- a non-empty `description`, no chain of its own and no
+derivation/internal-compute kind (WISDOM: also not theory), i.e. a bare definition. See `anchor_grounds`.
+A dead anchor grounds nothing AND ends the path: the walker never recurses
 through it, so a chain whose only ground is a dead anchor is DANGLING. A seen-set on the current path catches cycles (A→B→A
 fails, never loops).
   * RESOLUTION is gated for EVERY chain: an id that is not in the ledger HARD-FAILS
@@ -79,6 +85,32 @@ DEFAULT_REGISTER = "docs/cth/root-audit-register.json"
 
 ROOT_PREFIXES = ("AXIOM-", "POST-", "META-", "INTERP-")
 TERMINAL_ANCHOR_PREFIXES = ("PROOF-", "MEAS-")
+# Issue #857 (qbp-oppenheimer's section C ruling, issue #656 comment of 2026-12-01 + the
+# 2026-12-02 scope additions): which anchor kinds can GROUND a chain, and on what evidence.
+# Every rule fails closed: a missing field means NOT terminal.
+#   PROOF-*                  terminal only with `proof_state: verified`
+#   MEAS-*                   terminal only with a measurement provenance AND a forcing status
+#   REF-*, EXT-*             terminal only when status is not `untested` AND `measured_source`
+#                            is present and pinned (does not start with "unpinned"), AND the
+#                            record does not declare itself a derived claim (provenance_kind
+#                            derivation / internal-compute: that kind owes a chain, Q4)
+#   INST-*                   terminal when pinned the same way (an id declared in inputs[] is
+#                            already terminal through `inputs_ids`)
+#   DEFN-*, CONV-*, WISDOM-* terminal only as a BARE definition / convention: a non-empty
+#                            `description`, no `prediction_chain` of its own, and no derivation /
+#                            internal-compute `provenance_kind` (WISDOM also not `theory`: it
+#                            states claims; a `theory` tag on a DEFN/CONV is vocabulary). F1, PR #882
+#   any other kind           terminal only on `provenance: "E"` (the legacy experimental-fact rule)
+# A dead status (DEAD_STATUSES) is never terminal, whatever the kind.
+MEASUREMENT_PROVENANCE_KINDS = ("experiment",)
+PINNED_SOURCE_KINDS = ("REF-", "EXT-", "INST-")
+STATED_RECORD_KINDS = ("DEFN-", "CONV-", "WISDOM-")
+# a stated record is NOT bare (so it is walked, not terminal) when it declares a derivation:
+# DEFN-/CONV- on a `derivation` or `internal-compute` kind (a `theory` tag on a definition is
+# vocabulary, not a claim); WISDOM- also on `theory`, because a WISDOM record states claims
+# (qbp-oppenheimer, F1 on PR #882, narrowed at seq 7648)
+DEFN_CONV_NOT_BARE_KINDS = ("derivation", "internal-compute")
+WISDOM_NOT_BARE_KINDS = ("theory", "derivation", "internal-compute")
 GATED_CHAIN_PREFIXES = ("DERIV-", "PRED-")
 GATED_PROVENANCE_KINDS = (
     "derivation",
@@ -379,7 +411,122 @@ def is_terminal(node, roots, anchors, inputs_ids=frozenset()):
         return False
     if a.get("status") in DEAD_STATUSES:
         return False  # a killed / incoherent / refuted anchor grounds nothing
-    return node.startswith(TERMINAL_ANCHOR_PREFIXES) or a.get("provenance") == "E"
+    return anchor_grounds(node, a)
+
+
+def _pinned_source(a):
+    """`measured_source` present, a non-empty string, and not marked `unpinned…`."""
+    ms = a.get("measured_source")
+    return (
+        isinstance(ms, str)
+        and bool(ms.strip())
+        and not ms.strip().startswith("unpinned")
+    )
+
+
+def anchor_grounds(node, a):
+    """Can the LIVE anchor `node` ground a chain? The per-kind rules above; fail closed."""
+    if node.startswith("PROOF-"):
+        return a.get("proof_state") == "verified"
+    if node.startswith("MEAS-"):
+        return (
+            a.get("provenance_kind") in MEASUREMENT_PROVENANCE_KINDS
+            and a.get("status") in FORCING_STATUSES
+        )
+    if node.startswith(PINNED_SOURCE_KINDS):
+        if a.get("provenance_kind") in GATED_PROVENANCE_KINDS:
+            # a record that DECLARES itself a derived claim (derivation / internal-compute)
+            # owes a derivation chain; it cannot ground by being named REF/EXT/INST. The
+            # qbp-oppenheimer Q4 ruling: such a tag is corrected to the record's true kind,
+            # never just to ungate (REF-algebraic-crystallisation-paper, EXT-dm-*).
+            return False
+        if node.startswith(("REF-", "EXT-")):
+            st = a.get("status")
+            if not isinstance(st, str) or not st.strip() or st.strip() == "untested":
+                return False  # missing, empty, non-string or untested: not terminal
+        return _pinned_source(a)
+    if node.startswith(STATED_RECORD_KINDS):
+        # qbp-oppenheimer's F1 ruling on PR #882: a record that claims a derivation owes it.
+        # It grounds only as a BARE definition / convention: no chain of its own and no
+        # theory / derived-claim kind; otherwise it is walked, and grounds only if its own
+        # chain does.
+        if _as_list(a.get("prediction_chain")):
+            return False  # any chain, even a self-reference: it is walked (a cycle fails closed)
+        not_bare = (
+            WISDOM_NOT_BARE_KINDS
+            if node.startswith("WISDOM-")
+            else DEFN_CONV_NOT_BARE_KINDS
+        )
+        if a.get("provenance_kind") in not_bare:
+            return False
+        d = a.get("description")
+        return isinstance(d, str) and bool(d.strip())
+    return a.get("provenance") == "E"
+
+
+def chain_terminators(
+    owner, start_ids, roots, principles, anchors, inputs_ids=frozenset()
+):
+    """Report-only (issue #857): every terminal id the owner's chain reaches, following the
+    same edges and the same `is_terminal` as `walk_chain` (a seen-set on the current path
+    stops cycles). Dead anchors and non-terminal dead ends contribute nothing."""
+    found = set()
+
+    def visit(node, path):
+        if node in path:
+            return
+        if is_terminal(node, roots, anchors, inputs_ids):
+            found.add(node)
+            return
+        if node in principles:
+            for n in _as_list(principles[node].get("derived_from")):
+                visit(n, path + [node])
+            return
+        a = anchors.get(node)
+        if a is not None and a.get("status") not in DEAD_STATUSES:
+            for n in _as_list(a.get("prediction_chain")):
+                if n != node:
+                    visit(n, path + [node])
+
+    for s in start_ids:
+        if s != owner:
+            visit(s, [owner])
+    return found
+
+
+# Report-only grade (issue #857, qbp-oppenheimer 2026-12-02): a gated owner whose kind is a
+# physics claim and whose EVERY terminator is a PROOF-* is "algebra-grounded; physical
+# identification ungrounded". chain_debt measures chain STRUCTURE; this stops a closed chain
+# being read as physics grounding. NOT a gate: it feeds no failure and no exit code.
+PHYSICS_CLAIM_PREFIXES = ("PRED-", "INSIGHT-", "OBS-")
+ALGEBRA_GROUNDED_LABEL = "algebra-grounded; physical identification ungrounded"
+
+
+def algebra_grounded_owners(
+    owners,
+    roots,
+    principles,
+    anchors,
+    inputs_ids,
+    gated_owner,
+    not_grounded=frozenset(),
+):
+    """[(owner, sorted terminators, also_ungrounded)] for the grade above: a gated PRED-/
+    INSIGHT-/OBS- owner that reaches at least one terminal id and EVERY terminal id it
+    reaches is a PROOF-* (qbp-oppenheimer's definition, issue #857). `also_ungrounded` is
+    True when the owner ALSO carries a dangling path or cites an id missing from the ledger
+    (`not_grounded`, passed by the audit): the grade still lists it, flagged, so a
+    half-grounded chain is never hidden and never read as fully grounded."""
+    out = []
+    for owner, chain in owners:
+        if not owner.startswith(PHYSICS_CLAIM_PREFIXES) or not gated_owner(owner):
+            continue
+        terms = chain_terminators(
+            owner, _as_list(chain), roots, principles, anchors, inputs_ids
+        )
+        if terms and all(t.startswith("PROOF-") for t in terms):
+            out.append((owner, sorted(terms), owner in not_grounded))
+    return out
 
 
 def walk_chain(owner, start_ids, roots, principles, anchors, inputs_ids=frozenset()):
@@ -468,7 +615,8 @@ def forcing_grounds_pa(rec, anchors):
 
 def terminator_pa(anchors):
     """Report-only (Refs #692): PA grade of every PROOF-*/MEAS- anchor root_audit accepts as
-    a chain TERMINATOR (is_terminal: a PROOF-*/MEAS- id whose status is not dead). A live
+    a chain TERMINATOR (is_terminal / anchor_grounds: a live PROOF-* with proof_state verified,
+    a live MEAS-* with a measurement provenance and a forcing status, issue #857). A live
     chain that reaches such a node is treated as resolved-and-terminated regardless of PA;
     this surfaces each terminator's pa_local / pa_effective so a `verified`-but-PA-0
     terminator (proof checks in-ledger, no Notary PA-evidence recorded yet) is visible on the
@@ -480,6 +628,8 @@ def terminator_pa(anchors):
             continue
         if not isinstance(a, dict) or a.get("status") in DEAD_STATUSES:
             continue  # dead anchors are not terminators (is_terminal rejects them)
+        if not anchor_grounds(aid, a):
+            continue  # issue #857: an unverified PROOF / a non-measurement MEAS grounds nothing
         out.append(
             {
                 "id": aid,
@@ -617,7 +767,7 @@ def audit(ledger, open_roots_reg, chain_debt_reg, register_problems):
             else:
                 failures.append(
                     f"CHAIN DANGLING {owner}: does not terminate in "
-                    f"{{root | PROOF | MEAS | provenance E}} — {paths[0]}"
+                    f"a grounding terminal (root, input, or an anchor passing its kind's rule) — {paths[0]}"
                 )
         else:
             ungated_dangling[owner.split("-")[0]] += 1
@@ -628,7 +778,21 @@ def audit(ledger, open_roots_reg, chain_debt_reg, register_problems):
                 f"entry (shrink-only; issue {e.get('issue')})"
             )
 
+    # an owner is only fully grounded if NO path dangles and NO cited id is missing
+    not_grounded = (
+        set(dangling_by_owner)
+        | set(cycles_by_owner)
+        | {
+            path.split(" -> ")[0]
+            for paths in unresolved_by_id.values()
+            for path in paths
+        }
+    )
+    algebra_grounded = algebra_grounded_owners(
+        owners, roots, principles, anchors, inputs_ids, gated_owner, not_grounded
+    )
     return {
+        "algebra_grounded": algebra_grounded,
         "roots": sorted_roots,
         "retired": retired,
         "unresolved": unresolved_by_id,
@@ -786,6 +950,46 @@ def write_report(res, path, ledger_path, register_path):
         L.append(f"- `{owner}`: " + "; ".join(paths))
     L += [
         "",
+        "## What can ground a chain (issue #857, report-only description of `is_terminal`)",
+        "",
+        "| kind | grounds a chain only when |",
+        "|---|---|",
+        "| PROOF-* | `proof_state: verified` |",
+        "| MEAS-* | `provenance_kind` is a measurement kind "
+        f"({', '.join(MEASUREMENT_PROVENANCE_KINDS)}) AND a forcing status ({', '.join(FORCING_STATUSES)}) |",
+        "| REF-*, EXT-* | status is not `untested` AND `measured_source` is present and pinned "
+        "(not `unpinned…`) AND the record does not declare itself a derived claim "
+        f"({', '.join(GATED_PROVENANCE_KINDS)}) |",
+        "| INST-* | pinned `measured_source`, not a derived-claim kind (an id in `inputs[]` is terminal already) |",
+        "| DEFN-*, CONV-*, WISDOM-* | a BARE definition: non-empty `description`, no `prediction_chain` of its own, no "
+        f"{'/'.join(DEFN_CONV_NOT_BARE_KINDS)} `provenance_kind` (WISDOM also not "
+        "`theory`); otherwise it is walked |",
+        "| any other kind | `provenance: E` (legacy experimental-fact rule) |",
+        "",
+        "Every rule fails closed (a missing field means not terminal) and a dead status grounds "
+        "nothing. `status` on a non-numeric REF/EXT record is informational, not a fit: its only "
+        "role here is the `untested` exclusion.",
+        "",
+        f"## {ALGEBRA_GROUNDED_LABEL} — report-only ({len(res.get('algebra_grounded', []))})",
+        "",
+        "Gated PRED-/INSIGHT-/OBS- owners whose every terminator is a PROOF-*. An owner that "
+        "also carries a dangling path or cites a missing id is listed and flagged, never hidden. NOT a gate: "
+        "`chain_debt` measures chain structure, and this grade stops a closed chain being read "
+        "as physics grounding. The mathematics terminates; the physical identification does not.",
+        "",
+    ]
+    for owner, terms, half in res.get("algebra_grounded", []):
+        L.append(
+            f"- `{owner}` <- "
+            + ", ".join(f"`{t}`" for t in terms)
+            + (
+                " — ALSO has a dangling path or a missing id (not fully grounded)"
+                if half
+                else ""
+            )
+        )
+    L += [
+        "",
         f"## Dead anchors (status killed / incoherent / refuted) — visibility (qbp-implementor, live-test 1336)",
         "",
         "A dead anchor carries no derivation obligation of its own AND satisfies nobody else's: it is",
@@ -852,7 +1056,9 @@ def main():
         f"(registered open_roots={len(open_roots_reg)}); retired={len(res['retired'])}; "
         f"chains: unresolved ids={len(res['unresolved'])}, dangling gated={gated}, "
         f"cycles={len(res['cycles'])}, reported-only dangling="
-        f"{sum(res['ungated_dangling'].values())} (registered chain_debt={len(chain_debt_reg)}); "
+        f"{sum(res['ungated_dangling'].values())} (registered chain_debt={len(chain_debt_reg)}; "
+        f"report-only, {ALGEBRA_GROUNDED_LABEL}={len(res['algebra_grounded'])}, "
+        f"of which also ungrounded={sum(1 for _, _, h in res['algebra_grounded'] if h)}); "
         f"warnings={len(res['warnings'])}"
     )
     ttally = _pa_tally(res.get("terminator_pa", []))
@@ -872,7 +1078,7 @@ def main():
         return 1
     print(
         "PASS: every root sorted or registered (shrink-only); every gated chain resolves "
-        "and terminates in {root | PROOF | MEAS | provenance E} or is registered; no cycles."
+        "and terminates in a grounding terminal (a root, an input, or an anchor that passes its kind's rule, see anchor_grounds) or is registered; no cycles."
     )
     return 0
 

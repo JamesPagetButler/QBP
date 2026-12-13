@@ -88,6 +88,31 @@ def pristine(tmp_path):
     for rid in enc.REGISTER_REMOVE:
         if rid not in have:  # committed register already edited: re-add a stub entry
             r["chain_debt"].append({**template, "id": rid})
+    missing_rw = [
+        rid
+        for rid in enc.REGISTER_REWRITE
+        if rid not in {e["id"] for e in r["chain_debt"]}
+    ]
+    if missing_rw:
+        # a later PR (issue #857) removed an entry this encoder rewrites because its record
+        # now grounds: restore the entry EXACTLY as it was at the replay base, in place
+        base = json.loads(
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(ROOTDIR),
+                    "show",
+                    f"{BASE_SHA}:{enc.REGISTER.relative_to(ROOTDIR).as_posix()}",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout
+        )
+        order = {e["id"]: i for i, e in enumerate(base["chain_debt"])}
+        r["chain_debt"] += [e for e in base["chain_debt"] if e["id"] in missing_rw]
+        r["chain_debt"].sort(key=lambda e: order.get(e["id"], 10**6))
     _w(reg, r)
     return led, reg
 
@@ -96,7 +121,20 @@ def _run(led, reg, *extra):
     enc.main(["--ledger", str(led), "--register", str(reg), *extra])
 
 
+def _without_stale_857(reg):
+    """Issue #857: `DERIV-crystallisation-spectral-moments` now grounds (its REF terminator is
+    pinned and not untested), so the audit calls its register entry STALE and the real
+    register no longer carries it. This encoder still rewrites that entry when it is there;
+    audit the result without it, as the committed register is."""
+    r = json.loads(reg.read_text())
+    r["chain_debt"] = [e for e in r["chain_debt"] if e["id"] != enc.ROW7]
+    out = reg.parent / "register_audit.json"
+    out.write_text(json.dumps(r))
+    return out
+
+
 def _audit(led, reg):
+    reg = _without_stale_857(reg)
     return subprocess.run(
         [
             sys.executable,
@@ -369,8 +407,9 @@ def test_mutant_ref_dropped_from_row7_is_killed(pristine, monkeypatch):
     ids = _by_id(json.loads(led.read_text()))
     with pytest.raises(AssertionError):
         assert ids[o]["prediction_chain"] == EXPECTED_NEW[o]
-    # and with the REF absent the audit no longer needs the row-7 entry: it reports STALE
-    assert _audit(led, reg).returncode != 0
+    # (Before issue #857 the audit also noticed: with the REF absent the row-7 register entry
+    # went STALE. Since #857 that entry is stale either way, because the REF now grounds, so
+    # the exact-chain assertion above is the kill.)
 
 
 def test_text_edits_exact(pristine):
