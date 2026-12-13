@@ -101,10 +101,10 @@ def check_capture(
             raise SystemExit(f"raw output for {n} != the recorded closure: {parsed}")
         if sorted(cap["theorems"][n]) != sorted(STANDARD):
             raise SystemExit(
-                f"{n}: closure {cap['theorems'][n]} is not within {STANDARD}: REPORT IT, do "
+                f"{n}: closure {cap['theorems'][n]} is not exactly {STANDARD}: REPORT IT, do "
                 "not weaken the anchor"
             )
-        if f"#print axioms {n}\n" not in proof_src:
+        if not re.search(rf"^#print axioms {re.escape(n)}\s*$", proof_src, flags=re.M):
             raise SystemExit(f"proof file has no `#print axioms {n}` line")
     if "sorryAx" in raw:
         raise SystemExit("capture contains sorryAx")
@@ -113,17 +113,19 @@ def check_capture(
 def build_verifier_clause(cap: dict) -> str:
     ci, lib = cap["ci"], cap["libraries"]
     return (
-        f" QBP#860 CAPTURE (supersedes the v4.30.0 capture and the derived closures below): "
-        f"`#print axioms` of all six witnesses ({', '.join(SIX)}) and the def {DEF} were taken at "
-        f"ONE clean v4.36.0 build, the Lean Foundations Gate compile job on the PR head "
-        f"(GitHub Actions run {ci['run']}, job {ci['job']}, head {ci['head_sha'][:12]}, Lean "
+        f" QBP#860 CAPTURE (replaces the v4.30.0 capture of 5 constants and the derived closures "
+        f"for gamma_add / gamma_smul that earlier text of this record carried): `#print axioms` "
+        f"of all six witnesses ({', '.join(SIX)}) and the def {DEF} were taken at ONE clean "
+        f"v4.36.0 build, the Lean Foundations Gate compile job on the PR head (GitHub Actions run "
+        f"{ci['run']}, job {ci['job']}, head {ci['head_sha'][:12]}, Lean "
         f"{cap['toolchain'].removeprefix('leanprover/lean4:')}, mathlib {lib['mathlib'][:12]}, "
-        f"batteries {lib['batteries'][:12]}; analysis/860-gamma-axioms-v436.json, lines verbatim). "
-        f"Every closure = {{{', '.join(STANDARD)}}}; the build includes 5598dd1 and the "
-        f"gamma_id_iff proof-script edit, and no closure changed. gamma_add / gamma_smul are now "
-        f"captured, no longer derived. History, superseded: QBP#755 AC4 captured 5 constants at "
-        f"v4.30.0 / 43ae30a (analysis/755-gamma-axioms.json); QBP#851 made the witnesses the 4 "
-        f"theorems plus gamma_add and gamma_smul (6). Theory ruling: qbp-oppenheimer."
+        f"batteries {lib['batteries'][:12]}; analysis/860-gamma-axioms-v436.json, lines "
+        f"verbatim). Every closure = {{{', '.join(STANDARD)}}}. The build includes 5598dd1 and "
+        f"the gamma_id_iff proof-script edit. The four theorems and the def captured at "
+        f"v4.30.0 / 43ae30a (analysis/755-gamma-axioms.json) have the same closure at v4.36.0; "
+        f"gamma_add and gamma_smul had no direct capture before this one. The witness set "
+        f"(the 4 theorems plus gamma_add and gamma_smul, 6) was ruled under QBP#851 by "
+        f"qbp-oppenheimer."
     )
 
 
@@ -179,12 +181,11 @@ def main() -> None:
             if k not in ("verification", "description")
         }
         i = ver["verifier"].index(SUPERSEDED_FROM)
-        ver["verifier"] = (
-            ver["verifier"][:i].rstrip()
-            + build_verifier_clause(cap)
-            + " [Earlier text, "
-            "historical:" + ver["verifier"][i:] + "]"
-        )
+        if not ver["verifier"].endswith("Theory ruling: qbp-oppenheimer."):
+            raise SystemExit(
+                "the QBP#851 clause is not the tail of the verifier: refusing to cut"
+            )
+        ver["verifier"] = ver["verifier"][:i].rstrip() + build_verifier_clause(cap)
         ver["toolchain"] = cap["toolchain"]
         ver["libraries"] = {
             "mathlib": {

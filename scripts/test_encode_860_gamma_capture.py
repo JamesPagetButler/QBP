@@ -34,6 +34,7 @@ OLD_LIBS = {
     },
 }
 OLD_VERIFIED_AT = "2026-10-29T00:00:00Z"
+OLD_CLAUSE = " QBP#851 update: the 5 constants captured at 43ae30a were gamma_mul, gamma_fixes_hosted, gamma_id_iff, gamma_bijective and the def gammaAut; the witnesses are now the 4 theorems plus gamma_add and gamma_smul (6). gamma_add / gamma_smul were NOT separately captured: their axiom closures are DERIVED as subsets of gammaAut's captured closure, because gammaAut's body (OctonionAutBranching.lean l.687-693 at 43ae30a, l.683-689 at master 574d999; the block is byte-identical at both) references both. Theory ruling: qbp-oppenheimer."
 
 
 def _anchor(data):
@@ -44,10 +45,7 @@ def _undo(a):
     """Put the anchor back into its pre-edit state (idempotent on an unedited ledger)."""
     v = a["verification"]
     if "QBP#860 CAPTURE" in v["verifier"]:
-        head, rest = v["verifier"].split(" QBP#860 CAPTURE", 1)
-        hist = rest.split("[Earlier text, historical:", 1)[1].rstrip()
-        assert hist.endswith("]")
-        v["verifier"] = head + hist[:-1]
+        v["verifier"] = v["verifier"].split(" QBP#860 CAPTURE", 1)[0] + OLD_CLAUSE
     v["toolchain"], v["libraries"], v["verified_at"] = (
         OLD_TOOLCHAIN,
         copy.deepcopy(OLD_LIBS),
@@ -107,10 +105,14 @@ def test_verification_block_states_the_build_truthfully(pristine, monkeypatch):
         str(CAP["ci"]["run"]) in v["verifier"]
         and str(CAP["ci"]["job"]) in v["verifier"]
     )
-    # the capture REPLACES the derived wording (the old sentence survives only as history)
-    head = v["verifier"].split("[Earlier text, historical:")[0]
-    assert "DERIVED" not in head and "NOT separately captured" not in head
-    assert "gamma_add / gamma_smul are now captured" in head
+    # the capture REPLACES the derived wording: no trace of it is left in the active string
+    assert (
+        "DERIVED" not in v["verifier"]
+        and "NOT separately captured" not in v["verifier"]
+    )
+    assert "gamma_add and gamma_smul had no direct capture before" in v["verifier"]
+    assert v["verifier"].endswith("ruled under QBP#851 by qbp-oppenheimer.")
+    assert v["verifier"].startswith("QBP#755 AC4 (qbp-implementor writer lane)")
 
 
 def test_description_names_the_linearity_witnesses(pristine, monkeypatch):
@@ -255,3 +257,60 @@ def test_the_proof_file_change_is_print_only():
     ]
     assert not removed
     assert all(l.startswith("#print axioms ") for l in added), added
+
+
+def test_a_commented_out_print_line_is_not_a_print_line():
+    commented = SRC.replace(
+        "#print axioms gamma_smul\n", "-- #print axioms gamma_smul\n"
+    )
+    assert commented != SRC
+    with pytest.raises(SystemExit, match="no `#print axioms gamma_smul`"):
+        enc.check_capture(CAP, TOOL, LAKE, commented)
+
+
+def _edit_anchor(path, fn):
+    data = json.loads(path.read_text())
+    fn(_anchor(data))
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+def test_main_refuses_a_nonstandard_anchor_closure(pristine, monkeypatch):
+    path, _ = pristine
+    _edit_anchor(
+        path, lambda a: a["verification"].__setitem__("axiom_closure", ["propext"])
+    )
+    with pytest.raises(SystemExit, match="axiom_closure is not the standard three"):
+        _run(monkeypatch)
+
+
+def test_main_refuses_a_witness_set_that_is_not_the_six(pristine, monkeypatch):
+    path, _ = pristine
+    _edit_anchor(path, lambda a: a["verification"]["witnesses"].pop())
+    with pytest.raises(SystemExit, match="witnesses are not the six"):
+        _run(monkeypatch)
+
+
+def test_main_refuses_when_the_description_wording_moved(pristine, monkeypatch):
+    path, _ = pristine
+    _edit_anchor(
+        path,
+        lambda a: a.__setitem__(
+            "description", a["description"].replace(enc.DESC_OLD, "x")
+        ),
+    )
+    with pytest.raises(SystemExit, match="description does not contain"):
+        _run(monkeypatch)
+
+
+def test_main_refuses_to_cut_a_verifier_whose_tail_is_not_the_851_clause(
+    pristine, monkeypatch
+):
+    path, _ = pristine
+    _edit_anchor(
+        path,
+        lambda a: a["verification"].__setitem__(
+            "verifier", a["verification"]["verifier"] + " Extra."
+        ),
+    )
+    with pytest.raises(SystemExit, match="not the tail of the verifier"):
+        _run(monkeypatch)
