@@ -236,7 +236,7 @@ def test_the_proof_file_change_is_print_only():
             str(enc.ROOT),
             "diff",
             "-U0",
-            "origin/master",
+            "origin/master...HEAD",
             "--",
             str(enc.PROOF),
         ],
