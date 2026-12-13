@@ -4,6 +4,7 @@
 Run: python3 scripts/test_merge_blocking_check.py   (also pytest-collectable)
 """
 
+import json
 import os
 import re
 import subprocess
@@ -724,6 +725,21 @@ def test_r5_f3_composite_action_backstop():
     assert _scoped(HVR_NILD, HK, [".github/actions/m/action.yml"]).returncode == 1
 
 
+def _child_cpu():
+    """CPU seconds (user + sys) used so far by waited-for child processes.
+    Timing checks compare this, not wall clock: boxrun's thermal guard
+    SIGSTOPs the run, and a pause must not read as a slow judge (#877)."""
+    import resource
+
+    ru = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return ru.ru_utime + ru.ru_stime
+
+
+# a wall-clock bound only to catch a true hang; generous, so a thermal pause
+# cannot trip it.  The real timing limit is the CPU assertion beside it.
+HANG_GUARD_S = 120
+
+
 def test_r5_f4_f6_symlink_and_unreadable_head_workflow_are_lane():
     import shutil
     import tempfile
@@ -733,6 +749,7 @@ def test_r5_f4_f6_symlink_and_unreadable_head_workflow_are_lane():
     try:
         os.makedirs(os.path.join(d, ".github", "workflows"))
         os.symlink("/dev/zero", os.path.join(d, ".github", "workflows", "z.yml"))
+        cpu0 = _child_cpu()
         r = subprocess.run(
             [
                 sys.executable,
@@ -744,8 +761,10 @@ def test_r5_f4_f6_symlink_and_unreadable_head_workflow_are_lane():
             input=HVR_NILD,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=HANG_GUARD_S,
         )
+        # was a 30 s wall-clock timeout: now 30 s of the judge's CPU
+        assert _child_cpu() - cpu0 < 30, _child_cpu() - cpu0
         assert r.returncode == 1 and "merge-lane" in r.stdout, r.stdout
     finally:
         shutil.rmtree(d)
@@ -1054,18 +1073,17 @@ def test_r8_h5_cap_is_exactly_one_mib():
 
 
 def test_r8_h4_h5_exact_cap_letter_run_workflow_is_judged_fast():
-    import time
-
     prefix = "name: N\n# "
     body = prefix + "x" * (c.MAX_READ_BYTES - len(prefix) - 1) + "\n"
     assert len(body.encode()) == c.MAX_READ_BYTES
-    t0 = time.monotonic()
-    r = _power_rc_timed(".github/workflows/new.yml", body, timeout=60)
+    cpu0 = _child_cpu()
+    r = _power_rc_timed(".github/workflows/new.yml", body, timeout=HANG_GUARD_S)
     assert r is not None, "judge hung on a 1 MiB plain workflow (H4)"
     assert r.returncode == 0, r.stdout[:300]  # at the cap, plain → housekeeping
-    assert time.monotonic() - t0 < 30, time.monotonic() - t0
+    # CPU, not wall clock (thermal pauses); same 30 s threshold
+    assert _child_cpu() - cpu0 < 30, _child_cpu() - cpu0
     # H5: exactly MAX_READ_BYTES + 1 → over the cap → power
-    r = _power_rc_timed(".github/workflows/new.yml", body + "\n", timeout=60)
+    r = _power_rc_timed(".github/workflows/new.yml", body + "\n", timeout=HANG_GUARD_S)
     assert r is not None
     assert r.returncode == 1 and "merge-lane" in r.stdout, r.stdout[:300]
     assert c._read  # direct check of the boundary
@@ -1381,10 +1399,21 @@ def _r10_lane(wf_text, entries=(), raw=None, rel=R10_REL, head_allow=None):
     try:
         if raw is not False:
             os.makedirs(os.path.join(judge, "docs", "workflows"))
+            # #877 r9: keep the REAL allowlist entries for OTHER workflows too —
+            # touches_lane derives from the real repo, whose lean-foundations
+            # job is exempt only via them (without them it is power and fails
+            # the derivation closed).  The workflow under test gets only `entries`.
+            real = [
+                e
+                for e in json.load(open(os.path.join(REPO, c.LANE_ALLOWLIST)))[
+                    "entries"
+                ]
+                if e["workflow"] != rel
+            ]
             body = (
                 raw
                 if raw is not None
-                else json.dumps({"description": "t", "entries": list(entries)})
+                else json.dumps({"description": "t", "entries": real + list(entries)})
             )
             with open(os.path.join(judge, c.LANE_ALLOWLIST), "w") as fh:
                 fh.write(body)
@@ -1967,6 +1996,1726 @@ def test_r15d_every_yaml_parse_names_the_safe_loader():
             and loader[0].value.id == "yaml"
             and loader[0].attr == "SafeLoader"
         ), (n.func.attr, n.lineno)
+
+
+# ---- #877: scripts run by a write-holding NON-lane workflow are lane ----------
+R877_WRITE_WF = (
+    "name: impact\non: pull_request\npermissions:\n  contents: read\n"
+    "  pull-requests: write\njobs:\n  a:\n    runs-on: ubuntu-latest\n"
+    "    steps:\n      - run: python3 scripts/impact_x.py\n"
+)
+R877_READ_WF = (
+    "name: lint\non: pull_request\npermissions:\n  contents: read\n"
+    "jobs:\n  a:\n    runs-on: ubuntu-latest\n"
+    "    steps:\n      - run: python3 scripts/lint_ro.py\n"
+)
+
+
+def _r877_repo(d, extra_wfs):
+    """A judging copy: every lane workflow present (no power, no scripts), plus
+    `extra_wfs` {name: text}; scripts impact_x → helper_z, lint_ro, other."""
+    wf = os.path.join(d, ".github", "workflows")
+    os.makedirs(wf)
+    for n in c.LANE_WORKFLOWS:
+        with open(os.path.join(wf, n), "w") as fh:
+            fh.write("name: x\n")
+    for n, text in extra_wfs.items():
+        with open(os.path.join(wf, n), "w") as fh:
+            fh.write(text)
+    _tree(
+        d,
+        {
+            "impact_x.py": "import helper_z\n",
+            "helper_z.py": "Z = 1\n",
+            "lint_ro.py": "import os\n",
+            "other.py": "X = 1\n",
+        },
+    )
+
+
+def _r877_mutant_lane_only():
+    """Source-substitution mutant: `workflow_scripts` with the power-workflow
+    follow removed, i.e. restricted back to LANE_WORKFLOWS (pre-#877)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
+    start = src.index("    try:\n        names = sorted(os.listdir(")
+    end = src.index("    real_scripts = os.path.realpath(")  # r20: the follow loop
+    mutated = src[:start] + src[end:]
+    for call in (
+        "_text_has_power(",
+        "_power_action_scripts(",
+        "_local_action_scripts(",
+    ):
+        assert call in src and call not in mutated, call
+    ns = dict(c.__dict__)
+    exec(compile(mutated, "<mutant-877>", "exec"), ns)
+    return ns["workflow_scripts"]
+
+
+def _r877_mutant_no_actions():
+    """Second mutant: `workflow_scripts` with only the composite-action follow
+    removed (power workflows still followed)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
+    cut = (
+        "    acts = _power_action_scripts(root, power_texts)\n    if acts is None:\n"
+        "        return None\n    found.update(acts)\n"
+    )
+    assert cut in src
+    mutated = src.replace(cut, "")
+    assert "_text_has_power(" in mutated and "_power_action_scripts(" not in mutated
+    ns = dict(c.__dict__)
+    exec(compile(mutated, "<mutant-877-actions>", "exec"), ns)
+    return ns["workflow_scripts"]
+
+
+R877_POWER_ACTION = (
+    "name: a\nruns:\n  using: composite\n  steps:\n"
+    "    - run: gh pr edit 1 --add-label x && python3 scripts/impact_x.py\n"
+    "      shell: bash\n"
+)
+R877_READ_ACTION = (
+    "name: b\nruns:\n  using: composite\n  steps:\n"
+    "    - run: python3 scripts/lint_ro.py\n      shell: bash\n"
+)
+
+
+def _r877_actions(d, actions):
+    for rel, text in actions.items():
+        full = os.path.join(d, c.ACTIONS_DIR, rel)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w") as fh:
+            fh.write(text)
+
+
+def test_r877_power_composite_action_script_is_lane():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        # no .github/actions at all → no paths, not an error
+        _r877_repo(d, {})
+        assert c._power_action_scripts(d) == set()
+        assert c.workflow_scripts(d) is not None
+        _r877_actions(
+            d,
+            {
+                "labeler/action.yml": R877_POWER_ACTION,
+                "nested/lint/action.yaml": R877_READ_ACTION,
+            },
+        )
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        assert {"scripts/impact_x.py", "scripts/helper_z.py"} <= derived, derived
+        assert "scripts/lint_ro.py" not in derived, derived
+        assert c.touches_lane(["scripts/impact_x.py"], root=d)
+        assert c.touches_lane(["scripts/helper_z.py"], root=d)
+        assert not c.touches_lane(["scripts/lint_ro.py"], root=d)
+        # the second mutant (action follow cut) is KILLED; the first one too
+        for m in (_r877_mutant_no_actions(), _r877_mutant_lane_only()):
+            got = m(d)
+            assert got is not None and "scripts/impact_x.py" not in got, m
+    with tempfile.TemporaryDirectory() as d:
+        # fail closed: an unreadable action file → None
+        _r877_repo(d, {})
+        _r877_actions(d, {"bad/action.yml": "x"})
+        with open(os.path.join(d, c.ACTIONS_DIR, "bad", "action.yml"), "wb") as fh:
+            fh.write(b"\xff\xfe\x00bad")
+        assert c.workflow_scripts(d) is None
+        assert c.touches_lane(["scripts/other.py"], root=d)
+    with tempfile.TemporaryDirectory() as d:
+        # actions path exists but is not a directory, or hides a symlinked dir
+        _r877_repo(d, {})
+        with open(os.path.join(d, ".github", "actions"), "w") as fh:
+            fh.write("x")
+        assert c.workflow_scripts(d) is None
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {})
+        _r877_actions(d, {"real/action.yml": R877_READ_ACTION})
+        os.symlink(
+            os.path.join(d, c.ACTIONS_DIR, "real"),
+            os.path.join(d, c.ACTIONS_DIR, "linked"),
+        )
+        assert c.workflow_scripts(d) is None
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as e:
+        # .github/actions itself a symlink → fail closed
+        _r877_repo(d, {})
+        _r877_actions(e, {"x/action.yml": R877_READ_ACTION})
+        os.symlink(
+            os.path.join(e, c.ACTIONS_DIR), os.path.join(d, ".github", "actions")
+        )
+        assert c.workflow_scripts(d) is None
+
+
+def _r877_mutant_no_local_uses():
+    """Third mutant: `workflow_scripts` with only the local-`uses:` follow cut."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
+    cut = (
+        "    local = _local_action_scripts(root, power_texts)\n"
+        "    if local is None:\n        return None\n    found.update(local)\n"
+    )
+    assert cut in src
+    mutated = src.replace(cut, "")
+    assert "_local_action_scripts(" not in mutated
+    assert "_text_has_power(" in mutated and "_power_action_scripts(" in mutated
+    ns = dict(c.__dict__)
+    exec(compile(mutated, "<mutant-877-local-uses>", "exec"), ns)
+    return ns["workflow_scripts"]
+
+
+def test_r877_local_action_called_by_power_workflow_is_lane():
+    import tempfile
+
+    caller = (
+        "name: w\non: pull_request\npermissions:\n  pull-requests: write\n"
+        "jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - uses: './.github/actions/quiet'\n"
+    )
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": caller})
+        _r877_actions(
+            d,
+            {
+                # read-only-looking: no power of its own; calls a nested action,
+                # which calls the first one back (a cycle)
+                "quiet/action.yml": R877_READ_ACTION.replace("lint_ro", "impact_x")
+                + "    - uses: ./.github/actions/deep/\n",
+                "deep/action.yaml": R877_READ_ACTION
+                + "    - uses: ./.github/actions/quiet\n",
+            },
+        )
+        assert not c._text_has_power(
+            ".github/actions/quiet/action.yml",
+            open(os.path.join(d, c.ACTIONS_DIR, "quiet", "action.yml")).read(),
+        )
+        derived = c.workflow_scripts(d)  # terminates despite the cycle
+        assert derived is not None
+        for s_ in ("scripts/impact_x.py", "scripts/helper_z.py", "scripts/lint_ro.py"):
+            assert s_ in derived, (s_, derived)
+            assert c.touches_lane([s_], root=d), s_
+        assert not c.touches_lane(["scripts/other.py"], root=d)
+        # the local-uses mutant is KILLED (and so is the lane-only one)
+        for m in (_r877_mutant_no_local_uses(), _r877_mutant_lane_only()):
+            got = m(d)
+            assert got is not None and "scripts/impact_x.py" not in got, m
+        # a read-only caller's local action is NOT followed
+        os.remove(os.path.join(d, c.WF_DIR, "w.yml"))
+        with open(os.path.join(d, c.WF_DIR, "r.yml"), "w") as fh:
+            fh.write(caller.replace("pull-requests: write", "contents: read"))
+        assert "scripts/impact_x.py" not in c.workflow_scripts(d)
+    # fail closed: a missing local action, a dir without an action file, an
+    # unreadable action file, a path escaping the repo
+    for uses, setup in (
+        ("./.github/actions/nope", {}),
+        ("./.github/actions/empty", {"empty/README.md": "x"}),
+        ("./.github/actions/bin", {"bin/action.yml": None}),
+        ("./../outside", {}),
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": caller.replace("'./.github/actions/quiet'", uses)})
+            _r877_actions(d, {k: v or "x" for k, v in setup.items()})
+            for k, v in setup.items():
+                if v is None:
+                    with open(os.path.join(d, c.ACTIONS_DIR, k), "wb") as fh:
+                        fh.write(b"\xff\xfe\x00bad")
+            assert c.workflow_scripts(d) is None, uses
+            assert c.touches_lane(["scripts/other.py"], root=d), uses
+
+
+def test_r877_g1_commented_out_uses_is_ignored_flow_style_is_followed():
+    import tempfile
+
+    head = (
+        "name: w\non: pull_request\npermissions:\n  pull-requests: write\n"
+        "jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n"
+    )
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d,
+            {
+                "w.yml": head
+                + "      # uses: ./.github/actions/nonexistent\n"
+                + "      - run: echo hi\n"
+            },
+        )
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        assert not c.touches_lane(["scripts/other.py"], root=d)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": head + "      - {uses: ./.github/actions/x}\n"})
+        _r877_actions(d, {"x/action.yml": R877_READ_ACTION})
+        derived = c.workflow_scripts(d)
+        assert derived is not None and "scripts/lint_ro.py" in derived, derived
+        assert c.touches_lane(["scripts/lint_ro.py"], root=d)
+        # flow style naming a missing action still fails closed
+        os.remove(os.path.join(d, c.ACTIONS_DIR, "x", "action.yml"))
+        assert c.workflow_scripts(d) is None
+
+
+def test_r877_g2_local_action_symlinked_outside_root_fails_closed():
+    import tempfile
+
+    caller = (
+        "name: w\non: pull_request\npermissions:\n  pull-requests: write\n"
+        "jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n"
+        "      - uses: ./.github/actions/ext\n"
+    )
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as out:
+        _r877_repo(d, {"w.yml": caller})
+        with open(os.path.join(out, "action.yml"), "w") as fh:
+            fh.write(R877_READ_ACTION)
+        os.makedirs(os.path.join(d, c.ACTIONS_DIR))
+        os.symlink(out, os.path.join(d, c.ACTIONS_DIR, "ext"))
+        assert c._local_action_scripts(d, [caller]) is None
+        assert c.workflow_scripts(d) is None
+        assert c.touches_lane(["scripts/other.py"], root=d)
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as out:
+        # the action FILE itself linked outside root → also None
+        _r877_repo(d, {"w.yml": caller})
+        with open(os.path.join(out, "action.yml"), "w") as fh:
+            fh.write(R877_READ_ACTION)
+        os.makedirs(os.path.join(d, c.ACTIONS_DIR, "ext"))
+        os.symlink(
+            os.path.join(out, "action.yml"),
+            os.path.join(d, c.ACTIONS_DIR, "ext", "action.yml"),
+        )
+        assert c._local_action_scripts(d, [caller]) is None
+        # a symlink that stays INSIDE root is still followed
+        os.remove(os.path.join(d, c.ACTIONS_DIR, "ext", "action.yml"))
+        _r877_actions(d, {"real/action.yml": R877_READ_ACTION})
+        os.symlink(
+            os.path.join(d, c.ACTIONS_DIR, "real", "action.yml"),
+            os.path.join(d, c.ACTIONS_DIR, "ext", "action.yml"),
+        )
+        assert c._local_action_scripts(d, [caller]) == {"scripts/lint_ro.py"}
+
+
+def _r5_wf(jobs_yaml, top=""):
+    return (
+        "name: w\non: pull_request\npermissions:\n  contents: read\n"
+        + top
+        + ("jobs:\n" + jobs_yaml)
+    )
+
+
+R5_STEP_SCOPED_WF = _r5_wf(
+    "  a:\n    runs-on: ubuntu-latest\n    steps:\n"
+    "      - run: python3 scripts/early.py\n"
+    "      - env:\n          T: ${{ secrets.READ_ONLY_PAT }}\n"
+    "        run: python3 scripts/impact_x.py\n"
+    "      - run: python3 scripts/lint_ro.py\n"
+    "  b:\n    runs-on: ubuntu-latest\n    steps:\n"
+    "      - run: python3 scripts/other.py\n"
+)
+
+
+def _r5_mutant_whole_workflow():
+    """Mutant: power workflows followed whole again (pre-r5 attribution)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(c.workflow_scripts))
+    cut = "else _power_fragments(WF_DIR + n, text, root=root)"
+    assert cut in src
+    mutated = src.replace(cut, "else [text]")
+    ns = dict(c.__dict__)
+    exec(compile(mutated, "<mutant-877-r5>", "exec"), ns)
+    return ns["workflow_scripts"]
+
+
+def test_r877_r5_step_scoped_secret_makes_only_its_steps_lane():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": R5_STEP_SCOPED_WF})
+        _tree(d, {"early.py": "X = 1\n"})
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        # the secret's own step (and its import) is lane
+        assert {"scripts/impact_x.py", "scripts/helper_z.py"} <= derived, derived
+        # an EARLIER step of the same job can steer it (GITHUB_ENV/BASH_ENV): lane
+        assert "scripts/early.py" in derived, derived
+        # a LATER sibling step, and another job, are not
+        assert "scripts/lint_ro.py" not in derived, derived
+        assert "scripts/other.py" not in derived, derived
+        assert not c.touches_lane(["scripts/lint_ro.py"], root=d)
+        # the whole-workflow mutant is KILLED by the sibling-step assertion
+        got = _r5_mutant_whole_workflow()(d)
+        assert got is not None and "scripts/lint_ro.py" in got, got
+
+
+def test_r877_r5_job_level_power_makes_every_script_in_the_job_lane():
+    import tempfile
+
+    for job_top in (
+        "    env:\n      T: ${{ secrets.PAT }}\n",
+        "    permissions:\n      pull-requests: write\n",
+        "    container:\n      image: x\n      credentials:\n"
+        "        password: ${{ secrets.REG }}\n",
+    ):
+        wf = _r5_wf(
+            "  pre:\n    runs-on: ubuntu-latest\n    steps:\n"
+            "      - run: python3 scripts/early.py\n"
+            "  a:\n    runs-on: ubuntu-latest\n    needs: pre\n" + job_top + ""
+            "    steps:\n      - run: python3 scripts/impact_x.py\n"
+            "      - run: python3 scripts/lint_ro.py\n"
+            "  b:\n    runs-on: ubuntu-latest\n    steps:\n"
+            "      - run: python3 scripts/other.py\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": wf})
+            _tree(d, {"early.py": "X = 1\n"})
+            derived = c.workflow_scripts(d)
+            assert derived is not None, job_top
+            for s_ in ("scripts/impact_x.py", "scripts/lint_ro.py"):
+                assert s_ in derived, (job_top, s_)
+            # a job the power job `needs` feeds it outputs/artifacts: lane too
+            assert "scripts/early.py" in derived, job_top
+            assert "scripts/other.py" not in derived, job_top
+
+
+def test_r877_r5_workflow_level_env_secret_makes_all_scripts_lane():
+    import tempfile
+
+    wf = R5_STEP_SCOPED_WF.replace("${{ secrets.READ_ONLY_PAT }}", "plain").replace(
+        "jobs:\n", "env:\n  T: ${{ secrets.PAT }}\njobs:\n", 1
+    )
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        _tree(d, {"early.py": "X = 1\n"})
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        for s_ in ("early", "impact_x", "lint_ro", "other"):
+            assert f"scripts/{s_}.py" in derived, s_
+
+
+def test_r877_r5_unattributable_ref_makes_the_whole_workflow_power():
+    import tempfile
+
+    # an inline trailing comment is not a parsed node: the ref cannot be placed
+    wf = R5_STEP_SCOPED_WF.replace(
+        "      - run: python3 scripts/other.py\n",
+        "      - run: echo hi  # scripts/other.py\n",
+    )
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        _tree(d, {"early.py": "X = 1\n"})
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        for s_ in ("early", "impact_x", "lint_ro", "other"):
+            assert f"scripts/{s_}.py" in derived, s_
+    # a full-line comment ref is dropped first: attribution still holds
+    wf = R5_STEP_SCOPED_WF.replace("jobs:\n", "# runs scripts/other.py\njobs:\n", 1)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        _tree(d, {"early.py": "X = 1\n"})
+        derived = c.workflow_scripts(d)
+        assert "scripts/lint_ro.py" not in derived and "scripts/other.py" not in derived
+    # an unparseable-by-the-strict-loader power workflow (an anchor) → whole
+    wf = R5_STEP_SCOPED_WF.replace("  b:\n", "  b: &x\n")
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        _tree(d, {"early.py": "X = 1\n"})
+        assert "scripts/other.py" in c.workflow_scripts(d)
+
+
+def test_r877_r5_real_repo_tenancy_secret_is_step_scoped():
+    derived = c.workflow_scripts(c.REPO_ROOT)
+    assert derived is not None
+    assert "scripts/check_sibling_token_present.sh" in derived
+    assert "scripts/check_cth_anchor_impact.py" in derived
+    for s_ in ("scripts/tenancy_xref_linter.py", "scripts/test_tenancy_xref_linter.py"):
+        assert s_ not in derived, s_
+
+
+def _r6_mutant_no_leak():
+    """Mutant: the r6 leak rule dropped (no step ever leaks)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(c._power_fragments))
+    cut = "if p and not leaked and leak(jid, i):"
+    assert cut in src
+    ns = dict(c.__dict__)
+    exec(compile(src.replace(cut, "if False:"), "<mutant-877-r6>", "exec"), ns)
+    exec(
+        compile(textwrap.dedent(inspect.getsource(c.workflow_scripts)), "<ws>", "exec"),
+        ns,
+    )
+    return ns["workflow_scripts"]
+
+
+def _r6_wf(power_step):
+    return _r5_wf(
+        "  a:\n    runs-on: ubuntu-latest\n    outputs:\n"
+        "      o: ${{ steps.p.outputs.o }}\n    steps:\n"
+        + power_step
+        + "      - run: python3 scripts/lint_ro.py\n"
+        "  b:\n    runs-on: ubuntu-latest\n    needs: a\n    steps:\n"
+        "      - run: python3 scripts/other.py\n"
+    )
+
+
+R6_CHECKOUT = (
+    "      - uses: actions/checkout@v4\n        with:\n"
+    "          repository: o/r\n          token: ${{ secrets.PAT }}\n"
+)
+
+
+def test_r877_r6_persisted_checkout_token_makes_later_steps_lane():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": _r6_wf(R6_CHECKOUT)})
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        assert "scripts/lint_ro.py" in derived, derived  # later sibling
+        assert "scripts/other.py" in derived, derived  # job that needs it
+        assert c.touches_lane(["scripts/lint_ro.py"], root=d)
+        # the no-leak mutant is KILLED
+        got = _r6_mutant_no_leak()(d)
+        assert got is not None and "scripts/lint_ro.py" not in got, got
+    for pc in ("false", "'false'"):
+        wf = _r6_wf(R6_CHECKOUT + f"          persist-credentials: {pc}\n")
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": wf})
+            derived = c.workflow_scripts(d)
+            assert derived is not None
+            assert "scripts/lint_ro.py" not in derived, (pc, derived)
+            assert "scripts/other.py" not in derived, (pc, derived)
+    # anything but literal false (and any other action) leaks — fail closed
+    for extra in ("          persist-credentials: ${{ inputs.p }}\n", ""):
+        for step in (
+            R6_CHECKOUT + extra,
+            "      - uses: some/action@v1\n        with:\n"
+            "          token: ${{ secrets.PAT }}\n          persist-credentials: false\n",
+        ):
+            with tempfile.TemporaryDirectory() as d:
+                _r877_repo(d, {"w.yml": _r6_wf(step)})
+                assert "scripts/lint_ro.py" in c.workflow_scripts(d), step
+
+
+def test_r877_r6_power_step_writing_github_env_leaks_downstream():
+    import tempfile
+
+    for sink in ("GITHUB_ENV", "GITHUB_OUTPUT", "GITHUB_PATH", "GITHUB_STATE"):
+        step = (
+            "      - id: p\n        env:\n          T: ${{ secrets.PAT }}\n"
+            f'        run: echo "o=$T" >> "${sink}"\n'
+        )
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": _r6_wf(step)})
+            derived = c.workflow_scripts(d)
+            assert derived is not None
+            assert "scripts/lint_ro.py" in derived, (sink, derived)
+            assert "scripts/other.py" in derived, (sink, derived)
+            got = _r6_mutant_no_leak()(d)
+            assert "scripts/lint_ro.py" not in got and "scripts/other.py" not in got
+    # the sink named only inside the script the power step runs → leaks too
+    step = (
+        "      - env:\n          T: ${{ secrets.PAT }}\n"
+        "        run: python3 scripts/impact_x.py\n"
+    )
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": _r6_wf(step)})
+        _tree(d, {"helper_z.py": "import os\nP = os.environ['GITHUB_ENV']\n"})
+        derived = c.workflow_scripts(d)
+        assert {"scripts/lint_ro.py", "scripts/other.py"} <= derived, derived
+    # a power step that does not leak keeps the r5 scoping
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": _r6_wf(step)})
+        derived = c.workflow_scripts(d)
+        assert "scripts/impact_x.py" in derived
+        assert "scripts/lint_ro.py" not in derived and "scripts/other.py" not in derived
+
+
+def _r7_power_step(run_or_extra):
+    return _r6_wf(
+        "      - env:\n          T: ${{ secrets.PAT }}\n" + run_or_extra
+    ).replace("scripts/other.py", "scripts/early.py")
+
+
+def test_r877_r7_python_dash_m_scripts_module_is_lane():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d, {"w.yml": _r7_power_step("        run: python3 -m scripts.impact_x\n")}
+        )
+        os.makedirs(os.path.join(d, "scripts", "pkg"))
+        for n in ("__init__.py", "mod.py"):
+            with open(os.path.join(d, "scripts", "pkg", n), "w") as fh:
+                fh.write("X = 1\n")
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        assert {"scripts/impact_x.py", "scripts/helper_z.py"} <= derived, derived
+        assert c.touches_lane(["scripts/impact_x.py"], root=d)
+        # the power step's later sibling stays out (r5 scoping holds)
+        assert "scripts/lint_ro.py" not in derived, derived
+        # the mapping-dropped mutant is KILLED
+        import inspect
+        import textwrap
+
+        src = textwrap.dedent(inspect.getsource(c._plain_refs))
+        cut = " | m:"  # r15: the -m refs join the normalised ref loop here
+        assert cut in src
+        ns = dict(c.__dict__)
+        exec(compile(src.replace(cut, ":"), "<mutant-877-r7>", "exec"), ns)
+        old = c._plain_refs
+        c._plain_refs = ns["_plain_refs"]
+        try:
+            got = c.workflow_scripts(d)
+        finally:
+            c._plain_refs = old
+        assert got is not None and "scripts/impact_x.py" not in got, got
+    # Gemini r3 nit: a quoted module name
+    for q in ('"', "'"):
+        with tempfile.TemporaryDirectory() as d:
+            step = f"        run: python3 -m {q}scripts.impact_x{q}\n"
+            _r877_repo(d, {"w.yml": _r7_power_step(step)})
+            derived = c.workflow_scripts(d)
+            assert derived is not None and "scripts/impact_x.py" in derived, q
+    # package form: the module and every enclosing __init__.py
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d, {"w.yml": _r7_power_step("        run: python -mscripts.pkg.mod\n")}
+        )
+        os.makedirs(os.path.join(d, "scripts", "pkg"))
+        for n in ("__init__.py", "mod.py"):
+            with open(os.path.join(d, "scripts", "pkg", n), "w") as fh:
+                fh.write("X = 1\n")
+        derived = c.workflow_scripts(d)
+        assert {"scripts/pkg/mod.py", "scripts/pkg/__init__.py"} <= derived, derived
+
+
+def test_r877_r7_running_from_the_scripts_dir_fails_closed():
+    import tempfile
+
+    for extra in (
+        "        working-directory: scripts\n        run: python3 impact_x.py\n",
+        "        working-directory: ./scripts/\n        run: python3 impact_x.py\n",
+        "        run: cd scripts && python3 impact_x.py\n",
+        "        run: pushd scripts; python3 impact_x.py\n",
+        # Gemini r3: partly quoted paths and flags before the path
+        '        run: cd "$GITHUB_WORKSPACE"/scripts && python3 impact_x.py\n',
+        "        run: cd -- scripts && python3 impact_x.py\n",
+        "        run: cd -P scripts && python3 impact_x.py\n",
+        "        run: pushd -n scripts\n",
+        '        working-directory: "${{ github.workspace }}"/scripts\n'
+        "        run: python3 impact_x.py\n",
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": _r7_power_step(extra)})
+            assert c.workflow_scripts(d) is None, extra
+            assert c.touches_lane(["scripts/other.py"], root=d), extra
+    # a lane workflow doing it → None as well
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {})
+        with open(os.path.join(d, c.WF_DIR, c.LANE_WORKFLOWS[0]), "w") as fh:
+            fh.write("name: x\njobs:\n  a:\n    steps:\n      - run: cd scripts\n")
+        assert c.workflow_scripts(d) is None
+    # NOT: sparse-checkout: scripts (a checkout filter), a commented cd, a cd
+    # elsewhere, or a cd in a step that holds no power
+    for extra in (
+        "        uses: actions/checkout@v4\n        with:\n"
+        "          persist-credentials: false\n          sparse-checkout: scripts\n",
+        "        run: |\n          # cd scripts\n          cd proofs && ls\n",
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": _r7_power_step(extra)})
+            assert c.workflow_scripts(d) is not None, extra
+    with tempfile.TemporaryDirectory() as d:
+        wf = _r7_power_step("        run: echo ok\n").replace(
+            "      - run: python3 scripts/lint_ro.py\n",
+            "      - run: cd scripts && python3 lint_ro.py\n",
+        )
+        _r877_repo(d, {"w.yml": wf})
+        assert c.workflow_scripts(d) is not None
+
+
+def test_r877_r8_cd_and_m_regexes_are_linear():
+    import time
+
+    # CPU time, not wall time: boxrun's thermal guard SIGSTOPs the run, and a
+    # pause must not read as a slow regex
+    n = 1 << 20  # 1 MiB adversarial lines
+    for line in (
+        'cd "' + "a" * n,  # unclosed quote
+        "cd '" + "a" * n,
+        "cd " + "-a " * (n // 3),  # flags, no path after
+        "cd " + " " * n,
+        'cd "' * (n // 4),
+        "cd -- " * (n // 6),
+        "cd " + '"a"' * (n // 3) + "'",
+        "working-directory: " + '"' * n,
+    ):
+        t0 = time.process_time()
+        c._runs_from_scripts_dir(line)
+        assert time.process_time() - t0 < 2.0, (line[:12], time.process_time() - t0)
+    for line in ("-m" + " " * n, "-mscripts" + ".a" * (n // 2), "-m '" * (n // 4)):
+        t0 = time.process_time()
+        c._m_refs(line)  # the deep one returns None (fail closed), in linear time
+        assert time.process_time() - t0 < 2.0, (line[:12], time.process_time() - t0)
+    assert c._m_refs("-mscripts" + ".a" * (n // 2)) is None
+    deep = "-m scripts" + ".a" * (c.MAX_M_DEPTH + 1)
+    assert c._m_refs(deep) is None and c._script_refs(deep) is None
+    assert c._m_refs("-m scripts" + ".a" * c.MAX_M_DEPTH) is not None
+    # still matches the forms, and still ignores the negatives
+    for t in (
+        'cd "$W"/scripts',
+        "cd -- scripts",
+        "cd -P scripts",
+        "pushd -n ./scripts/",
+    ):
+        assert c._runs_from_scripts_dir(t), t
+    for t in ("sparse-checkout: scripts", "cd proofs/agda", "# cd scripts", "cd -"):
+        assert not c._runs_from_scripts_dir(t), t
+
+
+class _r9_mutant:
+    """Mutant: a module regex (or the glob check) replaced by one that never
+    matches — the rule dropped."""
+
+    def __init__(self, name):
+        self.name = name
+
+    def __enter__(self):
+        self.old = getattr(c, self.name)
+        never = re.compile(r"(?!x)x")
+        setattr(
+            c, self.name, never if hasattr(self.old, "search") else (lambda t: False)
+        )
+
+    def __exit__(self, *exc):
+        setattr(c, self.name, self.old)
+
+
+def _r9_sibling_lane(step, files=None):
+    """Is the LATER sibling step's script (scripts/lint_ro.py) lane, when the
+    first step of the job is `step`?"""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": _r6_wf(step)})
+        if files:
+            _tree(d, files)
+        derived = c.workflow_scripts(d)
+        if derived is None:
+            return True  # r11: failed closed (e.g. `npm` is a runner word) → all lane
+        return "scripts/lint_ro.py" in derived
+
+
+R9_STEP_ENV_FIXTURE = "      - env:\n          T: ${{ secrets.PAT }}\n"
+
+
+def test_r877_r9_f1_credential_persistence_forms_leak():
+    # P1, P3 and the other named forms (no redirect, no GITHUB_*)
+    for run in (
+        'echo "${{ secrets.PAT }}" | gh auth login --with-token',
+        "gh auth setup-git",
+        'git config --global url."https://x:${{ secrets.PAT }}@github.com/"'
+        ".insteadOf https://github.com/",
+        "git config --global credential.helper store",
+        'echo "$T" | docker login ghcr.io -u x --password-stdin',
+        'npm config set //npm.pkg.github.com/:_authToken "$T"',
+        'ssh-add - <<< "$T"'.replace("<<<", "<<<"),
+        "printenv | grep T",
+        'cp tok "$HOME/tok"',
+        "cp tok ~/tok",
+    ):
+        step = R9_STEP_ENV_FIXTURE + "        run: " + run.replace("\\", "") + "\n"
+        assert _r9_sibling_lane(step), run
+    # the P1 mutant (persistence forms dropped) is KILLED
+    p1 = '      - run: echo "${{ secrets.PAT }}" | gh auth login --with-token\n'
+    assert _r9_sibling_lane(p1)
+    with _r9_mutant("_PERSIST_RE"):
+        assert not _r9_sibling_lane(p1)
+
+
+def test_r877_r9_f1_redirect_or_tee_in_a_power_run_leaks():
+    for run in (
+        'echo "${{ secrets.PAT }}" > tok.txt',  # P2
+        'echo "$T" >> tok.txt',
+        'echo "$T" | tee tok.txt',
+        "python3 -c 'print(1)' 2>&1",
+    ):
+        step = R9_STEP_ENV_FIXTURE + "        run: " + run + "\n"
+        assert _r9_sibling_lane(step), run
+    p2 = '      - run: echo "${{ secrets.PAT }}" > tok.txt\n'
+    with _r9_mutant("_REDIRECT_RE"):
+        assert not _r9_sibling_lane(p2)
+    # no redirect, no named form: the r5 scoping holds (sibling not lane)
+    assert not _r9_sibling_lane(R9_STEP_ENV_FIXTURE + "        run: echo ok\n")
+
+
+def test_r877_r9_f1_scripts_run_by_a_power_step_are_scanned():
+    step = R9_STEP_ENV_FIXTURE + "        run: bash scripts/persist.sh\n"
+    assert _r9_sibling_lane(step, {"persist.sh": 'echo "$T" > /tmp/t\n'})
+    assert _r9_sibling_lane(step, {"persist.sh": "gh auth setup-git\n"})
+    # a comment-only `>` in the shell script is not a redirect
+    assert not _r9_sibling_lane(step, {"persist.sh": "# a -> b\necho ok\n"})
+    py = R9_STEP_ENV_FIXTURE + "        run: python3 scripts/impact_x.py\n"
+    assert _r9_sibling_lane(
+        py, {"helper_z.py": "open('t', 'w').write(__import__('os').environ['T'])\n"}
+    )
+    assert not _r9_sibling_lane(py)  # helper_z is `Z = 1`
+    with _r9_mutant("_PY_WRITE_RE"):
+        assert not _r9_sibling_lane(py, {"helper_z.py": "open('t', 'w').write('x')\n"})
+
+
+def test_r877_r9_f2a_scripts_glob_fails_closed():
+    import tempfile
+
+    for run in (
+        'for f in scripts/lint_*.py; do python3 "$f"; done',  # P4
+        "python3 scripts/*",
+        "ls scripts/** | xargs -n1 python3",
+        "python3 scripts/{a,b}.py",
+        "python3 scripts/x?.py",
+        "python3 scripts/[ab].py",
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(
+                d, {"w.yml": R877_WRITE_WF.replace("python3 scripts/impact_x.py", run)}
+            )
+            _tree(d, {"lint_a.py": "X = 1\n"})
+            assert c.workflow_scripts(d) is None, run
+            assert c.touches_lane(["scripts/lint_a.py"], root=d), run
+    p4 = 'for f in scripts/lint_*.py; do python3 "$f"; done'
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d, {"w.yml": R877_WRITE_WF.replace("python3 scripts/impact_x.py", p4)}
+        )
+        _tree(d, {"lint_a.py": "X = 1\n"})
+        with _r9_mutant("_has_scripts_glob"):
+            assert not c.touches_lane(["scripts/lint_a.py"], root=d)
+    # a trigger-path glob under `on:` is not execution
+    with tempfile.TemporaryDirectory() as d:
+        wf = R877_WRITE_WF.replace(
+            "on: pull_request\n", "on:\n  push:\n    paths:\n      - 'scripts/**'\n"
+        )
+        _r877_repo(d, {"w.yml": wf})
+        assert c.workflow_scripts(d) is not None
+
+
+def test_r877_r9_f2b_task_runner_in_a_run_fails_closed():
+    import tempfile
+
+    for run in (
+        "make check",  # P5
+        "cd proofs && make",
+        "sudo make install",
+        "just lint",
+        "task build",
+        "tox -e py",
+        "nox",
+        "invoke lint",
+        "npm run lint",
+        "npm test",
+        "yarn lint",
+        "pnpm test",
+        "npx something",
+        "poetry run lint",
+        "uv run pytest",
+        "pre-commit run --all-files",
+        'bash -c "$(cat cmd)"',
+        'eval "$CMD"',
+        # r10 (Gemini r4): shell flags before -c, VAR=val prefixes, brace groups
+        "bash -lc 'python3 x'",
+        "bash -ec 'python3 x'",
+        "sh -e -c 'python3 x'",
+        "bash -euo pipefail -c 'python3 x'",
+        "bash -o pipefail -c 'python3 x'",
+        "FOO=bar make",
+        "env FOO=bar make check",
+        "A=1 B=2 just lint",
+        "'{ make; }'",  # quoted: a bare `{ … }` is a YAML flow mapping
+        "true && { tox; }",
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(
+                d, {"w.yml": R877_WRITE_WF.replace("python3 scripts/impact_x.py", run)}
+            )
+            assert c.workflow_scripts(d) is None, run
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d,
+            {
+                "w.yml": R877_WRITE_WF.replace(
+                    "python3 scripts/impact_x.py", "make check"
+                )
+            },
+        )
+        _tree(d, {"mk_a.py": "X = 1\n"})
+        assert c.touches_lane(["scripts/mk_a.py"], root=d)
+        with _r9_mutant("_run_denied"):
+            assert not c.touches_lane(["scripts/mk_a.py"], root=d)
+    # a shell running a script file (no -c), or plain python, is not a runner
+    for run in (
+        "bash scripts/x.sh",
+        "bash -e scripts/x.sh",
+        "sh -o pipefail scripts/x.sh",
+        "python3 scripts/x.py --check",
+        "# make it\necho ok",  # comment-only mention
+    ):
+        assert not c._run_denied(run), run
+    # r12: prose INSIDE a run fails closed now (deny by default)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d,
+            {
+                "w.yml": R877_WRITE_WF.replace(
+                    "python3 scripts/impact_x.py", 'echo "make absence"'
+                )
+            },
+        )
+        assert c.workflow_scripts(d) is None
+    # comments and step names are never a runner
+    for wf in (
+        R877_WRITE_WF.replace("jobs:\n", "# make absence explicit\njobs:\n"),
+        R877_WRITE_WF.replace(
+            "steps:\n", "steps:\n      - name: make check\n" "        run: echo ok\n"
+        ),
+    ):
+        with tempfile.TemporaryDirectory() as d:
+            _r877_repo(d, {"w.yml": wf})
+            assert c.workflow_scripts(d) is not None, wf
+
+
+def test_r877_r9_new_regexes_are_linear():
+    import time
+
+    n = 1 << 20
+    for rx, line in (
+        (c._TOKEN_SPLIT_RE, "scripts/" + "a" * n),
+        (c._TOKEN_SPLIT_RE, "scripts/" * (n // 8)),
+        (c._PERSIST_RE, "gpg " * (n // 4)),
+        (c._PERSIST_RE, "gh " * (n // 3)),
+        (c._PY_WRITE_RE, ".write " * (n // 7)),
+    ):
+        t0 = time.process_time()
+        rx.search(line)
+        assert time.process_time() - t0 < 2.0, (rx.pattern[:20], line[:12])
+    for line in ("scripts/" * (n // 8) + "*", "./scripts/" + "a" * n + "*", "*" * n):
+        t0 = time.process_time()
+        c._has_scripts_glob(line)
+        assert time.process_time() - t0 < 2.0, line[:12]
+    # r11/r12: the deny-by-default run scan on 1 MiB runs (CPU; bound 5 s:
+    # linear, with margin for a slow core)
+    for line in (
+        "make " * (n // 5),
+        "a" * n,
+        '"' + "a" * n + '"',
+        '"' + "a" * n,  # unterminated → None → fail closed
+        "x \\\n" * (n // 4),
+        "'" * n,
+        '"' * n,
+        "\\" * n,
+        "#" * n,
+        "sudo " * (n // 5),
+        ";" * n,
+        "bash" + " -o x" * (n // 5),
+        "{" * n,
+        "\n" * n,  # r12: one line per char (the per-line loop)
+        "bash" + " -e" * (n // 3) + " |",  # r12: the safe-shell form, failing
+        "sh x.sh " * (n // 8),
+    ):
+        t0 = time.process_time()
+        c._run_denied(line)
+        assert time.process_time() - t0 < 5.0, line[:12]
+    assert c._has_scripts_glob('python3 "$W"/scripts/*.py')
+    assert c._has_scripts_glob("./scripts/{a,b}.py")
+    assert not c._has_scripts_glob("python3 scripts/a.py && echo '*'")
+
+
+def _r11_mutant_fn(fn_name, cut, repl):
+    """Source-substitution mutant of one module function (not swapped in)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(getattr(c, fn_name)))
+    assert cut in src, cut
+    ns = dict(c.__dict__)
+    exec(compile(src.replace(cut, repl), f"<mutant-877-{fn_name}>", "exec"), ns)
+    return ns[fn_name]
+
+
+def _r11_lane_with_run(run_block):
+    """workflow_scripts on a write-holding workflow whose step is `run_block`
+    (already indented YAML for the step)."""
+    import tempfile
+
+    wf = R877_WRITE_WF.replace("      - run: python3 scripts/impact_x.py\n", run_block)
+    assert wf != R877_WRITE_WF
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        return c.workflow_scripts(d)
+
+
+def _r12_step(run):
+    return "      - run: " + json.dumps(run) + "\n"
+
+
+R12_POSITIVES = (
+    # Gemini r6
+    'echo "$(make test)"',
+    'echo "`npm run build`"',
+    "make>out.log",
+    "tox</dev/null",
+    'curl -sSL "$U" | bash',
+    "bash -s -- x",
+    "bash <<EOF\npython3 x\nEOF",
+    'ma""ke',
+    "m\\ake",
+    # Gemini r5
+    "/bin/bash -c 'python3 x'",
+    "/usr/bin/env make",
+    "/usr/local/bin/just",
+    "bash --noprofile --norc -c 'python3 x'",
+    "bash -O extglob -c 'python3 x'",
+    "bash +e -c 'python3 x'",
+    "command -p make",
+    "env -i make",
+    "sudo -E bash -c 'python3 x'",
+    "timeout 300 make",
+    "nice -n 10 bash -c 'python3 x'",
+    "stdbuf -oL make",
+    "nohup make",
+    'FLAGS="-O2 -g" make',
+    "FOO=1 \\\nmake check",
+    # deliberate: prose inside a run
+    'echo "make it so"',
+)
+R12_NEGATIVES = (
+    "bash scripts/x.sh",
+    "bash -e scripts/x.sh arg",
+    "sh -o pipefail scripts/x.sh",
+    "bash -eux scripts/a/b.sh --k=v x:y",
+    "python3 scripts/x.py --check",
+    "# make it\necho ok",
+)
+
+
+def test_r877_r12_runner_rule_is_deny_by_default():
+    for run in R12_POSITIVES:
+        assert c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is None, run
+    for run in R12_NEGATIVES:
+        assert not c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is not None, run
+    # `shell:` keys: bash / sh pass; any other value fails closed (r13: the
+    # scan reads POSIX shell only — python / pwsh / cmd bodies go unread)
+    for sh in ("bash", "sh"):
+        step = f"      - shell: {sh}\n        run: bash scripts/x.sh\n"
+        assert _r11_lane_with_run(step) is not None, sh
+    for sh in (
+        "python",
+        "pwsh",
+        "cmd",
+        "powershell",
+        "perl {0}",
+        "bash -c 'make {0}'",
+        "python3 -u {0}",
+    ):
+        step = "      - shell: " + json.dumps(sh) + "\n        run: echo ok\n"
+        assert _r11_lane_with_run(step) is None, sh
+
+
+def test_r877_r12_deny_by_default_mutants_are_killed():
+    # (1) no quote deletion → ma""ke slips through
+    m1 = _r11_mutant_fn("_run_denied", '_RUN_QUOTE_RE.sub("", line)', "line")
+    assert c._run_denied('ma""ke') and not m1('ma""ke')
+    # (2) no `/` split → a path-qualified runner slips through
+    old = c._RUN_TOKEN_SPLIT_RE
+    c._RUN_TOKEN_SPLIT_RE = re.compile(r"[^A-Za-z0-9_.+/-]+")
+    try:
+        assert not c._run_denied("/usr/local/bin/just")
+        assert _r11_lane_with_run(_r12_step("/usr/local/bin/just")) is not None
+    finally:
+        c._RUN_TOKEN_SPLIT_RE = old
+    assert c._run_denied("/usr/local/bin/just")
+    # (3) the shell allow-list replaced by "any shell is fine"
+    old = c._SAFE_SHELL_LINE_RE
+    c._SAFE_SHELL_LINE_RE = re.compile(r"[\s\S]*")
+    try:
+        assert not c._run_denied('curl -sSL "$U" | bash')
+        assert _r11_lane_with_run(_r12_step('curl -sSL "$U" | bash')) is not None
+    finally:
+        c._SAFE_SHELL_LINE_RE = old
+    assert c._run_denied('curl -sSL "$U" | bash')
+
+    # (4) a custom `shell:` accepted
+    class _All(frozenset):
+        def __contains__(self, x):
+            return True
+
+    step = '      - shell: "perl {0}"\n        run: echo ok\n'
+    old = c._BUILTIN_SHELLS
+    c._BUILTIN_SHELLS = _All()
+    try:
+        assert _r11_lane_with_run(step) is not None
+    finally:
+        c._BUILTIN_SHELLS = old
+    assert _r11_lane_with_run(step) is None
+
+
+R13_OLD_BUILTINS = frozenset({"bash", "sh", "pwsh", "powershell", "python", "cmd"})
+R13_OLD_SAFE_SHELL_RE = re.compile(
+    r"[ \t]*(?:ba|z|da|k)?sh(?:[ \t]+(?:-[euxv]+|-o[ \t]+pipefail))*"
+    r"[ \t]+[A-Za-z0-9_./-]+\.sh(?:[ \t]+[A-Za-z0-9_./=:-]+)*[ \t]*"
+)
+
+
+def test_r877_r13_posix_shells_continuations_and_scripts_only_safe_form():
+    # positives: non-POSIX built-in shells, names split by a continuation,
+    # a shell running a .sh file outside scripts/
+    for sh in ("python", "pwsh", "cmd", "powershell"):
+        step = f"      - shell: {sh}\n        run: echo ok\n"
+        assert _r11_lane_with_run(step) is None, sh
+    for run in (
+        "ev\\\nal x",
+        "bas\\\nh -c x",
+        "ev\\\r\nal x",  # CRLF continuation
+        "bash tools/x.sh",
+        "bash /tmp/run.sh",
+        "bash scripts/x.sh\r\nmake\r",  # CRLF: the \r is stripped, make still seen
+    ):
+        assert c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is None, run
+    # negatives
+    for sh in ("bash", "sh"):
+        step = f"      - shell: {sh}\n        run: bash scripts/x.sh\n"
+        assert _r11_lane_with_run(step) is not None, sh
+    for run in (
+        "bash \\\nscripts/x.sh",  # joined: `bash scripts/x.sh`
+        "bash scripts/x.sh\r",  # CRLF line: \r stripped, still the safe form
+        "bash ./scripts/x.sh a",
+    ):
+        assert not c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is not None, run
+
+
+def test_r877_r13_mutants_are_killed():
+    step = "      - shell: python\n        run: echo ok\n"
+    # (1) the old built-in set (python / pwsh / powershell / cmd accepted)
+    old = c._BUILTIN_SHELLS
+    c._BUILTIN_SHELLS = R13_OLD_BUILTINS
+    try:
+        assert _r11_lane_with_run(step) is not None
+    finally:
+        c._BUILTIN_SHELLS = old
+    assert _r11_lane_with_run(step) is None
+    # (2) no continuation join
+    old = c._CONTINUATION_RE
+    c._CONTINUATION_RE = re.compile(r"(?!x)x")
+    try:
+        assert not c._run_denied("ev\\\nal x")
+    finally:
+        c._CONTINUATION_RE = old
+    assert c._run_denied("ev\\\nal x")
+    # (3) any .sh path accepted by the safe-shell form
+    old = c._SAFE_SHELL_LINE_RE
+    c._SAFE_SHELL_LINE_RE = R13_OLD_SAFE_SHELL_RE
+    try:
+        assert not c._run_denied("bash tools/x.sh")
+    finally:
+        c._SAFE_SHELL_LINE_RE = old
+    assert c._run_denied("bash tools/x.sh")
+
+
+R14_OLD_SAFE_SHELL_RE = re.compile(
+    r"[ \t]*(?:ba|z|da|k)?sh(?:[ \t]+(?:-[euxv]+|-o[ \t]+pipefail))*"
+    r"[ \t]+(?:\./)?scripts/[A-Za-z0-9_./-]+\.sh(?:[ \t]+[A-Za-z0-9_./=:-]+)*[ \t]*"
+)
+
+
+def test_r877_r14_safe_shell_form_refuses_dot_segments():
+    for run in (
+        "bash scripts/../tools/x.sh",
+        "bash scripts/./x.sh",
+        "bash scripts/.hidden/x.sh",
+    ):
+        assert c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is None, run
+    for run in ("bash scripts/a/b.sh", "bash ./scripts/x-y.v2.sh"):
+        assert not c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is not None, run
+    # mutant: the old path class (any of [A-Za-z0-9_./-]) is KILLED
+    old = c._SAFE_SHELL_LINE_RE
+    c._SAFE_SHELL_LINE_RE = R14_OLD_SAFE_SHELL_RE
+    try:
+        assert not c._run_denied("bash scripts/../tools/x.sh")
+    finally:
+        c._SAFE_SHELL_LINE_RE = old
+    assert c._run_denied("bash scripts/../tools/x.sh")
+    # linear: 1 MiB paths (CPU)
+    import time
+
+    n = 1 << 20
+    for line in (
+        "bash scripts/" + "a/" * (n // 2) + "x",
+        "bash scripts/" + "a." * (n // 2),
+        "bash scripts/" + ".sh" * (n // 3) + "x",
+    ):
+        t0 = time.process_time()
+        c._SAFE_SHELL_LINE_RE.fullmatch(line)
+        assert time.process_time() - t0 < 2.0, line[:16]
+
+
+def _r877_r15_lane(run, changed="scripts/other.py"):
+    """(derived set, touches_lane([changed])) for a write-holding workflow
+    whose step runs `run`."""
+    import tempfile
+
+    wf = R877_WRITE_WF.replace("python3 scripts/impact_x.py", run)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        return c.workflow_scripts(d), c.touches_lane([changed], root=d)
+
+
+def test_r877_r15_refs_are_normalised_and_escapes_fail_closed():
+    # the r14 gap, fixed: a `scripts/../scripts/x` ref is the same file
+    for run in (
+        "python3 scripts/../scripts/other.py",
+        "python3 scripts/./a/../other.py",
+        "python3 ./scripts/other.py",
+    ):
+        derived, lane = _r877_r15_lane(run)
+        assert derived is not None and "scripts/other.py" in derived, (run, derived)
+        assert lane, run
+        assert not any(".." in p or "/./" in p for p in derived), derived
+    # a ref that escapes scripts/ fails the derivation closed
+    for run in ("python3 scripts/../tools/x.py", "bash scripts/../../etc/x"):
+        derived, lane = _r877_r15_lane(run)
+        assert derived is None, run
+        assert lane, run  # every scripts/ path is lane when derivation fails
+    # `-m scripts.x` refs are unchanged
+    assert c._plain_refs("python3 -m scripts.impact_x") >= {"scripts/impact_x.py"}
+    derived, _ = _r877_r15_lane("python3 -m scripts.impact_x", "scripts/impact_x.py")
+    assert {"scripts/impact_x.py", "scripts/helper_z.py"} <= derived
+    # the ref regex still captures verbatim; _plain_refs is where it normalises
+    assert c._WF_SCRIPT_RE.findall("python3 scripts/../scripts/other.py") == [
+        "scripts/../scripts/other.py"
+    ]
+    assert c._plain_refs("python3 scripts/../scripts/other.py") == {"scripts/other.py"}
+    assert c._plain_refs("python3 scripts/../tools/x.py") is None
+    # a changed-file path is compared normalised too
+    derived, lane = _r877_r15_lane("python3 scripts/other.py", "./scripts/other.py")
+    assert lane
+
+
+def test_r877_r15_normalisation_mutant_is_killed():
+    # r20: for a file that EXISTS the follow loop's realpath step also maps
+    # `scripts/../scripts/x` onto `scripts/x`; the ref normalisation is what
+    # covers a file the PR ADDS (no file yet, nothing to resolve)
+    run = "python3 scripts/../scripts/new.py"
+    old = c._norm_ref
+    c._norm_ref = lambda r: r  # mutant: no normalisation, no escape check
+    try:
+        _, lane = _r877_r15_lane(run, "scripts/new.py")
+        assert not lane  # the r14 fail-open comes back
+    finally:
+        c._norm_ref = old
+    _, lane = _r877_r15_lane(run, "scripts/new.py")
+    assert lane
+
+
+def test_r877_r16_touches_lane_normalises_every_changed_path():
+    import tempfile
+
+    for path in (
+        "./.github/workflows/" + c.LANE_WORKFLOWS[0],
+        "./CODEOWNERS",
+        "./.github/CODEOWNERS",
+        "./" + c.LANE_PATHS[0],
+        "./.github/PULL_REQUEST_TEMPLATE/x.md",
+    ):
+        assert c.touches_lane([path]), path
+    # a ./-prefixed new workflow with write power (backstop on the head copy)
+    with tempfile.TemporaryDirectory() as head:
+        os.makedirs(os.path.join(head, ".github", "workflows"))
+        with open(os.path.join(head, ".github", "workflows", "new.yml"), "w") as fh:
+            fh.write("name: N\npermissions:\n  pull-requests: write\n")
+        old, c._HEAD_ROOT = c._HEAD_ROOT, head
+        try:
+            assert c.touches_lane(["./.github/workflows/new.yml"])
+            # mutant: every check uses the raw path (normalisation dropped)
+            raw_lane = _r11_mutant_fn(
+                "touches_lane", "p = posixpath.normpath(raw)", "p = raw"
+            )
+            assert not raw_lane(["./.github/workflows/new.yml"])  # KILLED
+            assert not raw_lane(["./.github/workflows/" + c.LANE_WORKFLOWS[0]])
+        finally:
+            c._HEAD_ROOT = old
+
+
+def _r17_derive(run, files):
+    """(derived, workflow_scripts root) for a write-holding workflow running
+    `run`, with extra scripts/ `files` {name: text}."""
+    import tempfile
+
+    wf = R877_WRITE_WF.replace("python3 scripts/impact_x.py", run)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        _tree(d, files)
+        derived = c.workflow_scripts(d)
+        lane = {
+            n: c.touches_lane([f"scripts/{n}"], root=d)
+            for n in list(files) + ["other.py"]
+        }
+        return derived, lane
+
+
+R17_SH = {
+    "probe_x.sh": "python3 scripts/probe_y.py\n",
+    "probe_y.py": "import helper_z\n",
+}
+
+
+def test_r877_r17_shell_scripts_are_followed():
+    # N5 / N2: the callee of a followed .sh is lane; .sh → .py → import chain
+    for run in ("sh scripts/probe_x.sh", "$SHELL scripts/probe_x.sh"):
+        derived, lane = _r17_derive(run, R17_SH)
+        assert derived is not None, run
+        assert {"scripts/probe_x.sh", "scripts/probe_y.py", "scripts/helper_z.py"} <= (
+            derived
+        ), (run, derived)
+        assert lane["probe_y.py"] and not lane["other.py"], (run, lane)
+    # a followed .sh that runs a task runner fails closed
+    derived, lane = _r17_derive("sh scripts/probe_x.sh", {"probe_x.sh": "make check\n"})
+    assert derived is None and lane["other.py"]
+    # mutant: no .sh follow → the callee reads as housekeeping (KILLED)
+    old = c._follow_sh_refs
+    c._follow_sh_refs = lambda t: set()
+    try:
+        _, lane = _r17_derive("sh scripts/probe_x.sh", R17_SH)
+        assert not lane["probe_y.py"]
+    finally:
+        c._follow_sh_refs = old
+
+
+def test_r877_r17_literal_spawn_call_refs_are_followed():
+    run = "python3 scripts/impact_x.py"
+    spawn = {
+        "impact_x.py": 'import subprocess\nsubprocess.run(["python3", "scripts/z.py"])\n',
+        "z.py": "X = 1\n",
+    }
+    derived, lane = _r17_derive(run, spawn)
+    assert "scripts/z.py" in derived and lane["z.py"] and not lane["other.py"]
+    # direct import form; the .sh it runs is then followed in turn
+    direct = {
+        "impact_x.py": "from subprocess import check_call\n"
+        'check_call(["bash", "scripts/w.sh"])\n',
+        "w.sh": "python3 scripts/w2.py\n",
+        "w2.py": "X = 1\n",
+    }
+    derived, lane = _r17_derive(run, direct)
+    assert {"scripts/w.sh", "scripts/w2.py"} <= derived, derived
+    assert lane["w.sh"] and lane["w2.py"]
+    # other spawn forms map too (aliases, os.*, runpy, -m in a list)
+    for src, want in (
+        ('import subprocess as sp\nsp.Popen(["python3", "scripts/z.py"])\n', "z.py"),
+        ('import os\nos.system("python3 scripts/z.py")\n', "z.py"),
+        ('import os\nos.execv("/usr/bin/python3", ["p", "scripts/z.py"])\n', "z.py"),
+        ('import runpy\nrunpy.run_path("scripts/z.py")\n', "z.py"),
+        ('import subprocess\nsubprocess.run(["python3", "-m", "scripts.z"])\n', "z.py"),
+    ):
+        derived, _ = _r17_derive(run, {"impact_x.py": src, "z.py": "X = 1\n"})
+        assert f"scripts/{want}" in derived, src
+    # a docstring / prose naming scripts/../x is never scanned: still derivable
+    doc = {"impact_x.py": '"""See scripts/../x for the old layout."""\nX = 1\n'}
+    derived, _ = _r17_derive(run, doc)
+    assert derived is not None
+    # a spawn-call ref escaping scripts/ fails closed; a .py that does not
+    # parse fails closed
+    for src in (
+        'import subprocess\nsubprocess.run(["python3", "scripts/../tools/x.py"])\n',
+        "def (:\n",
+    ):
+        derived, lane = _r17_derive(run, {"impact_x.py": src})
+        assert derived is None and lane["other.py"], src
+    # mutant: no call-arg follow → z.py reads as housekeeping (KILLED)
+    old = c._follow_py_refs
+    c._follow_py_refs = lambda t: set()
+    try:
+        _, lane = _r17_derive(run, spawn)
+        assert not lane["z.py"]
+    finally:
+        c._follow_py_refs = old
+    # mutant: scan ALL string constants (prose / docstrings) → the docstring
+    # negative fails closed (KILLED)
+    c._follow_py_refs = lambda t: c._plain_refs(t)
+    try:
+        derived, _ = _r17_derive(run, doc)
+        assert derived is None
+    finally:
+        c._follow_py_refs = old
+
+
+R18_FORMS = {
+    "asyncio_exec": "import asyncio, sys\n"
+    'asyncio.create_subprocess_exec(sys.executable, "scripts/x.py")\n',
+    "asyncio_shell": "import asyncio\n"
+    'asyncio.create_subprocess_shell("python3 scripts/x.py")\n',
+    "posix_spawn": "import os\n"
+    'os.posix_spawn("python3", ["python3", "scripts/x.py"], os.environ)\n',
+    "pty": 'import pty\npty.spawn(["python3", "scripts/x.py"])\n',
+    "run_module": 'import runpy\nrunpy.run_module("scripts.x")\n',
+    "partial": "import functools, subprocess\n"
+    'functools.partial(subprocess.run, ["python3", "scripts/x.py"])\n',
+    "folded": 'import subprocess\nsubprocess.run(["python3", "scripts/" + "x.py"])\n',
+}
+
+
+def _r18_lane(src):
+    _, lane = _r17_derive(
+        "python3 scripts/impact_x.py", {"impact_x.py": src, "x.py": "X = 1\n"}
+    )
+    return lane["x.py"]
+
+
+def test_r877_r18_more_spawn_forms_are_followed():
+    for name, src in R18_FORMS.items():
+        assert _r18_lane(src), name
+    # direct-import partial, getoutput, and a .py with no spawn call
+    assert _r18_lane(
+        "from functools import partial\nfrom subprocess import run\n"
+        'partial(run, ["python3", "scripts/x.py"])\n'
+    )
+    assert _r18_lane(
+        'import subprocess\nsubprocess.getoutput("python3 scripts/x.py")\n'
+    )
+    assert not _r18_lane('print("scripts/x.py")\n')
+
+
+def test_r877_r18_mutants_are_killed():
+    import ast as _ast
+
+    def patched(attr, value, names):
+        old = getattr(c, attr)
+        setattr(c, attr, value)
+        try:
+            for name in names:
+                assert not _r18_lane(R18_FORMS[name]), (attr, name)  # KILLED
+        finally:
+            setattr(c, attr, old)
+        for name in names:
+            assert _r18_lane(R18_FORMS[name]), name
+
+    # fix 1: the r17 spawn set (no asyncio / pty / getoutput / posix_spawn)
+    r17_calls = {
+        "subprocess": frozenset({"run", "call", "check_call", "check_output", "Popen"}),
+        "os": frozenset({"system", "popen"}),
+        "runpy": frozenset({"run_path", "run_module"}),
+    }
+    patched("_SPAWN_CALLS", r17_calls, ["asyncio_exec", "asyncio_shell", "pty"])
+    patched("_OS_SPAWN_PREFIXES", ("exec", "spawn"), ["posix_spawn"])
+    # fix 2: run_module read without the `-m` mapping
+    patched("_RUN_MODULE", ("x", "y"), ["run_module"])
+    # fix 3: partial not unwrapped
+    patched("_PARTIAL", ("x", "y"), ["partial"])
+
+    # fix 4: no `+` folding (each constant its own word)
+    def no_fold(n):
+        if isinstance(n, _ast.Constant) and isinstance(n.value, str):
+            return n.value
+        return None
+
+    patched("_fold_str", no_fold, ["folded"])
+
+
+R19_REORDERED = (
+    "import runpy\n" 'runpy.run_module(run_name="__main__", mod_name="scripts.x")\n'
+)
+
+
+def test_r877_r19_run_module_reads_mod_name_wherever_it_sits():
+    assert _r18_lane(R19_REORDERED)
+    for src in (
+        'import runpy\nrunpy.run_module("scripts.x")\n',
+        'import runpy\nrunpy.run_module(mod_name="scripts.x", run_name="__main__")\n',
+        "import functools, runpy\n"
+        'functools.partial(runpy.run_module, run_name="__main__", mod_name="scripts.x")\n',
+    ):
+        assert _r18_lane(src), src
+    # mutant: the old "-m + join of every constant" is KILLED by the reorder
+    old = c._run_module_text
+    c._run_module_text = lambda pos, kws: "-m " + " ".join(
+        c._call_strs(pos + [k.value for k in kws])
+    )
+    try:
+        assert not _r18_lane(R19_REORDERED)
+    finally:
+        c._run_module_text = old
+    assert _r18_lane(R19_REORDERED)
+
+
+def _r20_derive(run, files, links=None):
+    """(derived, {path: lane}) for a write-holding workflow running `run`, with
+    nested scripts/ `files` {relpath: text} and `links` {relpath: target}."""
+    import tempfile
+
+    wf = R877_WRITE_WF.replace("python3 scripts/impact_x.py", run)
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"w.yml": wf})
+        for rel, text in files.items():
+            full = os.path.join(d, "scripts", rel)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w") as fh:
+                fh.write(text)
+        for rel, target in (links or {}).items():
+            full = os.path.join(d, "scripts", rel)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            os.symlink(
+                target if os.path.isabs(target) else os.path.join(d, target), full
+            )
+        derived = c.workflow_scripts(d)
+        names = list(files) + list(links or {}) + ["other.py"]
+        lane = {n: c.touches_lane([f"scripts/{n}"], root=d) for n in names}
+        return derived, lane
+
+
+R20_RUN = "python3 scripts/impact_x.py"
+
+
+def test_r877_r20_too_large_script_fails_closed_not_crashes():
+    big = "x = " + "-" * 100_000 + "1\n"
+    derived, lane = _r20_derive(R20_RUN, {"impact_x.py": big})
+    assert derived is None and lane["other.py"]
+    assert c._script_imports(big, ".") is None
+
+
+R20_IMPORTS = {
+    # B5-B8: dotted, from-scripts, package submodule, relative
+    "import scripts.t\n": "t.py",
+    "from scripts import t\n": "t.py",
+    "import pk.sub\n": "pk/sub.py",
+    "from pk import sub\n": "pk/sub.py",
+    "from . import t\n": "t.py",
+}
+
+
+def test_r877_r20_dotted_package_and_relative_imports_are_followed():
+    base = {"t.py": "X = 1\n", "pk/__init__.py": "", "pk/sub.py": "X = 1\n"}
+    for src, want in R20_IMPORTS.items():
+        _, lane = _r20_derive(R20_RUN, dict(base, **{"impact_x.py": src}))
+        assert lane[want], src
+    # relative from inside a package, and a stdlib import stays out
+    files = dict(base, **{"impact_x.py": "import pk.sub\n"})
+    files["pk/sub.py"] = "from .inner import m\nfrom .. import t\nimport os\n"
+    files["pk/inner/__init__.py"] = ""
+    files["pk/inner/m.py"] = "X = 1\n"
+    derived, lane = _r20_derive(R20_RUN, files)
+    assert lane["pk/inner/m.py"] and lane["t.py"] and not lane["other.py"]
+    # mutant: the r17 first-component-only import resolution (KILLED)
+    old = c._script_imports
+
+    def first_component_only(text, root, path=None):
+        import ast as _ast
+
+        out = set()
+        for node in _ast.walk(_ast.parse(text)):
+            names = []
+            if isinstance(node, _ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, _ast.ImportFrom) and node.module and not node.level:
+                names = [node.module]
+            for n in names:
+                cand = f"scripts/{n.split('.')[0]}.py"
+                if os.path.isfile(os.path.join(root, cand)):
+                    out.add(cand)
+        return out
+
+    c._script_imports = first_component_only
+    try:
+        for src in ("import scripts.t\n", "import pk.sub\n", "from . import t\n"):
+            _, lane = _r20_derive(R20_RUN, dict(base, **{"impact_x.py": src}))
+            want = R20_IMPORTS[src]
+            assert not lane[want], src
+    finally:
+        c._script_imports = old
+
+
+def test_r877_r20_extensionless_files_follow_by_shebang():
+    callee = {"y.py": "X = 1\n"}
+    # B23: a python-shebang tool run directly; B24: an sh-shebang tool
+    for run, tool in (
+        ("scripts/tool", "#!/usr/bin/env python3\nimport y\n"),
+        ("scripts/tool", "#!/bin/bash\npython3 scripts/y.py\n"),
+        ("scripts/tool", "#!/usr/bin/env -S bash -e\npython3 scripts/y.py\n"),
+        ("python3 scripts/tool", "import y\n"),  # no shebang, run by python
+    ):
+        derived, lane = _r20_derive(run, dict(callee, tool=tool))
+        assert derived is not None and lane["y.py"], (run, tool)
+    # a shebang naming another interpreter, or no shebang and not run by
+    # python and not data → fail closed; a data file is fine
+    for run, tool in (
+        ("scripts/tool", "#!/usr/bin/perl\nprint 1;\n"),
+        ("scripts/tool", "echo hi\n"),
+    ):
+        derived, _ = _r20_derive(run, {"tool": tool})
+        assert derived is None, tool
+    derived, _ = _r20_derive(
+        "python3 scripts/x.py scripts/conf.json", {"conf.json": "{}"}
+    )
+    assert derived is not None
+    # mutant: non-.py/.sh files treated as data (no shebang follow) — KILLED
+    old = c._follow_kind
+    c._follow_kind = lambda p, t: (
+        "py" if p.endswith(".py") else ("sh" if p.endswith(".sh") else "data")
+    )
+    try:
+        _, lane = _r20_derive(
+            "scripts/tool", dict(callee, tool="#!/bin/sh\npython3 scripts/y.py\n")
+        )
+        assert not lane["y.py"]
+    finally:
+        c._follow_kind = old
+
+
+def test_r877_r20_symlink_escape_fails_closed():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as out:
+        with open(os.path.join(out, "x.py"), "w") as fh:
+            fh.write("X = 1\n")
+        # B11: scripts/esc.py → a file outside the repo
+        derived, lane = _r20_derive(
+            "python3 scripts/esc.py", {}, {"esc.py": os.path.join(out, "x.py")}
+        )
+        assert derived is None and lane["other.py"]
+    # a link that stays inside scripts/ adds its target (same execution)
+    derived, lane = _r20_derive(
+        "python3 scripts/alias.py",
+        {"real.py": "X = 1\n"},
+        {"alias.py": "scripts/real.py"},
+    )
+    assert derived is not None and lane["real.py"] and lane["alias.py"]
+
+
+def _r877_ac1_holds(ws, root):
+    """AC1's claim under the derivation `ws`: the write-holding workflow's
+    script and its import are derived (hence lane); the read-only one's is not."""
+    derived = ws(root)
+    return (
+        derived is not None
+        and "scripts/impact_x.py" in derived
+        and "scripts/helper_z.py" in derived
+    )
+
+
+def test_r877_ac1_script_of_write_holding_workflow_is_lane():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"cth-impact.yml": R877_WRITE_WF})
+        assert _r877_ac1_holds(c.workflow_scripts, d)
+        # the script, and the module it imports, each alone are lane
+        assert c.touches_lane(["scripts/impact_x.py"], root=d)
+        assert c.touches_lane(["scripts/helper_z.py"], root=d)
+        assert not c.touches_lane(["scripts/other.py"], root=d)
+        # every power form the backstop knows makes the follow fire (one test)
+        for grant in (
+            "permissions: write-all\n",
+            "permissions:\n  contents: write\n",
+            "permissions:\n  id-token: write\n",
+            "jobs:\n  a:\n    permissions:\n      actions: write\n"
+            "    steps:\n      - run: python3 scripts/impact_x.py\n",
+            "env:\n  T: ${{ secrets.PAT }}\n",
+            "run: gh pr merge 1\n",
+            "run: gh api repos/x/y\n",
+            "{bad yaml: [\n",  # unparseable → power (fail closed)
+        ):
+            with tempfile.TemporaryDirectory() as e:
+                _r877_repo(e, {"w.yaml": grant + "# scripts/impact_x.py\n"})
+                assert c.touches_lane(["scripts/impact_x.py"], root=e), grant
+    # end to end on the real judging copy: pure_housekeeping is False
+    assert not c.pure_housekeeping(
+        ["housekeeping"], ["scripts/check_cth_anchor_impact.py"]
+    )
+
+
+def test_r877_ac2_lane_only_mutant_is_killed():
+    import tempfile
+
+    mutant = _r877_mutant_lane_only()
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"cth-impact.yml": R877_WRITE_WF})
+        assert _r877_ac1_holds(c.workflow_scripts, d)
+        assert not _r877_ac1_holds(mutant, d), "mutant survived (temp repo)"
+    real = "scripts/check_cth_anchor_impact.py"
+    assert real in c.workflow_scripts(c.REPO_ROOT)
+    assert real not in mutant(c.REPO_ROOT), "mutant survived (real repo)"
+
+
+def test_r877_ac3_read_only_workflow_script_stays_housekeeping():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(
+            d,
+            {
+                "lint.yml": R877_READ_WF,
+                # GITHUB_TOKEN and the one exempt scope are not power either
+                "scan.yml": (
+                    "name: scan\non: pull_request\npermissions:\n"
+                    "  contents: read\n  security-events: write\n"
+                    "env:\n  T: ${{ secrets.GITHUB_TOKEN }}\n"
+                    "jobs:\n  a:\n    runs-on: ubuntu-latest\n"
+                    "    steps:\n      - run: python3 scripts/other.py\n"
+                ),
+            },
+        )
+        derived = c.workflow_scripts(d)
+        assert derived is not None
+        assert "scripts/lint_ro.py" not in derived, derived
+        assert "scripts/other.py" not in derived, derived
+        assert not c.touches_lane(["scripts/lint_ro.py"], root=d)
+        assert not c.touches_lane(["scripts/other.py"], root=d)
+    # the same edit judged against the real repo stays pure housekeeping
+    assert c.pure_housekeeping(["housekeeping"], ["scripts/tenancy_xref_linter.py"])
+
+
+def test_r877_ac4_real_repo_cth_anchor_impact_script_is_lane():
+    wf = os.path.join(REPO, c.WF_DIR, "cth-anchor-impact.yml")
+    text = open(wf, encoding="utf-8").read()
+    assert c._text_has_power(c.WF_DIR + "cth-anchor-impact.yml", text)
+    assert "scripts/check_cth_anchor_impact.py" in text
+    derived = c.workflow_scripts(c.REPO_ROOT)
+    assert derived is not None
+    assert "scripts/check_cth_anchor_impact.py" in derived
+    assert c.touches_lane(["scripts/check_cth_anchor_impact.py"], root=c.REPO_ROOT)
+    assert c.touches_lane(["scripts/check_cth_anchor_impact.py"])
+
+
+def test_r877_unreadable_or_symlinked_workflow_fails_closed():
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {"lint.yml": R877_READ_WF})
+        assert c.workflow_scripts(d) is not None
+        # any non-lane workflow that cannot be read → None → every scripts/ lane
+        with open(os.path.join(d, c.WF_DIR, "bad.yml"), "wb") as fh:
+            fh.write(b"\xff\xfe\x00bad")
+        assert c.workflow_scripts(d) is None
+        assert c.touches_lane(["scripts/other.py"], root=d)
+    with tempfile.TemporaryDirectory() as d:
+        # a symlinked workflow is power without judging its target
+        _r877_repo(d, {})
+        tgt = os.path.join(d, "ro.txt")
+        with open(tgt, "w") as fh:
+            fh.write(R877_READ_WF)
+        os.symlink(tgt, os.path.join(d, c.WF_DIR, "link.yml"))
+        assert "scripts/lint_ro.py" in c.workflow_scripts(d)
+        # a link to an endless device is bounded-read → None, not a hang
+        os.symlink("/dev/zero", os.path.join(d, c.WF_DIR, "zero.yml"))
+        assert c.workflow_scripts(d) is None
 
 
 if __name__ == "__main__":
