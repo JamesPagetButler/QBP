@@ -3129,6 +3129,59 @@ def test_r877_r13_mutants_are_killed():
     assert c._run_denied("bash tools/x.sh")
 
 
+R14_OLD_SAFE_SHELL_RE = re.compile(
+    r"[ \t]*(?:ba|z|da|k)?sh(?:[ \t]+(?:-[euxv]+|-o[ \t]+pipefail))*"
+    r"[ \t]+(?:\./)?scripts/[A-Za-z0-9_./-]+\.sh(?:[ \t]+[A-Za-z0-9_./=:-]+)*[ \t]*"
+)
+
+
+def test_r877_r14_safe_shell_form_refuses_dot_segments():
+    for run in (
+        "bash scripts/../tools/x.sh",
+        "bash scripts/./x.sh",
+        "bash scripts/.hidden/x.sh",
+    ):
+        assert c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is None, run
+    for run in ("bash scripts/a/b.sh", "bash ./scripts/x-y.v2.sh"):
+        assert not c._run_denied(run), run
+        assert _r11_lane_with_run(_r12_step(run)) is not None, run
+    # mutant: the old path class (any of [A-Za-z0-9_./-]) is KILLED
+    old = c._SAFE_SHELL_LINE_RE
+    c._SAFE_SHELL_LINE_RE = R14_OLD_SAFE_SHELL_RE
+    try:
+        assert not c._run_denied("bash scripts/../tools/x.sh")
+    finally:
+        c._SAFE_SHELL_LINE_RE = old
+    assert c._run_denied("bash scripts/../tools/x.sh")
+    # linear: 1 MiB paths (CPU)
+    import time
+
+    n = 1 << 20
+    for line in (
+        "bash scripts/" + "a/" * (n // 2) + "x",
+        "bash scripts/" + "a." * (n // 2),
+        "bash scripts/" + ".sh" * (n // 3) + "x",
+    ):
+        t0 = time.process_time()
+        c._SAFE_SHELL_LINE_RE.fullmatch(line)
+        assert time.process_time() - t0 < 2.0, line[:16]
+
+
+def test_r877_r14_dotdot_ref_is_not_refused_by_ref_regex_or_read():
+    """Pins what Gemini r8 asked to check (reported, not changed in r14):
+    `_WF_SCRIPT_RE` captures a literal `scripts/../…` ref verbatim (no
+    normalisation, no refusal), and `_read` reads through the `..`."""
+    import tempfile
+
+    assert c._WF_SCRIPT_RE.findall("python3 scripts/../scripts/other.py") == [
+        "scripts/../scripts/other.py"
+    ]
+    with tempfile.TemporaryDirectory() as d:
+        _r877_repo(d, {})
+        assert c._read(os.path.join(d, "scripts/../scripts/other.py")) is not None
+
+
 def _r877_ac1_holds(ws, root):
     """AC1's claim under the derivation `ws`: the write-holding workflow's
     script and its import are derived (hence lane); the read-only one's is not."""

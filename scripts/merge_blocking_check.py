@@ -284,7 +284,11 @@ _RUN_QUOTE_RE = re.compile(r"[\'\"\\]")
 _RUN_TOKEN_SPLIT_RE = re.compile(r"[^A-Za-z0-9_.+-]+")
 _SAFE_SHELL_LINE_RE = re.compile(
     r"[ \t]*(?:ba|z|da|k)?sh(?:[ \t]+(?:-[euxv]+|-o[ \t]+pipefail))*"
-    r"[ \t]+(?:\./)?scripts/[A-Za-z0-9_./-]+\.sh(?:[ \t]+[A-Za-z0-9_./=:-]+)*[ \t]*"
+    # r14 (Gemini r8): segment-aware, no segment may start with `.` (so no
+    # `.` / `..` / hidden segment); `/` between segments keeps it linear
+    r"[ \t]+(?:\./)?scripts/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*"
+    r"[A-Za-z0-9_-][A-Za-z0-9_.-]*\.sh"
+    r"(?:[ \t]+[A-Za-z0-9_./=:-]+)*[ \t]*"
 )
 # r13 (Gemini r7): only the POSIX built-ins — `_run_denied` reads POSIX shell,
 # so a `shell: python` / `pwsh` / `cmd` / `powershell` body would go unread.
