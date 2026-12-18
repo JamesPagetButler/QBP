@@ -1,0 +1,32 @@
+{
+  "_provenance": "QBP#860. `#print axioms` output of the Lean Foundations Gate compile job on this PR's own head: GitHub Actions run 49042187534, job 150851031917 (`lake build (compile)`, event pull_request, head cfdf8ba21380c405267d3941c79df70afec5e582 = master 8717dbc plus the two print-only lines for gamma_add and gamma_smul, started 2026-12-12T23:48:54Z, completed 23:54:28Z). Clean runner checkout; elan installed `leanprover--lean4---v4.36.0`; mathlib and batteries revisions are the `checking out revision` lines of the same job log. The lines in `raw` are copied verbatim from that log (the log prefix `<timestamp> info: ` removed). The tree includes 5598dd1 (the v4.36.0 proof-script-only repairs: Alternator.lean, Breakdown.lean) and the gamma_id_iff dsimp removals, i.e. every edit made since the v4.30.0 capture at 43ae30a (analysis/755-gamma-axioms.json).",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "libraries": {
+    "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+    "batteries": "b4b25a3886a16daacaf6615c2eea7170a6e8f458"
+  },
+  "ci": {
+    "run": 49042187534,
+    "job": 150851031917,
+    "head_sha": "cfdf8ba21380c405267d3941c79df70afec5e582",
+    "started_at": "2026-12-12T23:48:54Z"
+  },
+  "raw": [
+    "QBP/Foundations/OctonionAutBranching.lean:697:0: 'QBP.Foundations.OctonionAutBranching.gamma_mul' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "QBP/Foundations/OctonionAutBranching.lean:698:0: 'QBP.Foundations.OctonionAutBranching.gamma_fixes_hosted' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "QBP/Foundations/OctonionAutBranching.lean:699:0: 'QBP.Foundations.OctonionAutBranching.gamma_id_iff' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "QBP/Foundations/OctonionAutBranching.lean:700:0: 'QBP.Foundations.OctonionAutBranching.gamma_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "QBP/Foundations/OctonionAutBranching.lean:701:0: 'QBP.Foundations.OctonionAutBranching.gammaAut' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "QBP/Foundations/OctonionAutBranching.lean:702:0: 'QBP.Foundations.OctonionAutBranching.gamma_add' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "QBP/Foundations/OctonionAutBranching.lean:703:0: 'QBP.Foundations.OctonionAutBranching.gamma_smul' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "theorems": {
+    "gamma_mul": ["propext", "Classical.choice", "Quot.sound"],
+    "gamma_add": ["propext", "Classical.choice", "Quot.sound"],
+    "gamma_smul": ["propext", "Classical.choice", "Quot.sound"],
+    "gamma_fixes_hosted": ["propext", "Classical.choice", "Quot.sound"],
+    "gamma_id_iff": ["propext", "Classical.choice", "Quot.sound"],
+    "gamma_bijective": ["propext", "Classical.choice", "Quot.sound"],
+    "gammaAut": ["propext", "Classical.choice", "Quot.sound"]
+  }
+}
