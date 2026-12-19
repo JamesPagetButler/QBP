@@ -1,0 +1,12 @@
+{
+  "issue": 852,
+  "slug": "hessian-axiom-closure-notes",
+  "pr": 879,
+  "encoder": "scripts/encode_852_hessian_verification.py",
+  "note": "QBP#852: PROOF-hessian's measured axiom closure at Lean v4.36.0 is recorded in its `notes` (not as an inline `verification` block, which the CTH schema forbids on an internal-compute anchor), from a clean v4.36.0 build (mathlib fc4f59e = the lakefile pin, batteries b4b25a3 = manifest-resolved; CI master run 48873022138 + analysis/852-hessian-axioms.json). zero-sorry; closure = {propext, Classical.choice, Quot.sound, per-theorem native_decide axiom}, i.e. NOT kernel-clean, so provenance_kind stays internal-compute and the #582 fingerprint (lean_theorem, proof_file, sorry_count, description, pa_*) is untouched. Refused: the `cth lean-link` v4.30.0 proposal. Theory ruling: qbp-oppenheimer (issue #852; PR #879). Encoding: qbp-implementor writer lane.",
+  "touched_ids": [
+    "PROOF-hessian"
+  ],
+  "version": null,
+  "date": null
+}
