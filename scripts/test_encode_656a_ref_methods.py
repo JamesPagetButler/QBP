@@ -319,8 +319,16 @@ def test_mutant_provenance_E_is_killed(pristine, monkeypatch):
     ids = _by_id(json.loads(led.read_text()))
     with pytest.raises(AssertionError):
         assert ids["REF-method-tpd"]["provenance"] == "T"
-    p = _audit(led, reg)
-    assert p.returncode != 0 and "STALE" in (p.stdout + p.stderr)
+    # Issue #857: a REF no longer grounds on `provenance: E` alone (it needs a pinned
+    # measured_source and a status other than untested), so the audit no longer reacts to
+    # this mutant. The kill is the provenance assertion just above; and the audit's rule must NOT
+    # ground the three unpinned/untested records on E either:
+    import root_audit as _ra
+
+    mut_ids = _by_id(json.loads(led.read_text()))
+    for m in ("tpd", "teff", "lambda"):
+        a = mut_ids[f"REF-method-{m}"]
+        assert not _ra.anchor_grounds(f"REF-method-{m}", a), m
 
 
 def test_mutant_wrong_target_is_killed(pristine, monkeypatch):
