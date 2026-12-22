@@ -90,6 +90,20 @@ labels: tier-3-review
 - **Affects experimental predictions:** Yes / No
 - **Breaking changes:** Yes / No
 
+## Assumption ledger (per `inter/decision-boundary.md`, QBP#654 D4)
+
+<!--
+What does this PR add as a ROOT (an anchor with no derivation chain), and what forces it?
+Answer each with one of the four-bucket exits (Conversation MO §10b):
+  proved (cite the derivation), forced (cite the SPECIFIC prior ruling or ledger rule, verifiably),
+  open (give the kill condition; never phrase it as a request), or withdrawn.
+A beekeeper ruling settles scope, priority or process, never a physical truth.
+Not boxes: `scripts/root_audit.py` (the root GATE and chain-to-root audit) enforces this mechanically.
+-->
+
+- **Roots added:** <!-- anchor ids, or "none" -->
+- **What forces each one:** <!-- proved: … / forced by: … / open, kill: … -->
+
 ## CTH anchor impact (per `docs/workflows/review_anchoring.md`)
 
 <!--
