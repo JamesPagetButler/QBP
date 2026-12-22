@@ -90,6 +90,25 @@ labels: tier-3-review
 - **Affects experimental predictions:** Yes / No
 - **Breaking changes:** Yes / No
 
+## Assumption ledger (per `inter/decision-boundary.md`, QBP#654 D4)
+
+<!--
+What does this PR add as a ROOT (an AXIOM-/POST-/META-/INTERP- id, per `scripts/root_audit.py`), and what forces it?
+Answer each with one of the four-bucket exits (Conversation MO §10b):
+  proved (cite a verified PROOF- anchor or the derivation chain),
+  forced (cite a coherent/converged MEAS- anchor, or the SPECIFIC prior ruling or ledger rule as a
+         JamesPagetButler/* issue or PR URL, verifiably),
+  open (give the kill condition: one kill per question, a real falsifier, not the claim's own negation;
+        never phrase it as a request), or withdrawn/retired.
+A beekeeper ruling settles scope, priority or process, never a physical truth.
+Not boxes: `scripts/root_audit.py` (runs as a CI check on every PR; not a required merge check) gates the structure, meaning a forcer
+or a kill is present. The Red Team confirmer checks that the cited forcer really forces this root.
+-->
+
+- **Roots added:** <!-- root ids (AXIOM-/POST-/META-/INTERP-), or "none" -->
+- **What forces each one:** <!-- proved: … / forced by: … / open, kill: … / withdrawn or retired / N/A if no roots -->
+- **Beekeeper ruling requested:** <!-- none / scope, priority or process (say which). If it touches a physics claim: is it decidable from the axioms? If yes, or if the honest answer is "open", do not ask for a ruling. -->
+
 ## CTH anchor impact (per `docs/workflows/review_anchoring.md`)
 
 <!--
