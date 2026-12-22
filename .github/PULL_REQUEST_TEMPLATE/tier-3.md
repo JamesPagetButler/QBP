@@ -101,7 +101,7 @@ Answer each with one of the four-bucket exits (Conversation MO §10b):
   open (give the kill condition: one kill per question, a real falsifier, not the claim's own negation;
         never phrase it as a request), or withdrawn/retired.
 A beekeeper ruling settles scope, priority or process, never a physical truth.
-Not boxes: `scripts/root_audit.py` (a required check on every PR) gates the structure, meaning a forcer
+Not boxes: `scripts/root_audit.py` (runs as a CI check on every PR; not a required merge check) gates the structure, meaning a forcer
 or a kill is present. The Red Team confirmer checks that the cited forcer really forces this root.
 -->
 
