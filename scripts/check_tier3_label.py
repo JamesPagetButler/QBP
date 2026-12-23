@@ -80,6 +80,27 @@ def read_lines(p):
         return []
 
 
+def read_paths(p, nul=False):
+    """Changed paths. `nul=True`: the file is NUL-separated (`git diff -z`, issue #870): the
+    bytes are exact, so a non-ASCII path is never C-quoted and a path with a newline in it
+    stays one path. Otherwise one path per line (the legacy format).
+
+    A missing or unreadable file is an ERROR, never an empty list: an empty list reads as
+    "no theory file changed", a silent Tier-3 pass (issue #870, §I4 M1)."""
+    try:
+        with open(p, "rb") as f:
+            raw = f.read()
+    except OSError as exc:
+        raise SystemExit(f"::error::cannot read the changed-files list {p!r}: {exc}")
+    if nul:
+        return [x.decode("utf-8", "surrogateescape") for x in raw.split(b"\0") if x]
+    return [
+        ln.strip()
+        for ln in raw.decode("utf-8", "surrogateescape").splitlines()
+        if ln.strip()
+    ]
+
+
 def trusted_comment_blob(path):
     """Load raw GitHub issue-comment JSON and keep only insider-authored bodies.
 
@@ -118,6 +139,11 @@ def trusted_comment_blob(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--changed-files", required=True)
+    ap.add_argument(
+        "--nul",
+        action="store_true",
+        help="--changed-files is NUL-separated (`git diff -z`, issue #870)",
+    )
     ap.add_argument("--labels-file", required=True)
     ap.add_argument(
         "--comments-json",
@@ -128,7 +154,7 @@ def main():
     )
     args = ap.parse_args()
 
-    changed = read_lines(args.changed_files)
+    changed = read_paths(args.changed_files, args.nul)
     labels = set(read_lines(args.labels_file))
     comments_blob = trusted_comment_blob(args.comments_json)
 

@@ -145,8 +145,13 @@ jobs:
           gh pr view "$PR" --repo "$REPO" --json title --jq .title > /tmp/title.txt
           gh pr view "$PR" --repo "$REPO" --json body --jq .body > /tmp/body.md
           gh pr view "$PR" --repo "$REPO" --json labels --jq '[.labels[].name] | join(",")' > /tmp/labels.txt
-          gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' > /tmp/changed.txt
-          n_api=$(grep -c . /tmp/changed.txt || true)
+          # issue #870: one TSV row per file with `filename` AND `previous_filename` (set only on a
+          # rename), as merge-blocking-boxes.yml does, so a file renamed OUT of a theory path is
+          # still seen; rows (not paths) are counted against changedFiles below.
+          gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate \
+            --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > /tmp/files.tsv
+          n_api=$(grep -c . /tmp/files.tsv || true)
+          tr '\t' '\n' < /tmp/files.tsv | grep -v '^$' > /tmp/changed.txt || true
           n_pr=$(gh pr view "$PR" --repo "$REPO" --json changedFiles --jq .changedFiles)
           if [ "$n_pr" -gt 3000 ]; then
             echo "::warning::PR has $n_pr changed files; the files API caps at 3000 — theory-path detection may be incomplete (label still applies)"
