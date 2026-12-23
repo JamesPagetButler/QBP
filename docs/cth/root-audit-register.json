@@ -57,7 +57,7 @@
       "paths": [
         "DERIV-vaidya-accreting-horizon-spacelike -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
-      "resolution": "supply the derivation chain to {root | PROOF | MEAS | experimental anchor} or KILL the claim",
+      "resolution": "supply the derivation chain to {root | PROOF | MEAS | a MEAS-rule experimental anchor} or KILL the claim",
       "added": "2026-09-11",
       "added_by": "#654 D6 first run"
     },
@@ -68,7 +68,7 @@
       "paths": [
         "DERIV-hubble-half-entropy-factor -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
-      "resolution": "supply the derivation chain to {root | PROOF | MEAS | experimental anchor} or KILL the claim",
+      "resolution": "supply the derivation chain to {root | PROOF | MEAS | a MEAS-rule experimental anchor} or KILL the claim",
       "added": "2026-09-11",
       "added_by": "#654 D6 first run"
     },
@@ -211,7 +211,7 @@
       "paths": [
         "INSIGHT-echo-harmony-z2 -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
-      "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
+      "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | a MEAS-rule experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
       "added": "2026-09-14",
       "added_by": "#658 fix commit (PR #658 Red Team + Gemini: status-checked terminators; provenance_kind-gated owners)"
     },
@@ -222,7 +222,7 @@
       "paths": [
         "INSIGHT-resonance-vs-amplification-scale-invariance -> INSIGHT-echo-harmony-z2 -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
-      "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
+      "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | a MEAS-rule experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
       "added": "2026-09-14",
       "added_by": "#658 fix commit (PR #658 Red Team + Gemini: status-checked terminators; provenance_kind-gated owners)"
     },
@@ -233,7 +233,7 @@
       "paths": [
         "INSIGHT-threshold-transition-new-stable-state -> INSIGHT-resonance-vs-amplification-scale-invariance -> INSIGHT-echo-harmony-z2 -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
-      "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
+      "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | a MEAS-rule experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
       "added": "2026-09-14",
       "added_by": "#658 fix commit (PR #658 Red Team + Gemini: status-checked terminators; provenance_kind-gated owners)"
     },
@@ -244,7 +244,7 @@
       "paths": [
         "INSIGHT-s2-dirac-eta-vanishes -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
-      "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
+      "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | a MEAS-rule experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
       "added": "2026-09-14",
       "added_by": "#658 fix commit (PR #658 Red Team + Gemini: status-checked terminators; provenance_kind-gated owners)"
     },

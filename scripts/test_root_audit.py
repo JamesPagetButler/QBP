@@ -448,6 +448,20 @@ def _grounds(m):
         "claim_meas_rule": g(
             "OBS-c", provenance="E", provenance_kind="experiment", status="coherent"
         ),
+        # RT2-F1: an `experiment` claim not tagged E is self-contradictory and grounds nothing
+        "claim_untagged_experiment": g(
+            "OBS-d", provenance="T", provenance_kind="experiment", status="coherent"
+        ),
+        # RT2-F2: a declared derived claim never grounds on bare E, whatever its prefix
+        "other_derived_kind_E": g(
+            "FIT-c", provenance="E", provenance_kind="derivation", status="coherent"
+        ),
+        "other_internal_compute_E": g(
+            "FIT-d",
+            provenance="E",
+            provenance_kind="internal-compute",
+            status="coherent",
+        ),
         # issue #656 R2: an open-state record never grounds, E-tagged or not
         "open_state_E": g("CONJ-a", provenance="E", status="coherent"),
         "ref_dead_even_if_pinned": g("REF-i", status="killed", measured_source=PIN),
@@ -502,6 +516,9 @@ EXPECTED_GROUNDS = {
     "claim_bare_E": False,
     "claim_experiment_marginal": False,
     "claim_meas_rule": True,
+    "claim_untagged_experiment": False,
+    "other_derived_kind_E": False,
+    "other_internal_compute_E": False,
     "open_state_E": False,
     "ref_dead_even_if_pinned": False,
 }
@@ -515,11 +532,26 @@ def test_per_kind_grounding_rules_fail_closed():
 
 
 # Each mutant removes ONE check from the real source; the named scenarios must flip.
+_MUT_DROP_E_REQUIREMENT = (
+    'return a.get("provenance") == "E" and meets_meas_rule(a)',
+    "return meets_meas_rule(a)",
+)
+_MUT_DERIVED_KIND_ON_E = ("    if _declares_derived_claim(a):\n", "    if False:\n")
 _MUT_BARE_E_SITE = (
     "    if node.startswith(GATED_CHAIN_PREFIXES):\n",
     "    if False:\n",
 )
 GROUND_MUTANTS = [
+    (
+        "gated claim kinds ground without the E tag (#656 RT2-F1 undone)",
+        [_MUT_DROP_E_REQUIREMENT],
+        {"claim_untagged_experiment"},
+    ),
+    (
+        "a declared derived claim grounds on bare E again (#656 RT2-F2 undone)",
+        [_MUT_DERIVED_KIND_ON_E],
+        {"other_derived_kind_E", "other_internal_compute_E"},
+    ),
     (
         "gated claim kinds ground on bare E again (#656 R1 undone)",
         [_MUT_BARE_E_SITE],
@@ -1123,3 +1155,51 @@ def test_r1_r2_mutants_are_killed():
     led["anchors"][0]["status"] = "marginal"
     mres = m.audit(led, {}, {}, [])
     assert not mres["gated_owner"]("INSIGHT-m") and mres["failures"] == []
+
+
+def test_derived_kind_with_e_tag_is_not_a_terminal_as_owner_or_cited_ground():
+    """RT2-F2: a FIT- record whose provenance_kind is derivation, tagged E, is not a terminal.
+    As an owner its empty chain is walked (and, FIT being ungated, reported); as a cited
+    ground the citing claim dangles. The mutant that drops the check is KILLED."""
+    fit = dict(
+        id="FIT-der",
+        provenance="E",
+        provenance_kind="derivation",
+        status="coherent",
+        prediction_chain=[],
+    )
+    own = ra.audit(
+        {"derived_principles": [], "inputs": [], "anchors": [dict(fit)]}, {}, {}, []
+    )
+    assert "FIT-der" in own["dangling"]
+    cited = ra.audit(_chain_ledger("PRED-c", ["FIT-der"], fit), {}, {}, [])
+    assert _fails(cited, "PRED-c")
+    m = _load_mutant(_MUT_DERIVED_KIND_ON_E)
+    mown = m.audit(
+        {"derived_principles": [], "inputs": [], "anchors": [dict(fit)]}, {}, {}, []
+    )
+    assert "FIT-der" not in mown["dangling"]
+    assert (
+        m.audit(_chain_ledger("PRED-c", ["FIT-der"], fit), {}, {}, [])["failures"] == []
+    )
+
+
+def test_untagged_experiment_claim_does_not_ground_and_mutant_is_killed():
+    """RT2-F1: provenance T + experiment + coherent on a gated claim kind grounds nothing."""
+    obs = dict(
+        id="OBS-t",
+        provenance="T",
+        provenance_kind="experiment",
+        status="coherent",
+        prediction_chain=[],
+    )
+    own = ra.audit(
+        {"derived_principles": [], "inputs": [], "anchors": [dict(obs)]}, {}, {}, []
+    )
+    assert _fails(own, "OBS-t")
+    cited = ra.audit(_chain_ledger("PRED-c", ["OBS-t"], obs), {}, {}, [])
+    assert _fails(cited, "PRED-c")
+    m = _load_mutant(_MUT_DROP_E_REQUIREMENT)
+    assert (
+        m.audit(_chain_ledger("PRED-c", ["OBS-t"], obs), {}, {}, [])["failures"] == []
+    )
