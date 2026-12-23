@@ -661,7 +661,10 @@ MA_BODY = (
 
 def _cli(body, *flags):
     return subprocess.run(
-        [sys.executable, SCRIPT, *flags], input=body, capture_output=True, text=True
+        [sys.executable, "-I", SCRIPT, *flags],
+        input=body,
+        capture_output=True,
+        text=True,
     ).stdout
 
 
@@ -680,7 +683,7 @@ def test_875_predicate_names_every_variant_and_not_hvr():
         "merge authorised",
         "merge-authorized",
         "~~Merge authorized~~ ⊘ x",
-        "Mer​ge authorized",
+        "Mer\u200bge authorized",
         "ＭＥＲＧＥ AUTHORIZED",
     ):
         assert m.is_merge_authorized_box(box), box
@@ -775,6 +778,35 @@ def test_875_ac6b_mutant_renamed_box_is_killed():
             "- [ ] Merge authorized (beekeeper; QBP lane)", f"- [ ] {new}"
         )
         assert _template_auth_violations(texts), new
+
+
+def test_875_zero_width_class_is_written_as_escapes_and_exact():
+    """Gemini t2 on PR #887: the class is spelled with \\u escapes (no invisible
+    literals in the source) and matches exactly its eight code points."""
+    import inspect
+
+    src = inspect.getsource(m)
+    line = [ln for ln in src.splitlines() if ln.startswith("_ZW_RE = ")]
+    assert line == [
+        '_ZW_RE = re.compile("[\\u00ad\\u200b-\\u200f\\u2060\\ufeff]")'
+    ], line
+    want = [0x00AD, 0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x2060, 0xFEFF]
+    for cp in want:
+        assert m._ZW_RE.fullmatch(chr(cp)), hex(cp)
+    for cp in (0x0020, 0x00A0, 0x200A, 0x2010, 0x205F, 0x2061, 0xFEFE, ord("a")):
+        assert not m._ZW_RE.fullmatch(chr(cp)), hex(cp)
+    # and no invisible literal anywhere in the #875-touched scripts and tests
+    names = (
+        "pr_merge_blocking_boxes.py",
+        "test_pr_merge_blocking_boxes.py",
+        "merge_blocking_check.py",
+        "test_merge_blocking_check.py",
+        "test_notifier_review_gates.py",
+    )
+    for path in (os.path.join(HERE, n) for n in names):
+        text = open(path, encoding="utf-8").read()
+        bad = [hex(ord(ch)) for ch in text if m._ZW_RE.fullmatch(ch)]
+        assert bad == [], (path, bad)
 
 
 if __name__ == "__main__":

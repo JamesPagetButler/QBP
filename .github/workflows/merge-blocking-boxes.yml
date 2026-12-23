@@ -111,7 +111,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
-      - name: Select the verdict source (base selector only — never a head script, F1 PR #838)
+      - name: "Select the verdict source (base selector only — never a head script, F1 PR #838)"
         id: src
         run: |
           set -euo pipefail
@@ -131,7 +131,7 @@ jobs:
               echo "::warning::$SRC_DIR/scripts/$t.py absent on the base — base self-test skipped"
             fi
           done
-      - name: Require PyYAML (H3, PR #838 — the backstop parses workflows with it)
+      - name: "Require PyYAML (H3, PR #838 — the backstop parses workflows with it)"
         # Without PyYAML the judge would treat EVERY workflow change as lane (fail
         # closed), silently undoing the narrow ruling; fail loudly instead.
         run: |
@@ -204,7 +204,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
-      - name: Select the verdict source (base selector only — never a head script, F1 PR #838)
+      - name: "Select the verdict source (base selector only — never a head script, F1 PR #838)"
         id: src
         run: |
           set -euo pipefail
@@ -224,7 +224,7 @@ jobs:
               echo "::warning::$SRC_DIR/scripts/$t.py absent on the base — base self-test skipped"
             fi
           done
-      - name: Require PyYAML (H3, PR #838 — the backstop parses workflows with it)
+      - name: "Require PyYAML (H3, PR #838 — the backstop parses workflows with it)"
         # Without PyYAML the judge would treat EVERY workflow change as lane (fail
         # closed), silently undoing the narrow ruling; fail loudly instead.
         run: |

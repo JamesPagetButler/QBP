@@ -117,7 +117,7 @@ _CI_EXCLUDE_RE = re.compile(
 # ONE normaliser: merge_blocking_check.py imports it (and these regexes), so the
 # `Merge-blocking boxes` verdict, the `Beekeeper: merge authorized` verdict and
 # the notifier's nudge all name the same box.
-_ZW_RE = re.compile("[­​-‏⁠﻿]")
+_ZW_RE = re.compile("[\u00ad\u200b-\u200f\u2060\ufeff]")
 _MD_RE = re.compile(r"[~*_`]")
 # The two canonical beekeeper boxes.  MERGE_AUTH_RE is the gh-events `_AUTH_RE`
 # (`(?i)merge\s+authori[sz]ed`, Nidavellir PR #150) widened to any non-word run,

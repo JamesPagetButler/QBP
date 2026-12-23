@@ -278,7 +278,7 @@ def test_nil_name_variants_are_all_caught():
         "HVRs",
         "H.V.R.",
         "Human-Visual-Review",
-        "Human​Visual Review",
+        "Human\u200bVisual Review",
         "ＨＶＲ",  # fullwidth → NFKC (kills a dropped normalize)
         "Mer\u200bge author\u200bised",  # zero-width inside words (kills a dropped _ZW_RE)
         "Visual review (beekeeper)",
@@ -3732,7 +3732,7 @@ MA_VARIANTS = (
     "Merge authorised",  # British spelling (nil-variant fixture above)
     "merge-authorized",  # the label spelling
     "**Merge authorized** (beekeeper)",  # emphasis
-    "Mer​ge author​ized",  # zero-width inside words
+    "Mer\u200bge author\u200bized",  # zero-width inside words
     "ＭＥＲＧＥ ＡＵＴＨＯＲＩＺＥＤ",  # fullwidth → NFKC
 )
 HVR_TICKED = NO_BK_BOXES + "- [x] Human Visual Review (beekeeper)\n"
@@ -4327,6 +4327,9 @@ def test_875_f1_mutant_pre_fix_pyyaml_step_is_killed():
 # cwd file, env that a shell or the loader reads (BASH_ENV, ENV, LD_*, PYTHON*),
 # writes to $GITHUB_ENV / $GITHUB_PATH, any `uses:` other than actions/checkout,
 # any `shell:`, `working-directory:` or `continue-on-error:`.
+# Pin history: 2026-12-22 Gemini t2 on PR #887 — two step names quoted so YAML no
+# longer cuts them at ` #838` (cosmetic display-name change only; no run text,
+# env, uses or with changed).
 # Regenerate: python3 -c 'import sys; sys.path.insert(0, "scripts");
 #   import test_merge_blocking_check as t, json;
 #   print(json.dumps(t._judge_pin_view(), indent=1, ensure_ascii=False, sort_keys=True))'
@@ -4571,7 +4574,7 @@ JUDGE_PIN = json.loads(r"""
     },
     {
      "id": "src",
-     "name": "Select the verdict source (base selector only — never a head script, F1 PR",
+     "name": "Select the verdict source (base selector only — never a head script, F1 PR #838)",
      "run": [
       "set -euo pipefail",
       "SEL=base/scripts/merge_blocking_verdict_source.py",
@@ -4599,7 +4602,7 @@ JUDGE_PIN = json.loads(r"""
      ]
     },
     {
-     "name": "Require PyYAML (H3, PR",
+     "name": "Require PyYAML (H3, PR #838 — the backstop parses workflows with it)",
      "run": [
       "python3 -I -c 'import yaml' || { echo \"::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows\"; exit 1; }",
       ""
@@ -4691,7 +4694,7 @@ JUDGE_PIN = json.loads(r"""
     },
     {
      "id": "src",
-     "name": "Select the verdict source (base selector only — never a head script, F1 PR",
+     "name": "Select the verdict source (base selector only — never a head script, F1 PR #838)",
      "run": [
       "set -euo pipefail",
       "SEL=base/scripts/merge_blocking_verdict_source.py",
@@ -4719,7 +4722,7 @@ JUDGE_PIN = json.loads(r"""
      ]
     },
     {
-     "name": "Require PyYAML (H3, PR",
+     "name": "Require PyYAML (H3, PR #838 — the backstop parses workflows with it)",
      "run": [
       "python3 -I -c 'import yaml' || { echo \"::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows\"; exit 1; }",
       ""
