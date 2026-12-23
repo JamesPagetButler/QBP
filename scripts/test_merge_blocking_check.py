@@ -3718,6 +3718,352 @@ def test_r877_unreadable_or_symlinked_workflow_fails_closed():
         assert c.workflow_scripts(d) is None
 
 
+# ---- #875: `merge authorized` split into its own required check ------------------
+# AC1: `Merge-blocking boxes` leaves the merge-authorized box out (present, not
+# ticked); AC2: `Beekeeper: merge authorized` (`--merge-authorized`) is red until
+# it is `- [x]`.  Mutants are source substitutions of the real functions.
+
+MA_VARIANTS = (
+    "Merge authorized (beekeeper; QBP lane)",  # tier-2 / tier-3 templates
+    "merge authorized",  # PR #828 shape
+    "Merge authorised",  # British spelling (nil-variant fixture above)
+    "merge-authorized",  # the label spelling
+    "**Merge authorized** (beekeeper)",  # emphasis
+    "Mer​ge author​ized",  # zero-width inside words
+    "ＭＥＲＧＥ ＡＵＴＨＯＲＩＺＥＤ",  # fullwidth → NFKC
+)
+HVR_TICKED = NO_BK_BOXES + "- [x] Human Visual Review (beekeeper)\n"
+T2 = (["tier-2-review"], ["src/x.py"])
+T3 = (["tier-3-review"], ["proofs/a.lean"])
+
+
+def _ma_body(box, mark=" "):
+    return HVR_TICKED + f"- [{mark}] {box}\n"
+
+
+def _ma(body, labels=None, changed=None, *flags):
+    """The `Beekeeper: merge authorized` verdict via the CLI (scoped if given)."""
+    if labels is None:
+        return run(body, "--merge-authorized", *flags)
+    import tempfile
+
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as fh:
+        fh.write("\n".join(changed) + "\n")
+        path = fh.name
+    try:
+        return run(
+            body,
+            "--merge-authorized",
+            f"--labels={','.join(labels)}",
+            f"--changed-file={path}",
+            *flags,
+        )
+    finally:
+        os.unlink(path)
+
+
+def _inproc(fn, body, labels=None, changed=None):
+    import contextlib
+    import io
+
+    with contextlib.redirect_stdout(io.StringIO()):
+        return fn(body, labels=labels, changed=changed)
+
+
+def _mutant(fn_name, cut, repl, tag):
+    """Source-substitution mutant of `fn_name` (exactly one `cut` replaced)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(getattr(c, fn_name)))
+    assert src.count(cut) == 1, (fn_name, cut)
+    ns = dict(c.__dict__)
+    exec(compile(src.replace(cut, repl), f"<mutant-875-{tag}>", "exec"), ns)
+    return ns[fn_name]
+
+
+# -- AC1 ---------------------------------------------------------------------------
+
+
+def _ac1_variants_hold(check_fn):
+    for box in MA_VARIANTS:
+        for labels, changed in (T2, T3):
+            rc = _inproc(check_fn, _ma_body(box), labels, changed)
+            assert rc == 0, (box, labels, rc)
+
+
+def test_875_ac1_merge_authorized_box_left_out_every_variant():
+    for box in MA_VARIANTS:
+        assert c.is_merge_authorized_box(box), box
+        r = _scoped(_ma_body(box), *T2)
+        assert r.returncode == 0, (box, r.stdout)
+        assert "SPLIT (judged by `Beekeeper: merge authorized`" in r.stdout, r.stdout
+        assert "::error::" not in r.stdout and c.MA_CHECK in r.stdout, r.stdout
+    _ac1_variants_hold(c.check)
+
+
+def test_875_ac1_mutant_box_included_again_is_killed():
+    mut = _mutant(
+        "check",
+        "unticked = [t for t in unticked if not is_merge_authorized_box(t)]",
+        "pass",
+        "ac1",
+    )
+    try:
+        _ac1_variants_hold(mut)
+        killed = False
+    except AssertionError:
+        killed = True
+    assert killed, "AC1 mutant (merge-authorized box counted again) survived"
+
+
+def test_875_ac1_hvr_must_still_be_ticked():
+    body = (
+        NO_BK_BOXES + "- [ ] Human Visual Review (beekeeper)\n- [ ] merge authorized\n"
+    )
+    r = _scoped(body, *T2)
+    assert r.returncode == 1, r.stdout
+    errs = [ln for ln in r.stdout.splitlines() if ln.startswith("::error::")]
+    assert len(errs) == 1 and "Human Visual Review" in errs[0], errs
+
+
+def test_875_ac1_merge_authorized_box_must_still_be_present():
+    for labels, changed in (T2, T3):
+        r = _scoped(HVR_TICKED, labels, changed)
+        assert r.returncode == 1, r.stdout
+        assert (
+            "required beekeeper box missing: Merge authorized (beekeeper; QBP lane)"
+            in r.stdout
+        ), r.stdout
+
+
+def test_875_ac1_combined_hvr_box_is_not_split():
+    body = NO_BK_BOXES + "- [ ] HVR + merge authorized (beekeeper)\n"
+    assert not c.is_merge_authorized_box("HVR + merge authorized (beekeeper)")
+    r = _scoped(body, *T2)
+    assert (
+        r.returncode == 1 and "unticked merge-blocking box: HVR" in r.stdout
+    ), r.stdout
+
+
+def test_875_ac1_other_boxes_stay_counted():
+    for box in ("Merge-blocking boxes green", "Red Team review", "merge when ready"):
+        r = _scoped(
+            _ma_body("Merge authorized (beekeeper; QBP lane)") + f"- [ ] {box}\n", *T2
+        )
+        assert r.returncode == 1 and f"unticked merge-blocking box: {box}" in r.stdout
+        assert "unticked merge-blocking box: Merge authorized" not in r.stdout, r.stdout
+
+
+def test_875_ac1_pure_housekeeping_plain_tier1_and_unscoped_unchanged():
+    body = _ma_body("Merge authorized (beekeeper; QBP lane)")
+    for r in (
+        _scoped(body, HK, ["scripts/x.py"]),  # pure housekeeping
+        _scoped(body, ["tier-1-review"], ["docs/x.md"]),  # plain Tier 1
+        run(body),  # no scope inputs
+    ):
+        assert r.returncode == 1, r.stdout
+        assert "unticked merge-blocking box: Merge authorized" in r.stdout, r.stdout
+        assert "SPLIT" not in r.stdout, r.stdout
+
+
+# -- AC2 ---------------------------------------------------------------------------
+
+
+def _ac2_rows_hold(fn):
+    """(body, labels, changed, want) rows the AC2 verdict must get right."""
+    rows = []
+    for box in MA_VARIANTS:
+        rows += [
+            (_ma_body(box, "x"), *T2, 0),
+            (_ma_body(box, " "), *T2, 1),
+            (_ma_body(f"~~{box}~~ ⊘ n/a", " "), *T2, 1),  # nil'd = NOT authorized
+        ]
+    rows += [
+        (_ma_body("~~Merge authorized~~", " "), *T3, 1),  # whole text struck
+        (HVR_TICKED, *T2, 1),  # missing
+        (_ma_body("Merge authorized", "x") + "- [ ] merge authorised\n", *T2, 1),
+        (_ma_body("Merge authorized", "x") + "- [x] merge-authorized\n", *T3, 0),
+        (NO_BK_BOXES + "- [x] HVR + merge authorized\n", *T2, 0),  # combined, ticked
+        (NO_BK_BOXES + "- [ ] HVR + merge authorized\n", *T2, 1),
+        (_ma_body("Merge authorized", " "), HK, ["scripts/x.py"], 0),  # not required
+        (_ma_body("Merge authorized", " "), ["tier-1-review"], ["docs/x.md"], 0),
+        (_ma_body("Merge authorized", " "), ["tier-1-review"], ["paper/a.tex"], 1),
+        (_ma_body("Merge authorized", " "), HK, ["proofs/a.lean"], 1),
+        (_ma_body("Merge authorized", " "), None, None, 1),  # unscoped: fail closed
+        (_ma_body("Merge authorized", "x"), None, None, 0),
+    ]
+    for body, labels, changed, want in rows:
+        got = _inproc(fn, body, labels, changed)
+        assert got == want, (body, labels, changed, got, want)
+
+
+def test_875_ac2_red_until_the_box_is_ticked():
+    _ac2_rows_hold(c.check_merge_authorized)
+    r = _ma(_ma_body("Merge authorized (beekeeper; QBP lane)"), *T2)
+    assert r.returncode == 1, r.stdout
+    assert (
+        "::error::Beekeeper: merge authorized: box unticked: Merge authorized"
+        in r.stdout
+    ), r.stdout
+    r = _ma(_ma_body("Merge authorized (beekeeper; QBP lane)", "x"), *T2)
+    assert (
+        r.returncode == 0
+        and "::notice::Beekeeper: merge authorized: authorized" in (r.stdout)
+    ), (r.stdout)
+
+
+def test_875_ac2_nil_is_not_an_authorization():
+    for box in (
+        "~~Merge authorized (beekeeper; QBP lane)~~ ⊘ x",
+        "~~merge authorized~~",
+    ):
+        r = _ma(_ma_body(box), *T3)
+        assert r.returncode == 1 and "not an authorization" in r.stdout, r.stdout
+
+
+def test_875_ac2_pure_housekeeping_is_green_not_required():
+    r = _ma(_ma_body("~~Merge authorized~~ ⊘ pure housekeeping"), HK, ["scripts/x.py"])
+    assert r.returncode == 0, r.stdout
+    assert "::notice::Beekeeper: merge authorized: not required" in r.stdout, r.stdout
+    assert "pure housekeeping" in r.stdout, r.stdout
+    r = _ma(NO_BK_BOXES, ["tier-1-review"], ["docs/x.md"])
+    assert r.returncode == 0 and "plain Tier 1" in r.stdout, r.stdout
+
+
+def test_875_ac2_absent_region_follows_merge_blocking_boxes():
+    assert _ma(ABSENT, *T2).returncode == 0  # #781 warn-only policy
+    assert "::warning::" in _ma(ABSENT, *T2).stdout
+    assert _ma(ABSENT, *T2, "--absent-blocks").returncode == 1
+    assert _ma(ABSENT, *T3).returncode == 1  # theory PR: red, as Merge-blocking boxes
+
+
+def test_875_ac2_mutant_nil_counts_as_authorized_is_killed():
+    mut = _mutant(
+        "check_merge_authorized",
+        'ticked = [t for t in res["ticked"] if MA_BOX_RE.search(_norm(t))]',
+        'ticked = [t for t in res["ticked"] + res["nil"] if MA_BOX_RE.search(_norm(t))]'
+        "\n    res['nil'] = []",
+        "ac2-nil",
+    )
+    try:
+        _ac2_rows_hold(mut)
+        killed = False
+    except AssertionError:
+        killed = True
+    assert killed, "AC2 mutant (nil'd box counted as authorized) survived"
+
+
+def test_875_ac2_mutant_any_ticked_box_suffices_is_killed():
+    mut = _mutant(
+        "check_merge_authorized",
+        "if unticked or nil or not ticked:",
+        "if not ticked:",
+        "ac2-any",
+    )
+    try:
+        _ac2_rows_hold(mut)
+        killed = False
+    except AssertionError:
+        killed = True
+    assert killed, "AC2 mutant (one ticked box hides an unticked one) survived"
+
+
+def test_875_split_blocks_exactly_what_the_one_check_blocked():
+    """Both verdicts green ⇔ the pre-#875 `Merge-blocking boxes` green (the AC1
+    mutant IS the pre-#875 check): the split moves the last tick, it drops nothing.
+    Unscoped runs: the pair is never looser (AC2 fails closed on a missing box)."""
+    old = _mutant(
+        "check",
+        "unticked = [t for t in unticked if not is_merge_authorized_box(t)]",
+        "pass",
+        "pre875",
+    )
+    boxes = (
+        "",
+        "- [ ] Merge authorized (beekeeper; QBP lane)\n",
+        "- [x] Merge authorized (beekeeper; QBP lane)\n",
+        "- [ ] ~~Merge authorized~~ ⊘ pure housekeeping\n",
+        "- [x] merge authorized\n- [ ] merge-authorized\n",
+        "- [ ] HVR + merge authorized\n",
+    )
+    hvr = ("", "- [x] Human Visual Review (beekeeper)\n", "- [ ] Human Visual Review\n")
+    scopes = (
+        T2,
+        T3,
+        (HK, ["scripts/x.py"]),
+        (["tier-1-review"], ["docs/x.md"]),
+        (None, None),
+    )
+    for b in boxes:
+        for h in hvr:
+            for labels, changed in scopes:
+                body = NO_BK_BOXES + h + b
+                new = (
+                    _inproc(c.check, body, labels, changed) == 0
+                    and _inproc(c.check_merge_authorized, body, labels, changed) == 0
+                )
+                was = _inproc(old, body, labels, changed) == 0
+                if labels is None:
+                    # unscoped (never in CI since #835): the AC2 verdict fails
+                    # closed on a MISSING box, so the pair is only ever stricter
+                    assert was or not new, (body, new, was)
+                else:
+                    assert new == was, (body, labels, changed, new, was)
+
+
+def _judge_jobs():
+    import yaml
+
+    jobs = yaml.safe_load(open(WORKFLOW, encoding="utf-8"))["jobs"]
+    return jobs, ("merge-blocking-boxes", "beekeeper-merge-authorized")
+
+
+def test_875_ac2_job_wiring_reads_the_judge_from_base():
+    jobs, judges = _judge_jobs()
+    job = jobs["beekeeper-merge-authorized"]
+    assert job["name"] == "Beekeeper: merge authorized" == c.MA_CHECK, job["name"]
+    steps = job["steps"]
+    base_co = [s for s in steps if s.get("with", {}).get("path") == "base"]
+    assert len(base_co) == 1, steps
+    assert base_co[0]["with"]["ref"] == "${{ github.event.pull_request.base.sha }}"
+    sel = [s for s in steps if s.get("id") == "src"][0]["run"]
+    assert "SEL=base/scripts/merge_blocking_verdict_source.py" in sel, sel
+    verdict = steps[-1]
+    assert verdict["env"]["SRC_DIR"] == "${{ steps.src.outputs.dir }}", verdict
+    assert (
+        'python3 "$SRC_DIR/scripts/merge_blocking_check.py" --merge-authorized '
+        '--body-file /tmp/body.md ${SCOPE:+"--labels=$LABELS" '
+        "--changed-file=/tmp/changed.txt --head-root=.}" in verdict["run"]
+    ), verdict["run"]
+    # bootstrap: a pre-#875 base passes with a warning (its Merge-blocking boxes
+    # still counts the box), never runs a head copy
+    assert (
+        "grep -q -- '--merge-authorized' \"$SRC_DIR/scripts/merge_blocking_check.py\""
+        in (verdict["run"])
+    ), verdict["run"]
+    # the same scope + PyYAML steps as the Merge-blocking boxes job
+    assert [s.get("name") for s in steps[:-1]] == [
+        s.get("name") for s in jobs["merge-blocking-boxes"]["steps"][:-1]
+    ]
+    assert [s.get("run") for s in steps[:-1]] == [
+        s.get("run") for s in jobs["merge-blocking-boxes"]["steps"][:-1]
+    ]
+
+
+def test_875_no_judge_job_runs_head_code():
+    jobs, judges = _judge_jobs()
+    for jid in judges:
+        for st in jobs[jid]["steps"]:
+            run_ = st.get("run", "")
+            for m in re.finditer(r"python3\s+(\S+)", run_):
+                target = m.group(1).strip('"')
+                assert target.startswith(
+                    ("$SRC_DIR/", "base/", '"$SEL"', "$SEL", "-")
+                ), (jid, target)
+            assert "python3 scripts/" not in run_, (jid, st)
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0

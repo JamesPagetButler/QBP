@@ -54,12 +54,26 @@ issuecomment-7147354671).  Active when the workflow passes `--labels` and
      spaced letters evade it, and rule 2 backstops them.
   2. Positive requirement: on a PR with a §2.2 region that is neither pure
      housekeeping nor plain Tier 1 (`tier-1-review` label, no theory, no lane
-     file), the region must hold a TICKED Human Visual Review box AND a TICKED
-     Merge authorized box → else exit 1 (a deleted or renamed box cannot pass).
-  Without the scope inputs, rule 1 fails closed and rule 2 is not evaluated.
+     file), the region must hold a Human Visual Review box AND a Merge
+     authorized box → else exit 1 (a deleted or renamed box cannot pass).  The
+     HVR box must also be TICKED (it is an ordinary unticked box otherwise).
+  3. The split (#875 AC1): on those same PRs the `merge authorized` box
+     (`is_merge_authorized_box`; a combined HVR + merge-authorized box is not
+     split out) is NOT counted as unticked here — it must be present (rule 2)
+     but its tick is judged by the separate check `Beekeeper: merge authorized`
+     (`--merge-authorized`, `check_merge_authorized`), so this check can be
+     green before the beekeeper's last tick.  Pure housekeeping, plain Tier 1
+     and unscoped runs keep the pre-#875 behaviour (the box is counted).
+  Without the scope inputs, rule 1 fails closed and rules 2-3 are not evaluated.
+
+`--merge-authorized` (#875 AC2) runs the `Beekeeper: merge authorized` verdict
+instead: red until every `merge authorized` box in the region is `- [x]` (a
+⊘-nil'd / struck box is NOT an authorization); green with a notice when the PR
+does not need the beekeeper's boxes (pure housekeeping or plain Tier 1).
 
 Usage: merge_blocking_check.py [--body-file F | reads stdin] [--absent-blocks]
                                [--labels="a,b"] [--changed-file=F] [--head-root=DIR]
+                               [--merge-authorized]
 """
 
 from __future__ import annotations
@@ -73,25 +87,34 @@ import os
 import posixpath
 import re
 import sys
-import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from pr_merge_blocking_boxes import parse  # noqa: E402
+from pr_merge_blocking_boxes import (  # noqa: E402
+    HVR_RE,
+    MERGE_AUTH_RE,
+    is_merge_authorized_box,
+    norm_box_text,
+    parse,
+)
 
 # Normalisation before any name match: NFKC, zero-width / soft-hyphen removal,
-# markdown emphasis + strike markers dropped, case-folded.
-_ZW_RE = re.compile("[\u00ad\u200b-\u200f\u2060\ufeff]")
-_MD_RE = re.compile(r"[~*_`]")
+# markdown emphasis + strike markers dropped, case-folded — the parser's ONE
+# normaliser (#875), so both verdicts and the notifier name the same box.
+_norm = norm_box_text
 # A NIL'd box naming the beekeeper's sign-off (wide on purpose, but NOT every
 # spelling: cross-script lookalikes (Cyrillic/Greek) and spaced letters evade it;
 # rule 2's positive requirement is the backstop — the canonical box is then missing).
 BEEKEEPER_NIL_RE = re.compile(
     r"visual\W*review|beekeeper|\bh\W?v\W?r|merge\W*authori[sz]|merge\W*approv"
 )
-# The two boxes a non-housekeeping Tier 2+ PR must carry TICKED (canonical names).
-HVR_BOX_RE = re.compile(r"human\W*visual\W*review|\bhvr\b")
-MA_BOX_RE = re.compile(r"merge\W*authori[sz]ed")
+# The two boxes a non-housekeeping Tier 2+ PR must carry (canonical names; the
+# parser's regexes).  Since #875 the `Merge-blocking boxes` verdict requires the
+# HVR box TICKED and the Merge authorized box PRESENT; the separate
+# `Beekeeper: merge authorized` verdict (`--merge-authorized`) requires it TICKED.
+HVR_BOX_RE = HVR_RE
+MA_BOX_RE = MERGE_AUTH_RE
+MA_CHECK = "Beekeeper: merge authorized"
 HOUSEKEEPING_LABEL = "housekeeping"
 TIER1_LABEL = "tier-1-review"
 
@@ -1762,12 +1785,6 @@ def _action_dir_has_power(path: str) -> bool:
     return True
 
 
-def _norm(text: str) -> str:
-    return _MD_RE.sub(
-        "", _ZW_RE.sub("", unicodedata.normalize("NFKC", text))
-    ).casefold()
-
-
 def _labels(labels) -> set:
     return {x.strip().casefold() for x in labels}
 
@@ -1933,7 +1950,9 @@ def check(
                 )
             print(f"Contract: {LOCAL_DOC}")
             return 1
-    if scoped and needs_beekeeper_boxes(labels, changed):
+    # #875: computed once (touches_lane derives the lane set from the repo).
+    needs_bk = scoped and needs_beekeeper_boxes(labels, changed)
+    if needs_bk:
         ticked_n = [_norm(t) for t in res["ticked"]]
         missing = [
             name
@@ -1960,22 +1979,125 @@ def check(
                 )
             print(f"Contract: {LOCAL_DOC}")
             return 1
+    # #875 AC1: on a PR that needs the beekeeper's boxes, the `merge authorized`
+    # box is judged by the separate `Beekeeper: merge authorized` check, so this
+    # verdict can go green BEFORE his last tick.  It must still be PRESENT (the
+    # positive requirement above); HVR still has to be TICKED here.  A combined
+    # "HVR + merge authorized" box is not split out (is_merge_authorized_box).
+    # Pure housekeeping / plain Tier 1 / unscoped: today's behaviour (counted).
+    unticked = res["unticked"]
+    ma_pending = []
+    if needs_bk:
+        ma_pending = [t for t in unticked if is_merge_authorized_box(t)]
+        unticked = [t for t in unticked if not is_merge_authorized_box(t)]
+        for t in ma_pending:
+            print(f"SPLIT (judged by `{MA_CHECK}`, not here): - [ ] {t}")
+    n_un = len(unticked)
     if n_un > 0:
         print(
             f"\nFAIL — {n_un} merge-blocking sign-off box(es) unticked "
             f"(github-best-practices §2.2 region present):"
         )
-        for t in res["unticked"]:
+        for t in unticked:
             print(f"  - [ ] {t}")
             _annot("error", f"unticked merge-blocking box: {t} — {FIX_HINT}")
         print(f"\nFix: {FIX_HINT}.")
         print(f"Contract: {DOC_URL}  ·  {LOCAL_DOC}")
         print("Edit the PR body; this check re-runs on `pull_request: edited`.")
         return 1
+    split = (
+        f"; {len(ma_pending)} `merge authorized` box(es) left to the "
+        f"`{MA_CHECK}` check"
+        if ma_pending
+        else ""
+    )
     _annot(
         "notice",
         f"Merge-blocking boxes: all clear ({n_t} ticked, {n_nil} ⊘-nil'd, "
-        f"{n_ev} notifier-owned CI-green evidence, 0 unticked in the §2.2 region).",
+        f"{n_ev} notifier-owned CI-green evidence, 0 unticked in the §2.2 "
+        f"region{split}).",
+    )
+    return 0
+
+
+def check_merge_authorized(
+    body: str, absent_blocks: bool = False, labels=None, changed=None, head_root=None
+) -> int:
+    """#875 AC2: the `Beekeeper: merge authorized` verdict.  Exit 0 green, 1 red.
+
+    Red until EVERY box in the §2.2 region naming `merge authorized` (MA_BOX_RE
+    on normalised text — a combined "HVR + merge authorized" box included) is
+    `- [x]`, and at least one is.  A ⊘-nil'd or ~~struck~~ box is NOT an
+    authorization.  Every box `Merge-blocking boxes` leaves out (#875 AC1) is
+    therefore required here: the two checks together block exactly what the one
+    check blocked before.
+
+    Not required → green with a notice: the PR is pure housekeeping (#835 ruling)
+    or plain Tier 1 — `needs_beekeeper_boxes` is False, so `Merge-blocking boxes`
+    still judges any merge-authorized box there exactly as before.  Labels /
+    changed files not supplied → required (fail closed).  No §2.2 region → the
+    same verdict as `Merge-blocking boxes` (red on a theory / merge-lane PR or
+    with `--absent-blocks`; else a warning, the #781 warn-only policy).
+    """
+    global _HEAD_ROOT
+    _HEAD_ROOT = head_root
+    res = parse(body)
+    scoped = labels is not None and changed is not None
+    print(f"{MA_CHECK}: region={res['region']} scoped={'yes' if scoped else 'no'}")
+    if res["region"] == "absent":
+        if scoped and (is_theory_bearing(labels, changed) or touches_lane(changed)):
+            _annot(
+                "error",
+                f"{MA_CHECK}: no §2.2 region on a theory / merge-lane PR "
+                f"({_why_not_pure(labels, changed)}) — no `merge authorized` box to "
+                f"tick. {ABSENT_FIX}.",
+            )
+            return 1
+        msg = f"{MA_CHECK}: no §2.2 region in the PR body — {ABSENT_FIX}."
+        if absent_blocks:
+            _annot("error", msg + f" (absence is BLOCKING here) See {DOC_URL}")
+            return 1
+        _annot("warning", msg + f" (not blocking in this configuration) See {DOC_URL}")
+        return 0
+    if scoped and not needs_beekeeper_boxes(labels, changed):
+        why = (
+            "pure housekeeping (#835 ruling)"
+            if pure_housekeeping(labels, changed)
+            else "plain Tier 1 (no theory, no merge-lane file)"
+        )
+        _annot(
+            "notice",
+            f"{MA_CHECK}: not required on this PR — {why}. Any `merge authorized` "
+            f"box here is judged by `Merge-blocking boxes` as before.",
+        )
+        return 0
+    ticked = [t for t in res["ticked"] if MA_BOX_RE.search(_norm(t))]
+    unticked = [t for t in res["unticked"] if MA_BOX_RE.search(_norm(t))]
+    nil = [t for t in res["nil"] if MA_BOX_RE.search(_norm(t))]
+    if unticked or nil or not ticked:
+        print("\nFAIL — the beekeeper has not authorized the merge:")
+        for t in unticked:
+            print(f"  - [ ] {t}")
+            _annot("error", f"{MA_CHECK}: box unticked: {t} — the beekeeper ticks it")
+        for t in nil:
+            print(f"  - [ ] {t}  (⊘-nil'd)")
+            _annot(
+                "error",
+                f"{MA_CHECK}: box ⊘-nil'd / struck: {t} — a nil'd box is not an "
+                f"authorization; restore it as `- [ ]` for the beekeeper to tick",
+            )
+        if not (unticked or nil):
+            print("  - [ ] Merge authorized (beekeeper; QBP lane)  (missing)")
+            _annot(
+                "error",
+                f"{MA_CHECK}: no `Merge authorized (beekeeper; QBP lane)` box in the "
+                f"§2.2 region — add it for the beekeeper to tick (#875)",
+            )
+        print(f"Contract: {LOCAL_DOC}")
+        return 1
+    _annot(
+        "notice",
+        f"{MA_CHECK}: authorized ({len(ticked)} `merge authorized` box(es) ticked).",
     )
     return 0
 
@@ -1997,6 +2119,11 @@ def main(argv=None) -> int:
         "--changed-file",
         default=None,
         help="file listing the PR's changed paths, one per line (#835 guard)",
+    )
+    ap.add_argument(
+        "--merge-authorized",
+        action="store_true",
+        help=f"(#875) judge the `{MA_CHECK}` verdict instead of `Merge-blocking boxes`",
     )
     ap.add_argument(
         "--head-root",
@@ -2023,7 +2150,8 @@ def main(argv=None) -> int:
     except OSError as e:
         _annot("error", f"Merge-blocking boxes: cannot read PR body: {e}")
         return 2
-    return check(
+    verdict = check_merge_authorized if args.merge_authorized else check
+    return verdict(
         body,
         absent_blocks=args.absent_blocks,
         labels=labels,
