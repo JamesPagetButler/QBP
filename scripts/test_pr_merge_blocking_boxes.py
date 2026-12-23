@@ -645,6 +645,138 @@ def test_t1_awk_wording_only_mutant_is_killed():
         assert _awk_ticked_index(body) == 2, body  # real program ticks the real box
 
 
+# ── #875: the `merge authorized` box (predicate, notifier flag, templates) ────────
+import re  # noqa: E402
+
+TEMPLATE_DIR = os.path.join(HERE, "..", ".github", "PULL_REQUEST_TEMPLATE")
+# gh-events PROTOTYPE 0.2.2 (Nidavellir PR #150) `_AUTH_RE`, verbatim: a ticked box
+# matching it emits BOX_TICKED auth:true → the merger's wake (#875 AC6).
+GH_EVENTS_AUTH_RE = re.compile(r"(?i)merge\s+authori[sz]ed")
+MA_BODY = (
+    "Sign-off required (merge-blocking):\n- [x] Red Team review\n"
+    "- [ ] Human Visual Review (beekeeper)\n"
+    "- [ ] Merge authorized (beekeeper; QBP lane)\n- [ ] HVR + merge authorized\n"
+)
+
+
+def _cli(body, *flags):
+    return subprocess.run(
+        [sys.executable, SCRIPT, *flags], input=body, capture_output=True, text=True
+    ).stdout
+
+
+def _flag_rows_hold():
+    out = _cli(MA_BODY, "--exclude-merge-authorized")
+    first = out.splitlines()[0]
+    assert first.startswith("unticked=2 ticked=1 nil=0 region=present evidence=0"), out
+    assert first.endswith(" merge_authorized_unticked=1"), out
+    assert "UNTICKED: Merge authorized" not in out, out
+    assert "UNTICKED: HVR + merge authorized" in out, out  # combined box stays
+
+
+def test_875_predicate_names_every_variant_and_not_hvr():
+    for box in (
+        "Merge authorized (beekeeper; QBP lane)",
+        "merge authorised",
+        "merge-authorized",
+        "~~Merge authorized~~ ⊘ x",
+        "Mer​ge authorized",
+        "ＭＥＲＧＥ AUTHORIZED",
+    ):
+        assert m.is_merge_authorized_box(box), box
+    for box in (
+        "HVR + merge authorized",
+        "Human Visual Review — merge authorized",
+        "Merge-blocking boxes green",
+        "merge approval",
+        "Red Team review",
+    ):
+        assert not m.is_merge_authorized_box(box), box
+
+
+def test_875_notifier_flag_moves_only_the_merge_authorized_box():
+    _flag_rows_hold()
+    plain = _cli(MA_BODY).splitlines()[0]
+    assert plain == "unticked=3 ticked=1 nil=0 region=present evidence=0", plain
+
+
+def test_875_notifier_flag_keeps_the_sed_contract():
+    line = _cli(MA_BODY, "--exclude-merge-authorized").splitlines()[0]
+    for expr, want in (
+        (r"s/^unticked=\([0-9]*\).*/\1/p", "2"),
+        (r"s/^unticked=.*region=\([a-z]*\).*/\1/p", "present"),
+    ):
+        got = subprocess.run(
+            ["sed", "-n", expr], input=line, capture_output=True, text=True
+        ).stdout.strip()
+        assert got == want, (expr, line, got)
+
+
+def test_875_mutant_predicate_without_hvr_guard_is_killed():
+    real = m.is_merge_authorized_box
+    m.is_merge_authorized_box = lambda t: bool(
+        m.MERGE_AUTH_RE.search(m.norm_box_text(t))
+    )
+    try:
+        try:
+            test_875_predicate_names_every_variant_and_not_hvr()
+            killed = False
+        except AssertionError:
+            killed = True
+    finally:
+        m.is_merge_authorized_box = real
+    assert killed, "mutant (combined HVR box split out) survived"
+
+
+def _template_auth_violations(texts):
+    """{template: problem} for every template whose §2.2 merge-authorized box
+    text does not match gh-events `_AUTH_RE` (or has no such box when its region
+    carries the beekeeper's boxes)."""
+    bad = {}
+    for name, text in texts.items():
+        r = m.parse(text)
+        boxes = r["ticked"] + r["unticked"] + r["nil"]
+        ma = [b for b in boxes if m.MERGE_AUTH_RE.search(m.norm_box_text(b))]
+        hvr = [b for b in boxes if m.HVR_RE.search(m.norm_box_text(b))]
+        if hvr and len(ma) != 1:
+            bad[name] = f"{len(ma)} merge-authorized boxes beside the HVR box"
+        for b in ma:
+            if not GH_EVENTS_AUTH_RE.search(b):
+                bad[name] = f"box text {b!r} does not match _AUTH_RE"
+    return bad
+
+
+def _templates():
+    out = {}
+    for fn in sorted(os.listdir(TEMPLATE_DIR)):
+        if fn.endswith(".md"):
+            with open(os.path.join(TEMPLATE_DIR, fn), encoding="utf-8") as fh:
+                out[fn] = fh.read()
+    return out
+
+
+def test_875_ac6b_template_merge_authorized_box_matches_gh_events_auth_re():
+    texts = _templates()
+    assert {"tier-2.md", "tier-3.md"} <= set(texts), sorted(texts)
+    assert _template_auth_violations(texts) == {}
+    # not vacuous: the Tier 2 and Tier 3 templates each carry exactly one such box
+    for name in ("tier-2.md", "tier-3.md"):
+        r = m.parse(texts[name])
+        ma = [b for b in r["unticked"] if m.is_merge_authorized_box(b)]
+        assert len(ma) == 1, (name, ma)
+        assert ma[0].startswith("Merge authorized (beekeeper; QBP lane)"), (name, ma)
+        assert GH_EVENTS_AUTH_RE.search(ma[0]), ma
+
+
+def test_875_ac6b_mutant_renamed_box_is_killed():
+    for new in ("Merge-authorized (beekeeper; QBP lane)", "Merge approval (beekeeper)"):
+        texts = _templates()
+        texts["tier-3.md"] = texts["tier-3.md"].replace(
+            "- [ ] Merge authorized (beekeeper; QBP lane)", f"- [ ] {new}"
+        )
+        assert _template_auth_violations(texts), new
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0
