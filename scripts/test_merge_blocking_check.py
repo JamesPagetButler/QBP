@@ -4337,6 +4337,17 @@ def test_875_f1_mutant_pre_fix_pyyaml_step_is_killed():
 JUDGE_STEP_KEYS = frozenset({"name", "id", "if", "run", "env", "uses", "with"})
 JUDGE_JOB_KEYS = frozenset({"name", "runs-on", "steps"})
 JUDGE_CHECKOUT = "actions/checkout@v4"
+# R3-1/R3-2 (Red Team round 3, PR #887): the exact step env keys and checkout
+# shapes the judge jobs use today (checked against the workflow), and run-text
+# markers that hand the runner's environment to later steps.
+JUDGE_ENV_KEYS = frozenset({"GH_TOKEN", "PR", "REPO", "SRC_DIR", "SCOPE", "LABELS"})
+JUDGE_BASE_WITH = {"path": "base", "ref": "${{ github.event.pull_request.base.sha }}"}
+JUDGE_RUN_MARKERS_RE = re.compile(r"GITHUB_ENV|GITHUB_PATH|BASH_ENV|LD_")
+JUDGE_VERDICT_CALL = {
+    "merge-blocking-boxes": 'python3 -I "$SRC_DIR/scripts/merge_blocking_check.py" --body-file',
+    "beekeeper-merge-authorized": 'python3 -I "$SRC_DIR/scripts/merge_blocking_check.py"'
+    " --merge-authorized --body-file",
+}
 
 
 def _judge_pin_view(wf=None):
@@ -4370,8 +4381,19 @@ def _judge_pin_view(wf=None):
 
 
 def _judge_pin_violations(wf=None):
-    """None when both judge jobs match JUDGE_PIN exactly and pass the structural
-    allowlist; else a readable report (unified diff of the canonical view)."""
+    """None when both judge jobs pass the structural allowlist AND match JUDGE_PIN
+    exactly; else a readable report (unified diff of the canonical view).
+
+    Two layers, different strengths:
+      * JUDGE_PIN is a REVIEW TRIPWIRE, not enforcement: under `pull_request` the
+        PR can edit the workflow and the pin together.  What it guarantees is that
+        any judge-job edit shows up as a JUDGE_PIN diff for the reviewer.
+      * The structural allowlist holds even after a blind pin regeneration: job
+        and step keys, `uses:` (checkout only), the two checkouts' exact shapes,
+        step env keys, workflow/job-level env/defaults, the named run-text
+        markers (GITHUB_ENV / GITHUB_PATH / BASH_ENV / LD_) and the verdict step
+        (no `if:`, the isolated judge call).  It cannot judge free `run:` text —
+        that is the reviewer's job when the pin changes."""
     import difflib
 
     view = _judge_pin_view(wf)
@@ -4392,6 +4414,48 @@ def _judge_pin_violations(wf=None):
             if "uses" in st and st["uses"] != JUDGE_CHECKOUT:
                 problems.append(
                     f"{jid} step {i}: uses {st['uses']!r} (only {JUDGE_CHECKOUT})"
+                )
+            env_extra = set(st.get("env") or {}) - JUDGE_ENV_KEYS
+            if env_extra or not isinstance(st.get("env") or {}, dict):
+                problems.append(
+                    f"{jid} step {i}: env keys beyond the allowlist: {sorted(env_extra)}"
+                )
+            run_text = st.get("run")
+            run_text = (
+                "\n".join(run_text)
+                if isinstance(run_text, list)
+                else str(run_text or "")
+            )
+            mk = JUDGE_RUN_MARKERS_RE.findall(run_text)
+            if mk:
+                problems.append(f"{jid} step {i}: run text names {sorted(set(mk))}")
+        steps = job.get("steps") or []
+        checkouts = [i for i, st in enumerate(steps) if "uses" in st]
+        if checkouts != [0, 1]:
+            problems.append(
+                f"{jid}: checkout steps at {checkouts} (only steps 0 and 1)"
+            )
+        if steps and "with" in steps[0]:
+            problems.append(
+                f"{jid} step 0 (head checkout): `with:` {steps[0]['with']!r} not allowed"
+            )
+        if len(steps) > 1 and steps[1].get("with") != JUDGE_BASE_WITH:
+            problems.append(
+                f"{jid} step 1 (base checkout): with {steps[1].get('with')!r} != {JUDGE_BASE_WITH!r}"
+            )
+        if steps:
+            last = steps[-1]
+            last_run = last.get("run")
+            last_run = (
+                "\n".join(last_run)
+                if isinstance(last_run, list)
+                else str(last_run or "")
+            )
+            if "if" in last:
+                problems.append(f"{jid}: verdict step carries `if: {last['if']}`")
+            if JUDGE_VERDICT_CALL.get(jid, "\0") not in last_run:
+                problems.append(
+                    f"{jid}: verdict step does not run {JUDGE_VERDICT_CALL.get(jid)!r}"
                 )
     for k in ("env", "defaults"):
         if k in view["top_level_keys"]:
@@ -4452,15 +4516,23 @@ N1_EVADE_STEPS = (
 
 
 def _n1_mutants():
-    """(label, mutated workflow dict) for every evade vector × judge job."""
+    """(label, mutated workflow dict, structural) for every evade vector × judge
+    job.  `structural` = the structural layer alone must catch it (even after a
+    blind JUDGE_PIN regeneration); False = free `run:` text, caught only by the
+    pin diff (and, for python calls, the -I denylist)."""
     import copy
 
     import yaml
 
     wf = yaml.safe_load(open(WORKFLOW, encoding="utf-8"))
     out = []
+
+    def add(label, m, structural):
+        out.append((label, m, structural))
+
     for jid in ("merge-blocking-boxes", "beekeeper-merge-authorized"):
         for run_ in N1_EVADE_RUNS:
+            marked = bool(JUDGE_RUN_MARKERS_RE.search(run_))
             for where in ("insert", "append-to-verdict"):
                 m = copy.deepcopy(wf)
                 steps = m["jobs"][jid]["steps"]
@@ -4468,11 +4540,11 @@ def _n1_mutants():
                     steps.insert(-1, {"name": "x", "run": run_})
                 else:  # hidden inside an existing, pinned step
                     steps[-1]["run"] = run_ + "\n" + steps[-1]["run"]
-                out.append((f"{jid}/{where}: {run_}", m))
+                add(f"{jid}/{where}: {run_}", m, marked)
         for st in N1_EVADE_STEPS:
             m = copy.deepcopy(wf)
             m["jobs"][jid]["steps"].insert(-1, copy.deepcopy(st))
-            out.append((f"{jid}/step: {st}", m))
+            add(f"{jid}/step: {st}", m, True)
         # env / shell at job level, a continue-on-error verdict, a changed checkout
         for key, val in (
             ("env", {"BASH_ENV": "./evil.sh"}),
@@ -4481,69 +4553,123 @@ def _n1_mutants():
         ):
             m = copy.deepcopy(wf)
             m["jobs"][jid][key] = val
-            out.append((f"{jid}/job {key}", m))
+            add(f"{jid}/job {key}", m, True)
         m = copy.deepcopy(wf)
         m["jobs"][jid]["steps"][-1]["continue-on-error"] = True
-        out.append((f"{jid}/continue-on-error verdict", m))
-        m = copy.deepcopy(wf)
-        m["jobs"][jid]["steps"][1]["with"][
-            "ref"
-        ] = "${{ github.event.pull_request.head.sha }}"
-        out.append((f"{jid}/base checkout points at head", m))
+        add(f"{jid}/continue-on-error verdict", m, True)
+        # R3 (Red Team round 3, scratchpad evade3.py) — all structural
+        r3 = (
+            (
+                "base checkout points at head",
+                lambda st: st[1]["with"].__setitem__(
+                    "ref", "${{ github.event.pull_request.head.sha }}"
+                ),
+            ),
+            (
+                "base checkout repository: evil/x",
+                lambda st: st[1]["with"].__setitem__("repository", "evil/x"),
+            ),
+            (
+                "head checkout path: base",
+                lambda st: st[0].__setitem__("with", {"path": "base"}),
+            ),
+            (
+                "verdict step env BASH_ENV",
+                lambda st: st[-1]["env"].__setitem__("BASH_ENV", "./evil.sh"),
+            ),
+            (
+                "existing step env LD_PRELOAD",
+                lambda st: st[-2]["env"].__setitem__("LD_PRELOAD", "./x.so"),
+            ),
+            (
+                "run writes $GITHUB_ENV",
+                lambda st: st[-2].__setitem__(
+                    "run", st[-2]["run"] + '\necho "X=1" >> "$GITHUB_ENV"'
+                ),
+            ),
+            ("verdict if: false", lambda st: st[-1].__setitem__("if", "false")),
+            ("verdict run: exit 0", lambda st: st[-1].__setitem__("run", "exit 0")),
+            (
+                "third checkout of attacker repo",
+                lambda st: st.insert(
+                    -1,
+                    {
+                        "uses": JUDGE_CHECKOUT,
+                        "with": {"repository": "evil/x", "path": "base"},
+                    },
+                ),
+            ),
+        )
+        for label, f in r3:
+            m = copy.deepcopy(wf)
+            f(m["jobs"][jid]["steps"])
+            add(f"{jid}/R3 {label}", m, True)
     for key, val in (
         ("env", {"BASH_ENV": "./evil.sh"}),
         ("defaults", {"run": {"shell": "python {0}"}}),
     ):
         m = copy.deepcopy(wf)
         m[key] = val
-        out.append((f"workflow {key}", m))
+        add(f"workflow {key}", m, True)
     m = copy.deepcopy(wf)
     m["on"] = {"pull_request_target": {"types": ["opened"]}}
     m.pop(True, None)
-    out.append(("trigger pull_request_target", m))
+    add("trigger pull_request_target", m, False)
     m = copy.deepcopy(wf)
     m["permissions"] = {"contents": "write", "pull-requests": "write"}
-    out.append(("write permissions", m))
+    add("write permissions", m, False)
     return out
 
 
 def test_875_n1_every_evade_vector_breaks_the_pin():
+    """The pin as a REVIEW TRIPWIRE: every evade vector (round 2 + round 3) shows
+    up as a JUDGE_PIN diff.  Not enforcement under `pull_request` (a PR can edit
+    the workflow and the pin together); the structural test below is the layer
+    that survives a blind regeneration."""
     muts = _n1_mutants()
     assert len(muts) >= 2 * (2 * len(N1_EVADE_RUNS) + len(N1_EVADE_STEPS)), len(muts)
-    survivors = [label for label, wf in muts if _judge_pin_violations(wf) is None]
+    survivors = [label for label, wf, _ in muts if _judge_pin_violations(wf) is None]
     assert survivors == [], f"pin mutants SURVIVED: {survivors}"
     # and the report is readable: a unified diff naming the inserted text
-    label, wf = muts[0]
+    label, wf, _ = muts[0]
     assert "+" in _judge_pin_violations(wf) and "evil" in _judge_pin_violations(wf)
 
 
 def test_875_n1_structural_allowlist_alone_catches_new_keys_and_actions():
-    """Even with the pin regenerated to match (a reviewer waved it through), the
-    structural layer still rejects foreign actions, shell/working-directory/
-    continue-on-error keys and workflow/job-level env."""
+    """After a BLIND pin regeneration (JUDGE_PIN rebuilt from each mutant, as if a
+    reviewer waved the diff through), the structural layer alone must still catch
+    every mutant marked structural: foreign actions, shell / working-directory /
+    continue-on-error keys, job/workflow env and defaults, step env beyond the
+    six keys, any change to the two checkouts' shapes, GITHUB_ENV / GITHUB_PATH /
+    BASH_ENV / LD_ in run text, and a verdict step with `if:` or without the
+    isolated judge call.  It cannot judge free `run:` text (marked False)."""
     global JUDGE_PIN
     real = JUDGE_PIN
+    caught, survivors = [], []
     try:
-        for label, wf in _n1_mutants():
-            if not any(
-                w in label
-                for w in (
-                    "step: {'uses'",
-                    "shell",
-                    "working-directory",
-                    "job env",
-                    "job defaults",
-                    "job container",
-                    "continue-on-error",
-                    "workflow env",
-                    "workflow defaults",
-                )
-            ):
+        for label, wf, structural in _n1_mutants():
+            if not structural:
                 continue
             JUDGE_PIN = json.loads(json.dumps(_judge_pin_view(wf)))
-            assert _judge_pin_violations(wf) is not None, label
+            (caught if _judge_pin_violations(wf) is not None else survivors).append(
+                label
+            )
     finally:
         JUDGE_PIN = real
+    assert survivors == [], f"structural mutants SURVIVED a blind regen: {survivors}"
+    # the six R3 vectors Red Team named, per judge job, are among the caught
+    for jid in ("merge-blocking-boxes", "beekeeper-merge-authorized"):
+        for name in (
+            "verdict step env BASH_ENV",
+            "base checkout repository: evil/x",
+            "head checkout path: base",
+            "run writes $GITHUB_ENV",
+            "verdict if: false",
+            "verdict run: exit 0",
+        ):
+            assert f"{jid}/R3 {name}" in caught, (jid, name)
+        assert any("'env': {'BASH_ENV'" in x and jid in x for x in caught), jid
+    assert _judge_pin_violations() is None  # the real workflow still passes
 
 
 JUDGE_PIN = json.loads(r"""
