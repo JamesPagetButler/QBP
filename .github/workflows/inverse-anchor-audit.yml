@@ -74,7 +74,8 @@ jobs:
           # sorts into a four-bucket exit (PROVED forcing / FORCED cite / OPEN kill_condition /
           # RETIRED) or is an itemised, issue-linked entry in docs/cth/root-audit-register.json
           # (shrink-only: a fixed-but-still-listed entry HARD-FAILS). Every chain resolves
-          # (gated for all owners) and every derived chain (principles / DERIV-* / PRED-*)
+          # (gated for all owners) and every claim chain (principles / DERIV-* / PRED-* / INSIGHT-* /
+          # OBS-* / COMP-* / CONSTRAINT-* / QBP-POS-*, #656 section C)
           # terminates in {root | PROOF | MEAS | experimental anchor} (seen-set cycle check).
           # Ledger-only; no baseline file exists for this gate (PATTERN-02).
           python3 scripts/root_audit.py
