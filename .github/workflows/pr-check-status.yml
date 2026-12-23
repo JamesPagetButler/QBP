@@ -29,6 +29,11 @@
 # box sat inside a §2.2 region (`Merge-blocking boxes` red on the box ↔ the box
 # ticked only once that check is green — PR #814). The parser also reports that
 # box as `evidence`, never `unticked`, so it can never hold the region red.
+# #875: `Beekeeper: merge authorized` (the beekeeper's last tick, split out of
+# `Merge-blocking boxes`) is a review gate too, but the ALL-GREEN threshold
+# leaves it out: when it is the ONLY red check, the ALL-GREEN branch posts
+# "🟢 READY FOR YOUR TICK — every check is green except `Beekeeper: merge
+# authorized`" and asks him for that tick (never "✅ ALL GREEN": #875 F6).
 #
 # BOX CONTRACT (#507 §4, adopted from inter github-best-practices §2.2): a PR
 # body's merge-blocking sign-off boxes live under a line containing
@@ -221,7 +226,12 @@ jobs:
           # scripts/test_notifier_review_gates.py (every merge-blocking check name is listed).
           # `Merge-blocking boxes (head self-test)` (PR #838) is the PR's own self-tests, run in a
           # job isolated from the judge; it is listed so a red self-test holds review-ready too.
-          REVIEW_GATES='["Tier-3 review-label required on theory-bearing diffs","Merge-blocking boxes","Merge-blocking boxes (head self-test)"]'
+          # `Beekeeper: merge authorized` (#875) is the beekeeper's LAST tick, split out of
+          # `Merge-blocking boxes` so he sees everything else green first. It is a review
+          # gate (out of TECH-GREEN) and is ALSO left out of the ALL-GREEN threshold: when
+          # it is the only red check, the ALL-GREEN branch fires and asks him for that tick.
+          REVIEW_GATES='["Tier-3 review-label required on theory-bearing diffs","Merge-blocking boxes","Merge-blocking boxes (head self-test)","Beekeeper: merge authorized"]'
+          BK_GATE='Beekeeper: merge authorized'
 
           # Per-SHA check runs minus self (pagination: one array per page -> slurp+add),
           # then reduced to the LATEST check-run per name (#721 AC1).
@@ -248,10 +258,14 @@ jobs:
           # (A started 01:11, B started 01:12:20, A cancelled 01:12:30), which
           # would mask B's in-progress state. PENDING below runs on the deduped
           # set, so an in-progress latest run still blocks.
+          # BEGIN latest-per-name (the jq program is extracted and run by
+          # scripts/test_notifier_review_gates.py — #875 F4 behaviour test)
+          LATEST_PER_NAME='add // [] | map(select(.name != $self))
+                          | group_by([.name, .app]) | map(max_by([(.started_at // ""), .id]))'
+          # END latest-per-name
           RUNS=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" --paginate \
                  --jq '[.check_runs[] | {name, status, conclusion, html_url, id, started_at, completed_at, app: .app.id}]' \
-                 | jq -s 'add // [] | map(select(.name != "'"$SELF"'"))
-                          | group_by([.name, .app]) | map(max_by([(.started_at // ""), .id]))')
+                 | jq -s --arg self "$SELF" "$LATEST_PER_NAME")
 
           PENDING=$(echo "$RUNS" | jq '[.[] | select(.status != "completed")] | length')
           if [ "$PENDING" -gt 0 ]; then
@@ -259,12 +273,17 @@ jobs:
             exit 0
           fi
 
+          # BEGIN verdict-classify (extracted verbatim by scripts/test_notifier_review_gates.py)
           TECH=$(echo "$RUNS" | jq --argjson rg "$REVIEW_GATES" 'map(select(.name as $n | $rg | index($n) | not))')
           GATES=$(echo "$RUNS" | jq --argjson rg "$REVIEW_GATES" 'map(select(.name as $n | $rg | index($n)))')
           isfail='map(select(.conclusion as $c | ["failure","timed_out","cancelled","action_required"] | index($c)))'
           TECH_FAILED=$(echo "$TECH" | jq "$isfail")
-          GATES_NFAIL=$(echo "$GATES" | jq "$isfail | length")
+          # #875 AC3: the beekeeper's own gate is counted apart, so ALL-GREEN means
+          # "every check except `Beekeeper: merge authorized` is green".
+          GATES_NFAIL=$(echo "$GATES" | jq --arg bk "$BK_GATE" "map(select(.name != \$bk)) | $isfail | length")
+          BK_NFAIL=$(echo "$GATES" | jq --arg bk "$BK_GATE" "map(select(.name == \$bk)) | $isfail | length")
           NTECHFAIL=$(echo "$TECH_FAILED" | jq 'length')
+          # END verdict-classify
           TOTAL=$(echo "$RUNS" | jq 'length')
           TS=$(date -u +"%Y-%m-%d %H:%M UTC")
 
@@ -382,7 +401,12 @@ jobs:
             # a missing/erroring parser (notifier runs from the default branch, so the
             # script is absent until this lands) yields `region=unknown`. Anything other
             # than `present` withholds the ✅ verdict below.
-            BOXES=$(python3 scripts/pr_merge_blocking_boxes.py --body-file "$BODYFILE" 2>/dev/null || echo "unticked=0 ticked=0 nil=0 region=unknown")
+            # #875 AC3: while `Beekeeper: merge authorized` is the red gate, the parser
+            # leaves the merge-authorized box out of `unticked` (that check holds it) and
+            # reports it as merge_authorized_unticked=<n>; the nudge below asks for it.
+            MAFLAG=""
+            if [ "$BK_NFAIL" -gt 0 ]; then MAFLAG="--exclude-merge-authorized"; fi
+            BOXES=$(python3 scripts/pr_merge_blocking_boxes.py --body-file "$BODYFILE" $MAFLAG 2>/dev/null || echo "unticked=0 ticked=0 nil=0 region=unknown")
             NUNTICKED=$(printf '%s\n' "$BOXES" | sed -n 's/^unticked=\([0-9]*\).*/\1/p')
             REGION=$(printf '%s\n' "$BOXES" | sed -n 's/^unticked=.*region=\([a-z]*\).*/\1/p')
             UNTICKED_LIST=$(printf '%s\n' "$BOXES" | sed -n 's/^UNTICKED: /- ⏸ /p')
@@ -456,6 +480,17 @@ jobs:
               fi
               BODY=$(printf '%s\n## 🟡 CI GREEN — sign-off state not assessable: %s — NOT merge-ready — `%s` checks @ %s\n\nHead: `%s`\n\n%s\n\n%s\n\nMergeable: `%s`. Fail-closed per federation rule R3 (reject on absence); #507 §4.\n\nMachine-posted; canonical "CI green" evidence link. Merge remains the beekeeper'"'"'s call.' \
                 "$MARKER" "$REGION_HEAD" "$TOTAL" "$TS" "$SHA" "$FRESH" "$REGION_NOTE" "$MERGEABLE")
+            elif [ "$BK_NFAIL" -gt 0 ]; then
+              # #875 AC3: every check except the beekeeper's own gate is green — ask him
+              # for the last tick. Ticking it re-runs that check (pull_request: edited);
+              # its completion re-fires this notifier, which then posts ✅ ALL GREEN.
+              # F3/F6 (Red Team, PR #887): the gate can also be red for an infra reason
+              # (cancelled / timed out) with the box already ticked, so the text does not
+              # assume the box is unticked, links the failed run, and never says ✅ ALL GREEN.
+              BK_URL=$(echo "$GATES" | jq -r --arg bk "$BK_GATE" '[.[] | select(.name == $bk)] | (first // {}) | .html_url // ""')
+              BK_CONC=$(echo "$GATES" | jq -r --arg bk "$BK_GATE" '[.[] | select(.name == $bk)] | (first // {}) | .conclusion // "unknown"')
+              BODY=$(printf '%s\n## 🟢 READY FOR YOUR TICK — every check is green except `Beekeeper: merge authorized` — `%s` checks @ %s\n\nHead: `%s`\n\n%s\n\n**Beekeeper: tick Merge authorized** (`Merge authorized (beekeeper; QBP lane)` in the PR body; a ⊘-nil'"'"'d box is not an authorization). If it is already ticked, re-run that check: %s (last run: `%s`).\n\nEvery other check is green, `Merge-blocking boxes` included (HVR and every reviewer box ticked). That tick is the last act and turns `Beekeeper: merge authorized` green (#875).\n\nMergeable: `%s` (§6: merge-ready means one-click). §2.2 region present; no other unticked merge-blocking box.\n\nMachine-posted; canonical "CI green" evidence link. Merge remains the beekeeper'"'"'s call.' \
+                "$MARKER" "$TOTAL" "$TS" "$SHA" "$FRESH" "${BK_URL:-the check on this head}" "$BK_CONC" "$MERGEABLE")
             else
               BODY=$(printf '%s\n## ✅ ALL GREEN — merge-ready pending beekeeper — `%s` checks @ %s\n\nHead: `%s`\n\n%s\n\nMergeable: `%s` (§6: merge-ready means one-click). §2.2 region present (label line or `<!-- merge-blocking -->` sentinel); no unticked merge-blocking sign-off boxes in it (§4).\n\nMachine-posted; canonical "CI green" evidence link (evidence-first rule, `docs/workflows/review_tiers.md`). Merge remains the beekeeper'"'"'s call.' \
                 "$MARKER" "$TOTAL" "$TS" "$SHA" "$FRESH" "$MERGEABLE")

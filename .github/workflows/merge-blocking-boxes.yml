@@ -52,6 +52,22 @@
 # narrow-lane backstop (write permissions or gh pr merge/edit/close, gh issue
 # close/reopen/edit → lane); the judge's own code still comes from base.
 #
+# The split (#875, beekeeper 2026-12-02: "see everything green before I hit merge
+# authorized"): on a PR that needs the beekeeper's boxes, `Merge-blocking boxes`
+# no longer counts the `merge authorized` box (it must still be PRESENT; HVR must
+# still be TICKED); the second job `Beekeeper: merge authorized` is red until that
+# box is `- [x]` (⊘ / struck = not authorized). Both are required checks (the
+# beekeeper adds the new name to the master ruleset — #875 AC4). Pure
+# housekeeping / plain Tier 1: unchanged here, and the new check is green with a
+# "not required" notice.
+#
+# Isolated interpreter (#875 F1, Red Team on PR #887): every `python3` in a judge
+# job runs with `-I`. The cwd is the HEAD checkout, and `python3 -c` / `-m` put
+# the cwd on sys.path, so a PR adding a top-level `yaml.py` ran head code on the
+# judge runner (it could rewrite base/ before the verdict). `-I` drops the cwd /
+# script dir from sys.path and ignores PYTHON* env vars; the base scripts add
+# their own directory explicitly. Guard: test_875_no_judge_job_runs_head_code.
+#
 # Listed in the notifier's workflow_run list (enforced by #507 §3 drift lint).
 
 name: Merge-blocking boxes
@@ -95,13 +111,13 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
-      - name: Select the verdict source (base selector only — never a head script, F1 PR #838)
+      - name: "Select the verdict source (base selector only — never a head script, F1 PR #838)"
         id: src
         run: |
           set -euo pipefail
           SEL=base/scripts/merge_blocking_verdict_source.py
           [ -f "$SEL" ] || { echo "::error::base selector missing — refusing to run a head copy"; exit 1; }
-          python3 "$SEL" --base base --head .
+          python3 -I "$SEL" --base base --head .
       - name: Self-test the base copy (the judge must pass its own fixtures before it judges)
         if: steps.src.outputs.source == 'base'
         env:
@@ -110,16 +126,16 @@ jobs:
           set -euo pipefail
           for t in test_pr_merge_blocking_boxes test_merge_blocking_check; do
             if [ -f "$SRC_DIR/scripts/$t.py" ]; then
-              python3 "$SRC_DIR/scripts/$t.py"
+              python3 -I "$SRC_DIR/scripts/$t.py"
             else
               echo "::warning::$SRC_DIR/scripts/$t.py absent on the base — base self-test skipped"
             fi
           done
-      - name: Require PyYAML (H3, PR #838 — the backstop parses workflows with it)
+      - name: "Require PyYAML (H3, PR #838 — the backstop parses workflows with it)"
         # Without PyYAML the judge would treat EVERY workflow change as lane (fail
         # closed), silently undoing the narrow ruling; fail loudly instead.
         run: |
-          python3 -c 'import yaml' || { echo "::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows"; exit 1; }
+          python3 -I -c 'import yaml' || { echo "::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows"; exit 1; }
       - name: Fetch the PR body (latest, via API — not the event snapshot)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -167,4 +183,103 @@ jobs:
           SRC_DIR: ${{ steps.src.outputs.dir }}
           SCOPE: ${{ steps.scope.outputs.supported }}
           LABELS: ${{ steps.scope.outputs.labels }}
-        run: python3 "$SRC_DIR/scripts/merge_blocking_check.py" --body-file /tmp/body.md ${SCOPE:+"--labels=$LABELS" --changed-file=/tmp/changed.txt --head-root=.}
+        run: python3 -I "$SRC_DIR/scripts/merge_blocking_check.py" --body-file /tmp/body.md ${SCOPE:+"--labels=$LABELS" --changed-file=/tmp/changed.txt --head-root=.}
+
+  # #875 AC2: the beekeeper's last tick is its OWN required check, so he sees
+  # every other check (Merge-blocking boxes included) green BEFORE he ticks
+  # `Merge authorized`.  Same judge discipline as the job above: the verdict
+  # runs from the BASE copy (`--merge-authorized` mode of the same script and
+  # parser), never from a head file; the head tree is read as text only.
+  # Bootstrap: a base copy that predates #875 has no `--merge-authorized` mode —
+  # the job then passes with a ::warning::, and nothing is lost, because that
+  # same base copy's `Merge-blocking boxes` still counts the merge-authorized
+  # box as an ordinary blocking box (the pre-#875 behaviour).
+  # Pure housekeeping / plain Tier 1: green with a ::notice:: "not required".
+  beekeeper-merge-authorized:
+    name: "Beekeeper: merge authorized"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4 # PR head: read as TEXT only (--head-root); never executed here
+      - uses: actions/checkout@v4 # PR base sha: THE judge (arch §I4, PR #780)
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - name: "Select the verdict source (base selector only — never a head script, F1 PR #838)"
+        id: src
+        run: |
+          set -euo pipefail
+          SEL=base/scripts/merge_blocking_verdict_source.py
+          [ -f "$SEL" ] || { echo "::error::base selector missing — refusing to run a head copy"; exit 1; }
+          python3 -I "$SEL" --base base --head .
+      - name: Self-test the base copy (the judge must pass its own fixtures before it judges)
+        if: steps.src.outputs.source == 'base'
+        env:
+          SRC_DIR: ${{ steps.src.outputs.dir }}
+        run: |
+          set -euo pipefail
+          for t in test_pr_merge_blocking_boxes test_merge_blocking_check; do
+            if [ -f "$SRC_DIR/scripts/$t.py" ]; then
+              python3 -I "$SRC_DIR/scripts/$t.py"
+            else
+              echo "::warning::$SRC_DIR/scripts/$t.py absent on the base — base self-test skipped"
+            fi
+          done
+      - name: "Require PyYAML (H3, PR #838 — the backstop parses workflows with it)"
+        # Without PyYAML the judge would treat EVERY workflow change as lane (fail
+        # closed), silently undoing the narrow ruling; fail loudly instead.
+        run: |
+          python3 -I -c 'import yaml' || { echo "::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows"; exit 1; }
+      - name: Fetch the PR body (latest, via API — not the event snapshot)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/pulls/$PR" --jq '.body // ""' > /tmp/body.md
+          echo "body: $(wc -c < /tmp/body.md) bytes for PR #$PR"
+      - name: Fetch the PR labels and changed files (#835 scope guard; latest, via API)
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          SRC_DIR: ${{ steps.src.outputs.dir }}
+        run: |
+          set -euo pipefail
+          labels=$(gh api "repos/$REPO/pulls/$PR" --jq '[.labels[].name] | join(",")')
+          echo "labels=$labels" >> "$GITHUB_OUTPUT"
+          # paginated REST (gh pr view --json files caps at 100 files — K10); fail closed on mismatch.
+          # One TSV row per changed file: filename + previous_filename (set only on a rename),
+          # so a file renamed OUT of a theory path is still seen (F1 on PR #838).
+          gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate \
+            --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > /tmp/files.tsv
+          n_api=$(grep -c . /tmp/files.tsv || true)   # entries, not paths (renames add a path)
+          tr '\t' '\n' < /tmp/files.tsv | grep -v '^$' > /tmp/changed.txt || true
+          n_pr=$(gh api "repos/$REPO/pulls/$PR" --jq .changed_files)
+          if [ "$n_pr" -gt 3000 ]; then
+            echo "::warning::PR has $n_pr changed files; the files API caps at 3000 — treated as theory-bearing (when in doubt, theory)"
+            echo "proofs/__enumeration_incomplete__" >> /tmp/changed.txt
+          elif [ "$n_api" != "$n_pr" ]; then
+            echo "::error::changed-file enumeration mismatch (api=$n_api, pr=$n_pr) — failing closed"; exit 1
+          fi
+          echo "labels=[$labels] changed=$n_api"
+          if grep -q -- '--changed-file' "$SRC_DIR/scripts/merge_blocking_check.py"; then
+            echo "supported=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::judging copy predates the #835 scope guard — scope flags not passed"
+            echo "supported=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: "Beekeeper: merge authorized (red until the merge-authorized box is ticked)"
+        # keep `--absent-blocks` in step with the job above (#781 flip)
+        env:
+          SRC_DIR: ${{ steps.src.outputs.dir }}
+          SCOPE: ${{ steps.scope.outputs.supported }}
+          LABELS: ${{ steps.scope.outputs.labels }}
+        run: |
+          set -euo pipefail
+          if ! grep -q -- '--merge-authorized' "$SRC_DIR/scripts/merge_blocking_check.py"; then
+            echo "::warning::judging copy predates #875 (no --merge-authorized mode) — not judged here; its Merge-blocking boxes still counts the merge-authorized box"
+            exit 0
+          fi
+          python3 -I "$SRC_DIR/scripts/merge_blocking_check.py" --merge-authorized --body-file /tmp/body.md ${SCOPE:+"--labels=$LABELS" --changed-file=/tmp/changed.txt --head-root=.}

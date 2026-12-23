@@ -48,7 +48,13 @@ must NOT read `unticked=0` as "nothing owed" — reviewer boxes in some other
 shape (e.g. `- [ ] **§I4 @seat** (sign-off required)`) are not counted and the
 notifier reports "sign-off state not assessable" instead of ALL GREEN.
 
+`--exclude-merge-authorized` (#875): the notifier's view while the separate
+`Beekeeper: merge authorized` check holds the beekeeper's last tick — unticked
+`merge authorized` boxes (`is_merge_authorized_box`) leave `unticked` and are
+reported as `merge_authorized_unticked=<n>`, appended after `evidence=`.
+
 CLI: pr_merge_blocking_boxes.py [--body-file F | reads stdin] [--json]
+                                [--exclude-merge-authorized]
 Prints `unticked=<n> ticked=<n> nil=<n> region=present|absent evidence=<n>` (or
 JSON, which adds an `evidence` list) and
 exits 0 always; the first-line prefix `unticked=<int> …` is the stable contract
@@ -63,6 +69,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 
 BOX_RE = re.compile(r"^\s*[-*+]\s+\[(?P<mark>[ xX])\]\s*(?P<text>.*)$")
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s")
@@ -102,6 +109,38 @@ _CI_EXCLUDE_RE = re.compile(
     r"review|sign.?off|visual|hvr|red team|gemini|approve"
     r"|merge|authori[sz]|§i4|i4|beekeeper|notar|confirm"
 )
+
+
+# ── The beekeeper's `merge authorized` box (#875) ──────────────────────────────
+# Box-name matching is done on NORMALISED text: NFKC, zero-width / soft-hyphen
+# removal, markdown emphasis + strike markers dropped, case-folded.  This is the
+# ONE normaliser: merge_blocking_check.py imports it (and these regexes), so the
+# `Merge-blocking boxes` verdict, the `Beekeeper: merge authorized` verdict and
+# the notifier's nudge all name the same box.
+_ZW_RE = re.compile("[\u00ad\u200b-\u200f\u2060\ufeff]")
+_MD_RE = re.compile(r"[~*_`]")
+# The two canonical beekeeper boxes.  MERGE_AUTH_RE is the gh-events `_AUTH_RE`
+# (`(?i)merge\s+authori[sz]ed`, Nidavellir PR #150) widened to any non-word run,
+# so "merge-authorized" and "Merge authorised" match too.
+HVR_RE = re.compile(r"human\W*visual\W*review|\bhvr\b")
+MERGE_AUTH_RE = re.compile(r"merge\W*authori[sz]ed")
+
+
+def norm_box_text(text: str) -> str:
+    return _MD_RE.sub(
+        "", _ZW_RE.sub("", unicodedata.normalize("NFKC", text))
+    ).casefold()
+
+
+def is_merge_authorized_box(text: str) -> bool:
+    """True iff a box's text names the beekeeper's `merge authorized` sign-off (#875).
+
+    A box that ALSO names the Human Visual Review (a combined "HVR + merge
+    authorized" box) is NOT this box: it stays an ordinary merge-blocking box, so
+    splitting the merge-authorized box out can never also split the HVR out.
+    """
+    n = norm_box_text(text)
+    return bool(MERGE_AUTH_RE.search(n)) and not HVR_RE.search(n)
 
 
 def _is_nil(text: str) -> bool:
@@ -225,6 +264,13 @@ def main(argv=None):
     ap.add_argument(
         "--json", action="store_true", help="emit JSON instead of key=value"
     )
+    ap.add_argument(
+        "--exclude-merge-authorized",
+        action="store_true",
+        help="(#875) move unticked `merge authorized` boxes out of `unticked` into "
+        "`merge_authorized_unticked` — the notifier's view while the separate "
+        "`Beekeeper: merge authorized` check is the one holding them",
+    )
     args = ap.parse_args(argv)
     if args.body_file:
         with open(args.body_file, encoding="utf-8") as fh:
@@ -232,13 +278,20 @@ def main(argv=None):
     else:
         body = sys.stdin.read()
     res = parse(body)
+    extra = ""
+    if args.exclude_merge_authorized:
+        ma = [t for t in res["unticked"] if is_merge_authorized_box(t)]
+        res["unticked"] = [t for t in res["unticked"] if not is_merge_authorized_box(t)]
+        res["merge_authorized_unticked"] = ma
+        # appended AFTER `evidence=` so the notifier's seds are unchanged
+        extra = f" merge_authorized_unticked={len(ma)}"
     if args.json:
         print(json.dumps(res, ensure_ascii=False))
     else:
         print(
             f"unticked={len(res['unticked'])} ticked={len(res['ticked'])} "
             f"nil={len(res['nil'])} region={res['region']} "
-            f"evidence={len(res['evidence'])}"
+            f"evidence={len(res['evidence'])}{extra}"
         )
         for t in res["unticked"]:
             print(f"UNTICKED: {t}")

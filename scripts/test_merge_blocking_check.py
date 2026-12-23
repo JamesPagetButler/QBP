@@ -4,6 +4,7 @@
 Run: python3 scripts/test_merge_blocking_check.py   (also pytest-collectable)
 """
 
+import contextlib
 import json
 import os
 import re
@@ -277,7 +278,7 @@ def test_nil_name_variants_are_all_caught():
         "HVRs",
         "H.V.R.",
         "Human-Visual-Review",
-        "Human​Visual Review",
+        "Human\u200bVisual Review",
         "ＨＶＲ",  # fullwidth → NFKC (kills a dropped normalize)
         "Mer\u200bge author\u200bised",  # zero-width inside words (kills a dropped _ZW_RE)
         "Visual review (beekeeper)",
@@ -1176,7 +1177,9 @@ def test_r8_h3_verdict_job_requires_pyyaml_before_the_verdict():
     assert len(idx) == 1, steps
     run_ = steps[idx[0]]["run"]
     assert (
-        "python3 -c 'import yaml'" in run_ and "exit 1" in run_ and "::error::" in run_
+        "python3 -I -c 'import yaml'" in run_
+        and "exit 1" in run_
+        and "::error::" in run_
     ), run_
     verdict = [
         i
@@ -1349,7 +1352,7 @@ def test_workflow_runs_the_verdict_from_the_base_checkout():
     assert (
         verdict["run"]
         .strip()
-        .startswith('python3 "$SRC_DIR/scripts/merge_blocking_check.py"')
+        .startswith('python3 -I "$SRC_DIR/scripts/merge_blocking_check.py"')
     ), verdict
     assert verdict["env"]["SRC_DIR"] == "${{ steps.src.outputs.dir }}", verdict
     # no step runs the verdict from a bare head path
@@ -3718,15 +3721,1319 @@ def test_r877_unreadable_or_symlinked_workflow_fails_closed():
         assert c.workflow_scripts(d) is None
 
 
+# ---- #875: `merge authorized` split into its own required check ------------------
+# AC1: `Merge-blocking boxes` leaves the merge-authorized box out (present, not
+# ticked); AC2: `Beekeeper: merge authorized` (`--merge-authorized`) is red until
+# it is `- [x]`.  Mutants are source substitutions of the real functions.
+
+MA_VARIANTS = (
+    "Merge authorized (beekeeper; QBP lane)",  # tier-2 / tier-3 templates
+    "merge authorized",  # PR #828 shape
+    "Merge authorised",  # British spelling (nil-variant fixture above)
+    "merge-authorized",  # the label spelling
+    "**Merge authorized** (beekeeper)",  # emphasis
+    "Mer\u200bge author\u200bized",  # zero-width inside words
+    "ＭＥＲＧＥ ＡＵＴＨＯＲＩＺＥＤ",  # fullwidth → NFKC
+)
+HVR_TICKED = NO_BK_BOXES + "- [x] Human Visual Review (beekeeper)\n"
+T2 = (["tier-2-review"], ["src/x.py"])
+T3 = (["tier-3-review"], ["proofs/a.lean"])
+
+
+def _ma_body(box, mark=" "):
+    return HVR_TICKED + f"- [{mark}] {box}\n"
+
+
+def _ma(body, labels=None, changed=None, *flags):
+    """The `Beekeeper: merge authorized` verdict via the CLI (scoped if given)."""
+    if labels is None:
+        return run(body, "--merge-authorized", *flags)
+    import tempfile
+
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as fh:
+        fh.write("\n".join(changed) + "\n")
+        path = fh.name
+    try:
+        return run(
+            body,
+            "--merge-authorized",
+            f"--labels={','.join(labels)}",
+            f"--changed-file={path}",
+            *flags,
+        )
+    finally:
+        os.unlink(path)
+
+
+def _inproc(fn, body, labels=None, changed=None):
+    import contextlib
+    import io
+
+    with contextlib.redirect_stdout(io.StringIO()):
+        return fn(body, labels=labels, changed=changed)
+
+
+def _mutant(fn_name, cut, repl, tag):
+    """Source-substitution mutant of `fn_name` (exactly one `cut` replaced)."""
+    import inspect
+    import textwrap
+
+    src = textwrap.dedent(inspect.getsource(getattr(c, fn_name)))
+    assert src.count(cut) == 1, (fn_name, cut)
+    ns = dict(c.__dict__)
+    exec(compile(src.replace(cut, repl), f"<mutant-875-{tag}>", "exec"), ns)
+    return ns[fn_name]
+
+
+# -- AC1 ---------------------------------------------------------------------------
+
+
+def _ac1_variants_hold(check_fn):
+    for box in MA_VARIANTS:
+        for labels, changed in (T2, T3):
+            rc = _inproc(check_fn, _ma_body(box), labels, changed)
+            assert rc == 0, (box, labels, rc)
+
+
+def test_875_ac1_merge_authorized_box_left_out_every_variant():
+    for box in MA_VARIANTS:
+        assert c.is_merge_authorized_box(box), box
+        r = _scoped(_ma_body(box), *T2)
+        assert r.returncode == 0, (box, r.stdout)
+        assert "SPLIT (judged by `Beekeeper: merge authorized`" in r.stdout, r.stdout
+        assert "::error::" not in r.stdout and c.MA_CHECK in r.stdout, r.stdout
+    _ac1_variants_hold(c.check)
+
+
+def test_875_ac1_mutant_box_included_again_is_killed():
+    mut = _mutant(
+        "check",
+        "unticked = [t for t in unticked if not is_merge_authorized_box(t)]",
+        "pass",
+        "ac1",
+    )
+    try:
+        _ac1_variants_hold(mut)
+        killed = False
+    except AssertionError:
+        killed = True
+    assert killed, "AC1 mutant (merge-authorized box counted again) survived"
+
+
+def test_875_ac1_hvr_must_still_be_ticked():
+    body = (
+        NO_BK_BOXES + "- [ ] Human Visual Review (beekeeper)\n- [ ] merge authorized\n"
+    )
+    r = _scoped(body, *T2)
+    assert r.returncode == 1, r.stdout
+    errs = [ln for ln in r.stdout.splitlines() if ln.startswith("::error::")]
+    assert len(errs) == 1 and "Human Visual Review" in errs[0], errs
+
+
+def test_875_ac1_merge_authorized_box_must_still_be_present():
+    for labels, changed in (T2, T3):
+        r = _scoped(HVR_TICKED, labels, changed)
+        assert r.returncode == 1, r.stdout
+        assert (
+            "required beekeeper box missing: Merge authorized (beekeeper; QBP lane)"
+            in r.stdout
+        ), r.stdout
+
+
+def test_875_ac1_combined_hvr_box_is_not_split():
+    body = NO_BK_BOXES + "- [ ] HVR + merge authorized (beekeeper)\n"
+    assert not c.is_merge_authorized_box("HVR + merge authorized (beekeeper)")
+    r = _scoped(body, *T2)
+    assert (
+        r.returncode == 1 and "unticked merge-blocking box: HVR" in r.stdout
+    ), r.stdout
+
+
+def test_875_ac1_other_boxes_stay_counted():
+    for box in ("Merge-blocking boxes green", "Red Team review", "merge when ready"):
+        r = _scoped(
+            _ma_body("Merge authorized (beekeeper; QBP lane)") + f"- [ ] {box}\n", *T2
+        )
+        assert r.returncode == 1 and f"unticked merge-blocking box: {box}" in r.stdout
+        assert "unticked merge-blocking box: Merge authorized" not in r.stdout, r.stdout
+
+
+def test_875_ac1_pure_housekeeping_plain_tier1_and_unscoped_unchanged():
+    body = _ma_body("Merge authorized (beekeeper; QBP lane)")
+    for r in (
+        _scoped(body, HK, ["scripts/x.py"]),  # pure housekeeping
+        _scoped(body, ["tier-1-review"], ["docs/x.md"]),  # plain Tier 1
+        run(body),  # no scope inputs
+    ):
+        assert r.returncode == 1, r.stdout
+        assert "unticked merge-blocking box: Merge authorized" in r.stdout, r.stdout
+        assert "SPLIT" not in r.stdout, r.stdout
+
+
+# -- AC2 ---------------------------------------------------------------------------
+
+
+def _ac2_rows_hold(fn):
+    """(body, labels, changed, want) rows the AC2 verdict must get right."""
+    rows = []
+    for box in MA_VARIANTS:
+        rows += [
+            (_ma_body(box, "x"), *T2, 0),
+            (_ma_body(box, " "), *T2, 1),
+            (_ma_body(f"~~{box}~~ ⊘ n/a", " "), *T2, 1),  # nil'd = NOT authorized
+        ]
+    rows += [
+        (_ma_body("~~Merge authorized~~", " "), *T3, 1),  # whole text struck
+        (HVR_TICKED, *T2, 1),  # missing
+        (_ma_body("Merge authorized", "x") + "- [ ] merge authorised\n", *T2, 1),
+        (_ma_body("Merge authorized", "x") + "- [x] merge-authorized\n", *T3, 0),
+        (NO_BK_BOXES + "- [x] HVR + merge authorized\n", *T2, 0),  # combined, ticked
+        (NO_BK_BOXES + "- [ ] HVR + merge authorized\n", *T2, 1),
+        (_ma_body("Merge authorized", " "), HK, ["scripts/x.py"], 0),  # not required
+        (_ma_body("Merge authorized", " "), ["tier-1-review"], ["docs/x.md"], 0),
+        (_ma_body("Merge authorized", " "), ["tier-1-review"], ["paper/a.tex"], 1),
+        (_ma_body("Merge authorized", " "), HK, ["proofs/a.lean"], 1),
+        (_ma_body("Merge authorized", " "), None, None, 1),  # unscoped: fail closed
+        (_ma_body("Merge authorized", "x"), None, None, 0),
+    ]
+    for body, labels, changed, want in rows:
+        got = _inproc(fn, body, labels, changed)
+        assert got == want, (body, labels, changed, got, want)
+
+
+def test_875_ac2_red_until_the_box_is_ticked():
+    _ac2_rows_hold(c.check_merge_authorized)
+    r = _ma(_ma_body("Merge authorized (beekeeper; QBP lane)"), *T2)
+    assert r.returncode == 1, r.stdout
+    assert (
+        "::error::Beekeeper: merge authorized: box unticked: Merge authorized"
+        in r.stdout
+    ), r.stdout
+    r = _ma(_ma_body("Merge authorized (beekeeper; QBP lane)", "x"), *T2)
+    assert (
+        r.returncode == 0
+        and "::notice::Beekeeper: merge authorized: authorized" in (r.stdout)
+    ), (r.stdout)
+
+
+def test_875_ac2_nil_is_not_an_authorization():
+    for box in (
+        "~~Merge authorized (beekeeper; QBP lane)~~ ⊘ x",
+        "~~merge authorized~~",
+    ):
+        r = _ma(_ma_body(box), *T3)
+        assert r.returncode == 1 and "not an authorization" in r.stdout, r.stdout
+
+
+def test_875_ac2_pure_housekeeping_is_green_not_required():
+    r = _ma(_ma_body("~~Merge authorized~~ ⊘ pure housekeeping"), HK, ["scripts/x.py"])
+    assert r.returncode == 0, r.stdout
+    assert "::notice::Beekeeper: merge authorized: not required" in r.stdout, r.stdout
+    assert "pure housekeeping" in r.stdout, r.stdout
+    r = _ma(NO_BK_BOXES, ["tier-1-review"], ["docs/x.md"])
+    assert r.returncode == 0 and "plain Tier 1" in r.stdout, r.stdout
+
+
+def test_875_ac2_absent_region_follows_merge_blocking_boxes():
+    assert _ma(ABSENT, *T2).returncode == 0  # #781 warn-only policy
+    assert "::warning::" in _ma(ABSENT, *T2).stdout
+    assert _ma(ABSENT, *T2, "--absent-blocks").returncode == 1
+    assert _ma(ABSENT, *T3).returncode == 1  # theory PR: red, as Merge-blocking boxes
+
+
+def test_875_ac2_mutant_nil_counts_as_authorized_is_killed():
+    mut = _mutant(
+        "check_merge_authorized",
+        'ticked = [t for t in res["ticked"] if MA_BOX_RE.search(_norm(t))]',
+        'ticked = [t for t in res["ticked"] + res["nil"] if MA_BOX_RE.search(_norm(t))]'
+        "\n    res['nil'] = []",
+        "ac2-nil",
+    )
+    try:
+        _ac2_rows_hold(mut)
+        killed = False
+    except AssertionError:
+        killed = True
+    assert killed, "AC2 mutant (nil'd box counted as authorized) survived"
+
+
+def test_875_ac2_mutant_any_ticked_box_suffices_is_killed():
+    mut = _mutant(
+        "check_merge_authorized",
+        "if unticked or nil or not ticked:",
+        "if not ticked:",
+        "ac2-any",
+    )
+    try:
+        _ac2_rows_hold(mut)
+        killed = False
+    except AssertionError:
+        killed = True
+    assert killed, "AC2 mutant (one ticked box hides an unticked one) survived"
+
+
+PRE875_SHA = "657d5d1"  # master just before #875 (PR #887's base)
+
+
+def _split_bodies():
+    boxes = (
+        "",
+        "- [ ] Merge authorized (beekeeper; QBP lane)\n",
+        "- [x] Merge authorized (beekeeper; QBP lane)\n",
+        "- [ ] ~~Merge authorized~~ ⊘ pure housekeeping\n",
+        "- [x] merge authorized\n- [ ] merge-authorized\n",
+        "- [ ] HVR + merge authorized\n",
+        "* [ ] Merge authorized\n",  # `*` list marker
+        "+ [x] Merge authorized\n",  # `+` list marker
+        "1. [ ] Merge authorized\n",  # ordered marker: not a box to either parser
+        # a box after a closer is informational
+        "Informational (non-blocking):\n- [ ] Merge authorized\n",
+        "- [x] Merge authorized\nInformational (non-blocking):\n- [ ] merge authorized\n",
+    )
+    hvr = (
+        "",
+        "- [x] Human Visual Review (beekeeper)\n",
+        "- [ ] Human Visual Review\n",
+        "* [x] Human Visual Review\n",
+    )
+    bodies = [NO_BK_BOXES + h + b for b in boxes for h in hvr]
+    # two §2.2 regions (label + sentinel), the beekeeper's boxes in the second
+    for ma in (" ", "x"):
+        bodies.append(
+            "Sign-off required (merge-blocking):\n- [x] Red Team review\n\n"
+            "## Notes\nprose\n\n<!-- merge-blocking -->\n"
+            "- [x] Human Visual Review (beekeeper)\n"
+            f"- [{ma}] Merge authorized (beekeeper; QBP lane)\n<!-- /merge-blocking -->\n"
+        )
+    return bodies
+
+
+SPLIT_SCOPES = (
+    T2,
+    T3,
+    (HK, ["scripts/x.py"]),
+    (["tier-1-review"], ["docs/x.md"]),
+    (None, None),
+)
+
+
+@contextlib.contextmanager
+def _memo_lane(*globs):
+    """Memoise each judge's own `touches_lane` per changed-file list (the lane
+    derivation reads the repo; the inputs here never change), then restore it.
+    Each judge keeps its OWN derivation (old tree vs new tree)."""
+    reals = [g["touches_lane"] for g in globs]
+
+    def cached(real):
+        cache = {}
+
+        def f(changed, *a, **k):
+            key = tuple(changed)
+            if key not in cache:
+                cache[key] = real(changed, *a, **k)
+            return cache[key]
+
+        return f
+
+    for g, real in zip(globs, reals):
+        g["touches_lane"] = cached(real)
+    try:
+        yield
+    finally:
+        for g, real in zip(globs, reals):
+            g["touches_lane"] = real
+
+
+def _split_equivalence_holds(old_check):
+    with _memo_lane(c.__dict__, old_check.__globals__):
+        _split_equivalence_rows(old_check)
+
+
+def _split_equivalence_rows(old_check):
+    for body in _split_bodies():
+        for labels, changed in SPLIT_SCOPES:
+            new = (
+                _inproc(c.check, body, labels, changed) == 0
+                and _inproc(c.check_merge_authorized, body, labels, changed) == 0
+            )
+            was = _inproc(old_check, body, labels, changed) == 0
+            if labels is None:
+                # unscoped (never in CI since #835): the AC2 verdict fails
+                # closed on a MISSING box, so the pair is only ever stricter
+                assert was or not new, (body, new, was)
+            else:
+                assert new == was, (body, labels, changed, new, was)
+
+
+def test_875_split_blocks_exactly_what_the_one_check_blocked():
+    """Both verdicts green ⇔ the pre-#875 `Merge-blocking boxes` green, with the
+    AC1 mutant standing in for the pre-#875 check (runs everywhere, CI included).
+    The split moves the last tick, it drops nothing.  Unscoped runs: the pair is
+    never looser (AC2 fails closed on a missing box)."""
+    old = _mutant(
+        "check",
+        "unticked = [t for t in unticked if not is_merge_authorized_box(t)]",
+        "pass",
+        "pre875",
+    )
+    _split_equivalence_holds(old)
+
+
+def _skip(reason):
+    """pytest skip under pytest; under the plain-script runner (the judge's
+    self-test) print SKIP and let the caller return."""
+    if "pytest" in sys.modules:
+        sys.modules["pytest"].skip(reason)
+    _SKIPPED.append(reason)  # counted in the plain runner's summary line
+    print(f"SKIP: {reason}")
+
+
+_SKIPPED: list = []
+
+
+def _load_pre875_check(tmp):
+    """`check` from the REAL pre-#875 tree (git archive of PRE875_SHA: scripts,
+    workflows, lane docs) loaded in isolation, or None when history is absent
+    (a shallow CI checkout)."""
+    import importlib.util
+    import tarfile
+    import io
+
+    r = subprocess.run(
+        [
+            "git",
+            "-C",
+            REPO,
+            "archive",
+            "--format=tar",
+            PRE875_SHA,
+            "scripts",
+            ".github",
+            "docs/workflows",
+        ],
+        capture_output=True,
+    )
+    if r.returncode != 0:
+        return None
+    with tarfile.open(fileobj=io.BytesIO(r.stdout)) as tf:
+        tf.extractall(tmp)
+    sdir = os.path.join(tmp, "scripts")
+    saved = {k: sys.modules.get(k) for k in ("pr_merge_blocking_boxes",)}
+    saved_path = list(sys.path)
+    try:
+        mods = {}
+        for name in ("pr_merge_blocking_boxes", "merge_blocking_check"):
+            spec = importlib.util.spec_from_file_location(
+                name if name == "pr_merge_blocking_boxes" else "mbc_pre875",
+                os.path.join(sdir, name + ".py"),
+            )
+            mod = importlib.util.module_from_spec(spec)
+            if name == "pr_merge_blocking_boxes":
+                sys.modules[name] = mod  # the old check imports the OLD parser
+            spec.loader.exec_module(mod)
+            mods[name] = mod
+        old = mods["merge_blocking_check"]
+        assert not hasattr(old, "check_merge_authorized"), "not the pre-#875 code"
+        assert old.REPO_ROOT == os.path.realpath(tmp) or old.REPO_ROOT == tmp
+        return old.check
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+        sys.path[:] = saved_path
+
+
+def test_875_f5_split_matches_the_real_pre875_code():
+    """F5 (Red Team, PR #887): the same equivalence against the REAL pre-#875
+    check (`git archive 657d5d1`), not a mutant of the new one."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        old = _load_pre875_check(tmp)
+        if old is None:
+            _skip(f"pre-#875 commit {PRE875_SHA} not in this clone (shallow checkout)")
+            return
+        _split_equivalence_holds(old)
+        # and the mutant really is the pre-#875 check on every row (scoped)
+        mut = _mutant(
+            "check",
+            "unticked = [t for t in unticked if not is_merge_authorized_box(t)]",
+            "pass",
+            "pre875b",
+        )
+        with _memo_lane(old.__globals__, mut.__globals__, c.__dict__):
+            for body in _split_bodies():
+                for labels, changed in SPLIT_SCOPES:
+                    assert _inproc(old, body, labels, changed) == _inproc(
+                        mut, body, labels, changed
+                    ), (body, labels)
+
+
+def test_875_f5_mutant_equivalence_catches_a_dropped_box():
+    """The equivalence is not vacuous: a 'new' pair that never asks for the
+    merge-authorized tick (AC2 always green) must break it."""
+    real = c.check_merge_authorized
+    c.check_merge_authorized = lambda *a, **k: 0
+    try:
+        old = _mutant(
+            "check",
+            "unticked = [t for t in unticked if not is_merge_authorized_box(t)]",
+            "pass",
+            "pre875c",
+        )
+        try:
+            _split_equivalence_holds(old)
+            killed = False
+        except AssertionError:
+            killed = True
+    finally:
+        c.check_merge_authorized = real
+    assert killed, "mutant (AC2 always green) survived the equivalence"
+
+
+def _judge_jobs():
+    import yaml
+
+    jobs = yaml.safe_load(open(WORKFLOW, encoding="utf-8"))["jobs"]
+    return jobs, ("merge-blocking-boxes", "beekeeper-merge-authorized")
+
+
+def test_875_ac2_job_wiring_reads_the_judge_from_base():
+    jobs, judges = _judge_jobs()
+    job = jobs["beekeeper-merge-authorized"]
+    assert job["name"] == "Beekeeper: merge authorized" == c.MA_CHECK, job["name"]
+    steps = job["steps"]
+    base_co = [s for s in steps if s.get("with", {}).get("path") == "base"]
+    assert len(base_co) == 1, steps
+    assert base_co[0]["with"]["ref"] == "${{ github.event.pull_request.base.sha }}"
+    sel = [s for s in steps if s.get("id") == "src"][0]["run"]
+    assert "SEL=base/scripts/merge_blocking_verdict_source.py" in sel, sel
+    verdict = steps[-1]
+    assert verdict["env"]["SRC_DIR"] == "${{ steps.src.outputs.dir }}", verdict
+    assert (
+        'python3 -I "$SRC_DIR/scripts/merge_blocking_check.py" --merge-authorized '
+        '--body-file /tmp/body.md ${SCOPE:+"--labels=$LABELS" '
+        "--changed-file=/tmp/changed.txt --head-root=.}" in verdict["run"]
+    ), verdict["run"]
+    # bootstrap: a pre-#875 base passes with a warning (its Merge-blocking boxes
+    # still counts the box), never runs a head copy
+    assert (
+        "grep -q -- '--merge-authorized' \"$SRC_DIR/scripts/merge_blocking_check.py\""
+        in (verdict["run"])
+    ), verdict["run"]
+    # the same scope + PyYAML steps as the Merge-blocking boxes job
+    assert [s.get("name") for s in steps[:-1]] == [
+        s.get("name") for s in jobs["merge-blocking-boxes"]["steps"][:-1]
+    ]
+    assert [s.get("run") for s in steps[:-1]] == [
+        s.get("run") for s in jobs["merge-blocking-boxes"]["steps"][:-1]
+    ]
+
+
+_PY_CALL_RE = re.compile(r"(?<![\w./-])python[0-9.]*(?![\w.-])((?:[ \t]+\S+){0,2})")
+_JUDGE_TARGETS = ('"$SRC_DIR/', "$SRC_DIR/", '"$SEL"', "$SEL", "base/")
+# head-relative imports / exec other than a python call: env-driven import paths,
+# installs, sourcing scripts, moving the cwd
+_HEAD_EXEC_RE = re.compile(
+    r"PYTHON(?:PATH|HOME|STARTUP|USERBASE)|\bpip[0-9.]*\b"
+    r"|(?:^|[;&|(]|\bthen|\bdo)[ \t]*(?:source|\.)[ \t]+\S"  # sourcing a script
+    r"|\b(?:cd|pushd)\s",
+    re.M,
+)
+
+
+def _judge_head_code_violations(jobs, judges):
+    """(job, problem) for every judge-job step that could run HEAD code (#875 F1).
+
+    Every python call must start `python3 -I` (isolated: neither the cwd — the head
+    checkout — nor the script dir on sys.path, PYTHON* env ignored), then either
+    `-c` or a judge-side target ($SRC_DIR / the base selector / base/).  No `-m`,
+    no other flag first, and no PYTHONPATH / pip / source / cd anywhere in the job.
+    """
+    bad = []
+    for jid in judges:
+        for st in jobs[jid]["steps"]:
+            run_ = st.get("run", "")
+            for m in _PY_CALL_RE.finditer(run_):
+                args = m.group(1).split()
+                if not args or args[0] != "-I":
+                    bad.append((jid, f"python call without -I: {m.group(0).strip()}"))
+                    continue
+                nxt = args[1] if len(args) > 1 else ""
+                if not (nxt == "-c" or nxt.startswith(_JUDGE_TARGETS)):
+                    bad.append(
+                        (jid, f"python target not judge-side: {m.group(0).strip()}")
+                    )
+            if _HEAD_EXEC_RE.search(run_):
+                bad.append((jid, f"head-relative exec/import form in: {run_[:80]!r}"))
+            for k in st.get("env", {}) or {}:
+                if str(k).upper().startswith("PYTHON"):
+                    bad.append((jid, f"env {k}"))
+        for k in jobs[jid].get("env", {}) or {}:
+            if str(k).upper().startswith("PYTHON"):
+                bad.append((jid, f"job env {k}"))
+    return bad
+
+
+def test_875_no_judge_job_runs_head_code():
+    jobs, judges = _judge_jobs()
+    assert _judge_head_code_violations(jobs, judges) == []
+    # not vacuous: both judge jobs call python, all of them isolated
+    for jid in judges:
+        runs = " ".join(st.get("run", "") for st in jobs[jid]["steps"])
+        assert runs.count("python3 -I ") >= 4, (jid, runs.count("python3 -I "))
+
+
+def test_875_f1_mutant_pre_fix_pyyaml_step_is_killed():
+    """The pre-fix step `python3 -c 'import yaml'` (cwd = head checkout, so a PR's
+    top-level yaml.py would run on the judge runner) must be rejected."""
+    import copy
+
+    jobs, judges = _judge_jobs()
+    for jid in judges:
+        for old, new in (
+            ("python3 -I -c 'import yaml'", "python3 -c 'import yaml'"),
+            (
+                'python3 -I "$SRC_DIR/scripts/merge_blocking_check.py"',
+                'python3 "$SRC_DIR/scripts/merge_blocking_check.py"',
+            ),
+            ('python3 -I "$SEL"', "python3 -I -m merge_blocking_verdict_source"),
+            ("set -euo pipefail", "set -euo pipefail; export PYTHONPATH=."),
+        ):
+            mut = copy.deepcopy(jobs)
+            hit = False
+            for st in mut[jid]["steps"]:
+                if old in st.get("run", ""):
+                    st["run"] = st["run"].replace(old, new)
+                    hit = True
+            assert hit, (jid, old)
+            assert _judge_head_code_violations(mut, judges), (jid, new)
+
+
+# ---- #875 N1 (Red Team round 2, PR #887): ALLOWLIST PIN of both judge jobs ------
+# The denylist above (`_judge_head_code_violations`) is a second layer only: it
+# cannot see an absolute interpreter path, `..` traversal, `-c 'exec(open(…))'`,
+# bash/sh/make/./ of a head file, BASH_ENV / LD_PRELOAD via $GITHUB_ENV or `env:`,
+# a local or setup-python action, or `shell: python`.  The pin below holds the
+# EXACT text of every step of both judge jobs (and the workflow's trigger,
+# permissions, concurrency and top-level keys), so ANY edit to a judge job fails
+# here until the pin is updated in the same visible diff.
+#
+# REVIEWER DUTY when JUDGE_PIN changes: re-read every changed step for head code
+# (the judge's cwd is the PR HEAD checkout): any interpreter / shell / make /
+# ./ call of a head path, `..` out of base/ or $SRC_DIR, exec/runpy/import of a
+# cwd file, env that a shell or the loader reads (BASH_ENV, ENV, LD_*, PYTHON*),
+# writes to $GITHUB_ENV / $GITHUB_PATH, any `uses:` other than actions/checkout,
+# any `shell:`, `working-directory:` or `continue-on-error:`.
+# Pin history: 2026-12-22 Gemini t2 on PR #887 — two step names quoted so YAML no
+# longer cuts them at ` #838` (cosmetic display-name change only; no run text,
+# env, uses or with changed).
+# Regenerate: python3 -c 'import sys; sys.path.insert(0, "scripts");
+#   import test_merge_blocking_check as t, json;
+#   print(json.dumps(t._judge_pin_view(), indent=1, ensure_ascii=False, sort_keys=True))'
+
+JUDGE_STEP_KEYS = frozenset({"name", "id", "if", "run", "env", "uses", "with"})
+JUDGE_JOB_KEYS = frozenset({"name", "runs-on", "steps"})
+JUDGE_CHECKOUT = "actions/checkout@v4"
+# R3-1/R3-2 (Red Team round 3, PR #887): the exact step env keys and checkout
+# shapes the judge jobs use today (checked against the workflow), and run-text
+# markers that hand the runner's environment to later steps.
+# R4-1 (Red Team round 4): the env VALUES are structural too — each key has one
+# fixed expression in both judge jobs today (checked against the workflow), and
+# e.g. `SRC_DIR: .` on the verdict step would make the HEAD copy the judge.
+JUDGE_ENV = {
+    "GH_TOKEN": "${{ github.token }}",
+    "PR": "${{ github.event.pull_request.number }}",
+    "REPO": "${{ github.repository }}",
+    "SRC_DIR": "${{ steps.src.outputs.dir }}",
+    "SCOPE": "${{ steps.scope.outputs.supported }}",
+    "LABELS": "${{ steps.scope.outputs.labels }}",
+}
+JUDGE_ENV_KEYS = frozenset(JUDGE_ENV)
+# R4-1: the base-selector step (`id: src`) run, exactly — its `--base base` is
+# what keeps the judge on the base checkout.
+JUDGE_SELECTOR_RUN = (
+    "set -euo pipefail\n"
+    "SEL=base/scripts/merge_blocking_verdict_source.py\n"
+    '[ -f "$SEL" ] || { echo "::error::base selector missing — refusing to run a head '
+    'copy"; exit 1; }\n'
+    'python3 -I "$SEL" --base base --head .\n'
+)
+JUDGE_BASE_WITH = {"path": "base", "ref": "${{ github.event.pull_request.base.sha }}"}
+JUDGE_RUN_MARKERS_RE = re.compile(r"GITHUB_ENV|GITHUB_PATH|BASH_ENV|LD_")
+JUDGE_VERDICT_CALL = {
+    "merge-blocking-boxes": 'python3 -I "$SRC_DIR/scripts/merge_blocking_check.py" --body-file',
+    "beekeeper-merge-authorized": 'python3 -I "$SRC_DIR/scripts/merge_blocking_check.py"'
+    " --merge-authorized --body-file",
+}
+
+
+def _judge_pin_view(wf=None):
+    """Canonical, diff-friendly view: workflow header + both judge jobs, every
+    `run:` split into lines."""
+    import copy
+
+    import yaml
+
+    if wf is None:
+        wf = yaml.safe_load(open(WORKFLOW, encoding="utf-8"))
+    wf = copy.deepcopy(wf)
+    jobs, judges = wf["jobs"], ("merge-blocking-boxes", "beekeeper-merge-authorized")
+    view = {
+        "top_level_keys": sorted(str(k) for k in wf),
+        "name": wf.get("name"),
+        "on": wf.get("on", wf.get(True)),
+        "permissions": wf.get("permissions"),
+        "concurrency": wf.get("concurrency"),
+        "job_ids": sorted(jobs),
+        "jobs": {},
+    }
+    for jid in judges:
+        job = jobs.get(jid)
+        if isinstance(job, dict):
+            for st in job.get("steps") or []:
+                if isinstance(st, dict) and isinstance(st.get("run"), str):
+                    st["run"] = st["run"].split("\n")
+        view["jobs"][jid] = job
+    return view
+
+
+def _judge_pin_violations(wf=None):
+    """None when both judge jobs pass the structural allowlist AND match JUDGE_PIN
+    exactly; else a readable report (unified diff of the canonical view).
+
+    Two layers, different strengths:
+      * JUDGE_PIN is a REVIEW TRIPWIRE, not enforcement: under `pull_request` the
+        PR can edit the workflow and the pin together.  What it guarantees is that
+        any judge-job edit shows up as a JUDGE_PIN diff for the reviewer.
+      * The structural allowlist holds even after a blind pin regeneration: job
+        and step keys, `uses:` (checkout only), the two checkouts' exact shapes,
+        step env keys AND values (R4-1), the exact selector run, workflow/job-level
+        env/defaults, the named run-text
+        markers (GITHUB_ENV / GITHUB_PATH / BASH_ENV / LD_) and the verdict step
+        (no `if:`, the isolated judge call).  It cannot judge free `run:` text —
+        that is the reviewer's job when the pin changes."""
+    import difflib
+
+    view = _judge_pin_view(wf)
+    problems = []
+    for jid, job in view["jobs"].items():
+        if not isinstance(job, dict):
+            problems.append(f"{jid}: job missing")
+            continue
+        extra = set(job) - JUDGE_JOB_KEYS
+        if extra:
+            problems.append(f"{jid}: job keys beyond the allowlist: {sorted(extra)}")
+        for i, st in enumerate(job.get("steps") or []):
+            extra = set(st) - JUDGE_STEP_KEYS
+            if extra:
+                problems.append(
+                    f"{jid} step {i}: keys beyond the allowlist: {sorted(extra)}"
+                )
+            if "uses" in st and st["uses"] != JUDGE_CHECKOUT:
+                problems.append(
+                    f"{jid} step {i}: uses {st['uses']!r} (only {JUDGE_CHECKOUT})"
+                )
+            for k, v in (
+                (st.get("env") or {}).items() if isinstance(st.get("env"), dict) else ()
+            ):
+                if k in JUDGE_ENV and v != JUDGE_ENV[k]:
+                    problems.append(
+                        f"{jid} step {i}: env {k}={v!r} (only {JUDGE_ENV[k]!r})"
+                    )
+            if st.get("id") == "src":
+                sel = st.get("run")
+                sel = "\n".join(sel) if isinstance(sel, list) else str(sel or "")
+                if sel != JUDGE_SELECTOR_RUN:
+                    problems.append(
+                        f"{jid} step {i}: selector run differs from JUDGE_SELECTOR_RUN"
+                    )
+            env_extra = set(st.get("env") or {}) - JUDGE_ENV_KEYS
+            if env_extra or not isinstance(st.get("env") or {}, dict):
+                problems.append(
+                    f"{jid} step {i}: env keys beyond the allowlist: {sorted(env_extra)}"
+                )
+            run_text = st.get("run")
+            run_text = (
+                "\n".join(run_text)
+                if isinstance(run_text, list)
+                else str(run_text or "")
+            )
+            mk = JUDGE_RUN_MARKERS_RE.findall(run_text)
+            if mk:
+                problems.append(f"{jid} step {i}: run text names {sorted(set(mk))}")
+        steps = job.get("steps") or []
+        if [st.get("id") for st in steps].count("src") != 1:
+            problems.append(f"{jid}: exactly one `id: src` selector step required")
+        checkouts = [i for i, st in enumerate(steps) if "uses" in st]
+        if checkouts != [0, 1]:
+            problems.append(
+                f"{jid}: checkout steps at {checkouts} (only steps 0 and 1)"
+            )
+        if steps and "with" in steps[0]:
+            problems.append(
+                f"{jid} step 0 (head checkout): `with:` {steps[0]['with']!r} not allowed"
+            )
+        if len(steps) > 1 and steps[1].get("with") != JUDGE_BASE_WITH:
+            problems.append(
+                f"{jid} step 1 (base checkout): with {steps[1].get('with')!r} != {JUDGE_BASE_WITH!r}"
+            )
+        if steps:
+            last = steps[-1]
+            last_run = last.get("run")
+            last_run = (
+                "\n".join(last_run)
+                if isinstance(last_run, list)
+                else str(last_run or "")
+            )
+            if "if" in last:
+                problems.append(f"{jid}: verdict step carries `if: {last['if']}`")
+            if JUDGE_VERDICT_CALL.get(jid, "\0") not in last_run:
+                problems.append(
+                    f"{jid}: verdict step does not run {JUDGE_VERDICT_CALL.get(jid)!r}"
+                )
+    for k in ("env", "defaults"):
+        if k in view["top_level_keys"]:
+            problems.append(f"workflow-level `{k}:` reaches the judge jobs")
+    dump = lambda v: json.dumps(v, indent=1, ensure_ascii=False, sort_keys=True)
+    want, got = dump(JUDGE_PIN), dump(view)
+    if want != got:
+        diff = "\n".join(
+            difflib.unified_diff(
+                want.splitlines(),
+                got.splitlines(),
+                "JUDGE_PIN",
+                "workflow",
+                lineterm="",
+            )
+        )
+        problems.append("judge jobs differ from JUDGE_PIN:\n" + diff)
+    return "\n".join(problems) or None
+
+
+def test_875_n1_judge_jobs_match_the_allowlist_pin():
+    v = _judge_pin_violations()
+    assert v is None, v + "\n(update JUDGE_PIN in the same diff; see REVIEWER DUTY)"
+    # second layer stays: every python call isolated
+    jobs, judges = _judge_jobs()
+    assert _judge_head_code_violations(jobs, judges) == []
+
+
+# Red Team's evade vectors (round 2, scratchpad evade.py) plus the obvious
+# siblings: each inserted / applied to EITHER judge job must break the pin.
+N1_EVADE_RUNS = (
+    "/usr/bin/python3 scripts/evil.py",
+    "PY=python3; $PY scripts/evil.py",
+    "bash scripts/evil.sh",
+    "sh ./evil.sh",
+    "./scripts/evil",
+    "python3 -I base/../scripts/evil.py",
+    'python3 -I "$SRC_DIR/../scripts/evil.py"',
+    "python3 -I -c 'import runpy; runpy.run_path(\"evil.py\")'",
+    "python3 -I -c 'exec(open(\"evil.py\").read())'",
+    'echo "BASH_ENV=./evil.sh" >> "$GITHUB_ENV"',
+    'echo "LD_PRELOAD=./evil.so" >> "$GITHUB_ENV"',
+    'echo "$PWD/scripts" >> "$GITHUB_PATH"',
+    "make -f evil.mk",
+    "python3 -I -m evil",
+    "python3 -c 'import yaml'",
+)
+N1_EVADE_STEPS = (
+    {"uses": "./.github/actions/evil"},
+    {
+        "uses": "actions/setup-python@v5",
+        "with": {"python-version-file": ".python-version"},
+    },
+    {"name": "x", "shell": "python {0}", "run": "import yaml"},
+    {"name": "x", "run": "echo hi", "env": {"BASH_ENV": "./evil.sh"}},
+    {"name": "x", "run": "echo hi", "working-directory": "scripts"},
+)
+
+
+def _n1_mutants():
+    """(label, mutated workflow dict, structural) for every evade vector × judge
+    job.  `structural` = the structural layer alone must catch it (even after a
+    blind JUDGE_PIN regeneration); False = free `run:` text, caught only by the
+    pin diff (and, for python calls, the -I denylist)."""
+    import copy
+
+    import yaml
+
+    wf = yaml.safe_load(open(WORKFLOW, encoding="utf-8"))
+    out = []
+
+    def add(label, m, structural):
+        out.append((label, m, structural))
+
+    for jid in ("merge-blocking-boxes", "beekeeper-merge-authorized"):
+        for run_ in N1_EVADE_RUNS:
+            marked = bool(JUDGE_RUN_MARKERS_RE.search(run_))
+            for where in ("insert", "append-to-verdict"):
+                m = copy.deepcopy(wf)
+                steps = m["jobs"][jid]["steps"]
+                if where == "insert":
+                    steps.insert(-1, {"name": "x", "run": run_})
+                else:  # hidden inside an existing, pinned step
+                    steps[-1]["run"] = run_ + "\n" + steps[-1]["run"]
+                add(f"{jid}/{where}: {run_}", m, marked)
+        for st in N1_EVADE_STEPS:
+            m = copy.deepcopy(wf)
+            m["jobs"][jid]["steps"].insert(-1, copy.deepcopy(st))
+            add(f"{jid}/step: {st}", m, True)
+        # env / shell at job level, a continue-on-error verdict, a changed checkout
+        for key, val in (
+            ("env", {"BASH_ENV": "./evil.sh"}),
+            ("defaults", {"run": {"shell": "python {0}"}}),
+            ("container", "ubuntu"),
+        ):
+            m = copy.deepcopy(wf)
+            m["jobs"][jid][key] = val
+            add(f"{jid}/job {key}", m, True)
+        m = copy.deepcopy(wf)
+        m["jobs"][jid]["steps"][-1]["continue-on-error"] = True
+        add(f"{jid}/continue-on-error verdict", m, True)
+        # R3 (Red Team round 3, scratchpad evade3.py) — all structural
+        r3 = (
+            (
+                "base checkout points at head",
+                lambda st: st[1]["with"].__setitem__(
+                    "ref", "${{ github.event.pull_request.head.sha }}"
+                ),
+            ),
+            (
+                "base checkout repository: evil/x",
+                lambda st: st[1]["with"].__setitem__("repository", "evil/x"),
+            ),
+            (
+                "head checkout path: base",
+                lambda st: st[0].__setitem__("with", {"path": "base"}),
+            ),
+            (
+                "verdict step env BASH_ENV",
+                lambda st: st[-1]["env"].__setitem__("BASH_ENV", "./evil.sh"),
+            ),
+            (
+                "existing step env LD_PRELOAD",
+                lambda st: st[-2]["env"].__setitem__("LD_PRELOAD", "./x.so"),
+            ),
+            (
+                "run writes $GITHUB_ENV",
+                lambda st: st[-2].__setitem__(
+                    "run", st[-2]["run"] + '\necho "X=1" >> "$GITHUB_ENV"'
+                ),
+            ),
+            ("verdict if: false", lambda st: st[-1].__setitem__("if", "false")),
+            # R4-1 (Red Team round 4)
+            (
+                "verdict env SRC_DIR: .",
+                lambda st: st[-1]["env"].__setitem__("SRC_DIR", "."),
+            ),
+            (
+                "GH_TOKEN swapped",
+                lambda st: [
+                    e["env"].__setitem__("GH_TOKEN", "${{ secrets.EVIL }}")
+                    for e in st
+                    if "GH_TOKEN" in (e.get("env") or {})
+                ],
+            ),
+            (
+                "selector run --base .",
+                lambda st: [
+                    e.__setitem__("run", e["run"].replace("--base base", "--base ."))
+                    for e in st
+                    if e.get("id") == "src"
+                ],
+            ),
+            (
+                "selector id renamed",
+                lambda st: [
+                    e.__setitem__("id", "src2") for e in st if e.get("id") == "src"
+                ],
+            ),
+            (
+                "LABELS value swapped",
+                lambda st: st[-1]["env"].__setitem__("LABELS", "housekeeping"),
+            ),
+            ("verdict run: exit 0", lambda st: st[-1].__setitem__("run", "exit 0")),
+            (
+                "third checkout of attacker repo",
+                lambda st: st.insert(
+                    -1,
+                    {
+                        "uses": JUDGE_CHECKOUT,
+                        "with": {"repository": "evil/x", "path": "base"},
+                    },
+                ),
+            ),
+        )
+        for label, f in r3:
+            m = copy.deepcopy(wf)
+            f(m["jobs"][jid]["steps"])
+            add(f"{jid}/R3 {label}", m, True)
+    for key, val in (
+        ("env", {"BASH_ENV": "./evil.sh"}),
+        ("defaults", {"run": {"shell": "python {0}"}}),
+    ):
+        m = copy.deepcopy(wf)
+        m[key] = val
+        add(f"workflow {key}", m, True)
+    m = copy.deepcopy(wf)
+    m["on"] = {"pull_request_target": {"types": ["opened"]}}
+    m.pop(True, None)
+    add("trigger pull_request_target", m, False)
+    m = copy.deepcopy(wf)
+    m["permissions"] = {"contents": "write", "pull-requests": "write"}
+    add("write permissions", m, False)
+    return out
+
+
+def test_875_n1_every_evade_vector_breaks_the_pin():
+    """The pin as a REVIEW TRIPWIRE: every evade vector (round 2 + round 3) shows
+    up as a JUDGE_PIN diff.  Not enforcement under `pull_request` (a PR can edit
+    the workflow and the pin together); the structural test below is the layer
+    that survives a blind regeneration."""
+    muts = _n1_mutants()
+    assert len(muts) >= 2 * (2 * len(N1_EVADE_RUNS) + len(N1_EVADE_STEPS)), len(muts)
+    survivors = [label for label, wf, _ in muts if _judge_pin_violations(wf) is None]
+    assert survivors == [], f"pin mutants SURVIVED: {survivors}"
+    # and the report is readable: a unified diff naming the inserted text
+    label, wf, _ = muts[0]
+    assert "+" in _judge_pin_violations(wf) and "evil" in _judge_pin_violations(wf)
+
+
+def test_875_n1_structural_allowlist_alone_catches_new_keys_and_actions():
+    """After a BLIND pin regeneration (JUDGE_PIN rebuilt from each mutant, as if a
+    reviewer waved the diff through), the structural layer alone must still catch
+    every mutant marked structural: foreign actions, shell / working-directory /
+    continue-on-error keys, job/workflow env and defaults, step env beyond the
+    six keys or with any value other than its fixed expression (R4-1), the
+    selector run (exact), any change to the two checkouts' shapes, GITHUB_ENV / GITHUB_PATH /
+    BASH_ENV / LD_ in run text, and a verdict step with `if:` or without the
+    isolated judge call.  It cannot judge free `run:` text (marked False)."""
+    global JUDGE_PIN
+    real = JUDGE_PIN
+    caught, survivors = [], []
+    try:
+        for label, wf, structural in _n1_mutants():
+            if not structural:
+                continue
+            JUDGE_PIN = json.loads(json.dumps(_judge_pin_view(wf)))
+            (caught if _judge_pin_violations(wf) is not None else survivors).append(
+                label
+            )
+    finally:
+        JUDGE_PIN = real
+    assert survivors == [], f"structural mutants SURVIVED a blind regen: {survivors}"
+    # the six R3 vectors Red Team named, per judge job, are among the caught
+    for jid in ("merge-blocking-boxes", "beekeeper-merge-authorized"):
+        for name in (
+            "verdict step env BASH_ENV",
+            "base checkout repository: evil/x",
+            "head checkout path: base",
+            "run writes $GITHUB_ENV",
+            "verdict if: false",
+            "verdict run: exit 0",
+            "verdict env SRC_DIR: .",
+            "GH_TOKEN swapped",
+            "selector run --base .",
+        ):
+            assert f"{jid}/R3 {name}" in caught, (jid, name)
+        assert any("'env': {'BASH_ENV'" in x and jid in x for x in caught), jid
+    assert _judge_pin_violations() is None  # the real workflow still passes
+
+
+JUDGE_PIN = json.loads(r"""
+{
+ "concurrency": {
+  "cancel-in-progress": true,
+  "group": "merge-blocking-boxes-${{ github.event.pull_request.number }}"
+ },
+ "job_ids": [
+  "beekeeper-merge-authorized",
+  "merge-blocking-boxes",
+  "merge-blocking-head-selftest"
+ ],
+ "jobs": {
+  "beekeeper-merge-authorized": {
+   "name": "Beekeeper: merge authorized",
+   "runs-on": "ubuntu-latest",
+   "steps": [
+    {
+     "uses": "actions/checkout@v4"
+    },
+    {
+     "uses": "actions/checkout@v4",
+     "with": {
+      "path": "base",
+      "ref": "${{ github.event.pull_request.base.sha }}"
+     }
+    },
+    {
+     "id": "src",
+     "name": "Select the verdict source (base selector only — never a head script, F1 PR #838)",
+     "run": [
+      "set -euo pipefail",
+      "SEL=base/scripts/merge_blocking_verdict_source.py",
+      "[ -f \"$SEL\" ] || { echo \"::error::base selector missing — refusing to run a head copy\"; exit 1; }",
+      "python3 -I \"$SEL\" --base base --head .",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "if": "steps.src.outputs.source == 'base'",
+     "name": "Self-test the base copy (the judge must pass its own fixtures before it judges)",
+     "run": [
+      "set -euo pipefail",
+      "for t in test_pr_merge_blocking_boxes test_merge_blocking_check; do",
+      "  if [ -f \"$SRC_DIR/scripts/$t.py\" ]; then",
+      "    python3 -I \"$SRC_DIR/scripts/$t.py\"",
+      "  else",
+      "    echo \"::warning::$SRC_DIR/scripts/$t.py absent on the base — base self-test skipped\"",
+      "  fi",
+      "done",
+      ""
+     ]
+    },
+    {
+     "name": "Require PyYAML (H3, PR #838 — the backstop parses workflows with it)",
+     "run": [
+      "python3 -I -c 'import yaml' || { echo \"::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows\"; exit 1; }",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "GH_TOKEN": "${{ github.token }}",
+      "PR": "${{ github.event.pull_request.number }}",
+      "REPO": "${{ github.repository }}"
+     },
+     "name": "Fetch the PR body (latest, via API — not the event snapshot)",
+     "run": [
+      "set -euo pipefail",
+      "gh api \"repos/$REPO/pulls/$PR\" --jq '.body // \"\"' > /tmp/body.md",
+      "echo \"body: $(wc -c < /tmp/body.md) bytes for PR #$PR\"",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "GH_TOKEN": "${{ github.token }}",
+      "PR": "${{ github.event.pull_request.number }}",
+      "REPO": "${{ github.repository }}",
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "id": "scope",
+     "name": "Fetch the PR labels and changed files (#835 scope guard; latest, via API)",
+     "run": [
+      "set -euo pipefail",
+      "labels=$(gh api \"repos/$REPO/pulls/$PR\" --jq '[.labels[].name] | join(\",\")')",
+      "echo \"labels=$labels\" >> \"$GITHUB_OUTPUT\"",
+      "# paginated REST (gh pr view --json files caps at 100 files — K10); fail closed on mismatch.",
+      "# One TSV row per changed file: filename + previous_filename (set only on a rename),",
+      "# so a file renamed OUT of a theory path is still seen (F1 on PR #838).",
+      "gh api \"repos/$REPO/pulls/$PR/files?per_page=100\" --paginate \\",
+      "  --jq '.[] | [.filename, (.previous_filename // \"\")] | @tsv' > /tmp/files.tsv",
+      "n_api=$(grep -c . /tmp/files.tsv || true)   # entries, not paths (renames add a path)",
+      "tr '\\t' '\\n' < /tmp/files.tsv | grep -v '^$' > /tmp/changed.txt || true",
+      "n_pr=$(gh api \"repos/$REPO/pulls/$PR\" --jq .changed_files)",
+      "if [ \"$n_pr\" -gt 3000 ]; then",
+      "  echo \"::warning::PR has $n_pr changed files; the files API caps at 3000 — treated as theory-bearing (when in doubt, theory)\"",
+      "  echo \"proofs/__enumeration_incomplete__\" >> /tmp/changed.txt",
+      "elif [ \"$n_api\" != \"$n_pr\" ]; then",
+      "  echo \"::error::changed-file enumeration mismatch (api=$n_api, pr=$n_pr) — failing closed\"; exit 1",
+      "fi",
+      "echo \"labels=[$labels] changed=$n_api\"",
+      "if grep -q -- '--changed-file' \"$SRC_DIR/scripts/merge_blocking_check.py\"; then",
+      "  echo \"supported=1\" >> \"$GITHUB_OUTPUT\"",
+      "else",
+      "  echo \"::warning::judging copy predates the #835 scope guard — scope flags not passed\"",
+      "  echo \"supported=\" >> \"$GITHUB_OUTPUT\"",
+      "fi",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "LABELS": "${{ steps.scope.outputs.labels }}",
+      "SCOPE": "${{ steps.scope.outputs.supported }}",
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "name": "Beekeeper: merge authorized (red until the merge-authorized box is ticked)",
+     "run": [
+      "set -euo pipefail",
+      "if ! grep -q -- '--merge-authorized' \"$SRC_DIR/scripts/merge_blocking_check.py\"; then",
+      "  echo \"::warning::judging copy predates #875 (no --merge-authorized mode) — not judged here; its Merge-blocking boxes still counts the merge-authorized box\"",
+      "  exit 0",
+      "fi",
+      "python3 -I \"$SRC_DIR/scripts/merge_blocking_check.py\" --merge-authorized --body-file /tmp/body.md ${SCOPE:+\"--labels=$LABELS\" --changed-file=/tmp/changed.txt --head-root=.}",
+      ""
+     ]
+    }
+   ]
+  },
+  "merge-blocking-boxes": {
+   "name": "Merge-blocking boxes",
+   "runs-on": "ubuntu-latest",
+   "steps": [
+    {
+     "uses": "actions/checkout@v4"
+    },
+    {
+     "uses": "actions/checkout@v4",
+     "with": {
+      "path": "base",
+      "ref": "${{ github.event.pull_request.base.sha }}"
+     }
+    },
+    {
+     "id": "src",
+     "name": "Select the verdict source (base selector only — never a head script, F1 PR #838)",
+     "run": [
+      "set -euo pipefail",
+      "SEL=base/scripts/merge_blocking_verdict_source.py",
+      "[ -f \"$SEL\" ] || { echo \"::error::base selector missing — refusing to run a head copy\"; exit 1; }",
+      "python3 -I \"$SEL\" --base base --head .",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "if": "steps.src.outputs.source == 'base'",
+     "name": "Self-test the base copy (the judge must pass its own fixtures before it judges)",
+     "run": [
+      "set -euo pipefail",
+      "for t in test_pr_merge_blocking_boxes test_merge_blocking_check; do",
+      "  if [ -f \"$SRC_DIR/scripts/$t.py\" ]; then",
+      "    python3 -I \"$SRC_DIR/scripts/$t.py\"",
+      "  else",
+      "    echo \"::warning::$SRC_DIR/scripts/$t.py absent on the base — base self-test skipped\"",
+      "  fi",
+      "done",
+      ""
+     ]
+    },
+    {
+     "name": "Require PyYAML (H3, PR #838 — the backstop parses workflows with it)",
+     "run": [
+      "python3 -I -c 'import yaml' || { echo \"::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows\"; exit 1; }",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "GH_TOKEN": "${{ github.token }}",
+      "PR": "${{ github.event.pull_request.number }}",
+      "REPO": "${{ github.repository }}"
+     },
+     "name": "Fetch the PR body (latest, via API — not the event snapshot)",
+     "run": [
+      "set -euo pipefail",
+      "gh api \"repos/$REPO/pulls/$PR\" --jq '.body // \"\"' > /tmp/body.md",
+      "echo \"body: $(wc -c < /tmp/body.md) bytes for PR #$PR\"",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "GH_TOKEN": "${{ github.token }}",
+      "PR": "${{ github.event.pull_request.number }}",
+      "REPO": "${{ github.repository }}",
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "id": "scope",
+     "name": "Fetch the PR labels and changed files (#835 scope guard; latest, via API)",
+     "run": [
+      "set -euo pipefail",
+      "labels=$(gh api \"repos/$REPO/pulls/$PR\" --jq '[.labels[].name] | join(\",\")')",
+      "echo \"labels=$labels\" >> \"$GITHUB_OUTPUT\"",
+      "# paginated REST (gh pr view --json files caps at 100 files — K10); fail closed on mismatch.",
+      "# One TSV row per changed file: filename + previous_filename (set only on a rename),",
+      "# so a file renamed OUT of a theory path is still seen (F1 on PR #838).",
+      "gh api \"repos/$REPO/pulls/$PR/files?per_page=100\" --paginate \\",
+      "  --jq '.[] | [.filename, (.previous_filename // \"\")] | @tsv' > /tmp/files.tsv",
+      "n_api=$(grep -c . /tmp/files.tsv || true)   # entries, not paths (renames add a path)",
+      "tr '\\t' '\\n' < /tmp/files.tsv | grep -v '^$' > /tmp/changed.txt || true",
+      "n_pr=$(gh api \"repos/$REPO/pulls/$PR\" --jq .changed_files)",
+      "if [ \"$n_pr\" -gt 3000 ]; then",
+      "  echo \"::warning::PR has $n_pr changed files; the files API caps at 3000 — treated as theory-bearing (when in doubt, theory)\"",
+      "  echo \"proofs/__enumeration_incomplete__\" >> /tmp/changed.txt",
+      "elif [ \"$n_api\" != \"$n_pr\" ]; then",
+      "  echo \"::error::changed-file enumeration mismatch (api=$n_api, pr=$n_pr) — failing closed\"; exit 1",
+      "fi",
+      "echo \"labels=[$labels] changed=$n_api\"",
+      "if grep -q -- '--changed-file' \"$SRC_DIR/scripts/merge_blocking_check.py\"; then",
+      "  echo \"supported=1\" >> \"$GITHUB_OUTPUT\"",
+      "else",
+      "  echo \"::warning::judging copy predates the #835 scope guard — scope flags not passed\"",
+      "  echo \"supported=\" >> \"$GITHUB_OUTPUT\"",
+      "fi",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "LABELS": "${{ steps.scope.outputs.labels }}",
+      "SCOPE": "${{ steps.scope.outputs.supported }}",
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "name": "Merge-blocking boxes (red iff an unticked box sits in a §2.2 region)",
+     "run": [
+      "python3 -I \"$SRC_DIR/scripts/merge_blocking_check.py\" --body-file /tmp/body.md ${SCOPE:+\"--labels=$LABELS\" --changed-file=/tmp/changed.txt --head-root=.}"
+     ]
+    }
+   ]
+  }
+ },
+ "name": "Merge-blocking boxes",
+ "on": {
+  "pull_request": {
+   "types": [
+    "opened",
+    "edited",
+    "synchronize",
+    "reopened",
+    "labeled",
+    "unlabeled"
+   ]
+  }
+ },
+ "permissions": {
+  "contents": "read",
+  "pull-requests": "read"
+ },
+ "top_level_keys": [
+  "True",
+  "concurrency",
+  "jobs",
+  "name",
+  "permissions"
+ ]
+}
+""")
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0
     for t in tests:
         try:
+            n_skip = len(_SKIPPED)
             t()
-            print(f"PASS {t.__name__}")
+            print(f"{'SKIP' if len(_SKIPPED) > n_skip else 'PASS'} {t.__name__}")
         except AssertionError as e:
             failed += 1
             print(f"FAIL {t.__name__}: {e}")
-    print(f"{len(tests) - failed}/{len(tests)} passed")
+    # a skipped test returns normally here; count it apart so CI logs show when
+    # a leg (e.g. the real pre-#875 comparison on a shallow clone) did not run
+    skipped = len(_SKIPPED)
+    print(f"{len(tests) - failed - skipped}/{len(tests)} passed, {skipped} skipped")
+    for why in _SKIPPED:
+        print(f"SKIPPED: {why}")
     sys.exit(1 if failed else 0)
