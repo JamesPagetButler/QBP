@@ -74,6 +74,143 @@ def test_merge_blocking_check_also_in_workflow_run_list():
     ), f"{wf_name!r} missing from the notifier's workflow_run list"
 
 
+# ── #875 AC3: ALL-GREEN fires when every check except `Beekeeper: merge authorized`
+# is green, and asks the beekeeper for the merge-authorized tick. The REAL bash/jq
+# blocks are extracted from the notifier and run (bash + jq, as on the runner).
+import subprocess  # noqa: E402
+
+BK_GATE = "Beekeeper: merge authorized"
+
+
+def _notifier_text():
+    with open(NOTIFIER, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _classify_block(text=None):
+    text = text or _notifier_text()
+    a = text.index("# BEGIN verdict-classify")
+    b = text.index("# END verdict-classify")
+    return text[a:b]
+
+
+def _bk_gate_value(text):
+    m = re.search(r"^\s*BK_GATE='([^']*)'\s*$", text, re.M)
+    assert m, "BK_GATE assignment not found in the notifier"
+    return m.group(1)
+
+
+def _classify(runs, block=None):
+    text = _notifier_text()
+    script = (
+        f"set -euo pipefail\nREVIEW_GATES='{json.dumps(review_gates(text))}'\n"
+        f"BK_GATE='{_bk_gate_value(text)}'\nRUNS='{json.dumps(runs)}'\n"
+        + (block if block is not None else _classify_block(text))
+        + '\necho "$NTECHFAIL $GATES_NFAIL $BK_NFAIL"\n'
+    )
+    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return tuple(int(x) for x in r.stdout.split())
+
+
+def _run(name, conclusion):
+    return {"name": name, "status": "completed", "conclusion": conclusion}
+
+
+GREEN_TECH = [_run("CI", "success"), _run("Lint", "success")]
+GREEN_GATES = [
+    _run("Merge-blocking boxes", "success"),
+    _run("Merge-blocking boxes (head self-test)", "success"),
+    _run(TIER3_GATE_NAME, "success"),
+]
+
+
+def _ac3_rows_hold(block=None):
+    rows = (
+        (GREEN_TECH + GREEN_GATES + [_run(BK_GATE, "success")], (0, 0, 0)),
+        # the AC3 state: only the beekeeper's gate red → ALL-GREEN branch, BK flagged
+        (GREEN_TECH + GREEN_GATES + [_run(BK_GATE, "failure")], (0, 0, 1)),
+        # another review gate red too → still TECH-GREEN (reviews owed)
+        (
+            GREEN_TECH
+            + [_run("Merge-blocking boxes", "failure")]
+            + GREEN_GATES[1:]
+            + [_run(BK_GATE, "failure")],
+            (0, 1, 1),
+        ),
+        # a technical check red → RED; the beekeeper's gate never counts as tech
+        ([_run("CI", "failure")] + GREEN_GATES + [_run(BK_GATE, "failure")], (1, 0, 1)),
+    )
+    for runs, want in rows:
+        got = _classify(runs, block)
+        assert got == want, (runs, got, want)
+
+
+def test_875_bk_gate_is_a_review_gate_and_matches_the_job_name():
+    text = _notifier_text()
+    assert _bk_gate_value(text) == BK_GATE
+    assert BK_GATE in review_gates(text)
+    with open(MERGE_BLOCKING_WF, encoding="utf-8") as fh:
+        assert BK_GATE in merge_blocking_check_names(fh.read())
+
+
+def test_875_ac3_only_the_bk_gate_red_reaches_all_green():
+    _ac3_rows_hold()
+
+
+def test_875_ac3_mutant_bk_gate_counted_with_the_other_gates_is_killed():
+    block = _classify_block()
+    cut = "map(select(.name != \\$bk)) | "
+    assert block.count(cut) == 1, block
+    mutant = block.replace(cut, "")
+    try:
+        _ac3_rows_hold(mutant)
+        killed = False
+    except AssertionError:
+        killed = True
+    assert killed, "AC3 mutant (BK gate holds ALL-GREEN back) survived"
+
+
+def _bk_branch(text=None):
+    text = text or _notifier_text()
+    a = text.index('            elif [ "$BK_NFAIL" -gt 0 ]; then')
+    b = text.index("\n            else\n", a)
+    return text[a:b]
+
+
+def test_875_ac3_nudge_asks_the_beekeeper_for_the_tick():
+    text = _notifier_text()
+    branch = _bk_branch(text)
+    # the branch sits in the ALL-GREEN chain, after the generic nudges, before ✅
+    allg = text.index("# ── ALL-GREEN:")
+    assert allg < text.index(branch) < text.index("## ✅ ALL GREEN — merge-ready")
+    body_cmd = branch.split("then\n", 1)[1]
+    body_cmd = "\n".join(
+        ln for ln in body_cmd.splitlines() if not ln.strip().startswith("#")
+    )
+    script = (
+        "set -euo pipefail\nMARKER='<!-- m -->'; TOTAL=31; TS=now; SHA=abc;"
+        " FRESH=fresh; MERGEABLE=MERGEABLE\n" + body_cmd + '\nprintf "%s" "$BODY"\n'
+    )
+    r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    out = r.stdout
+    assert "ALL GREEN except `Beekeeper: merge authorized`" in out, out
+    assert "please tick **Merge authorized**" in out, out
+    assert re.search(r"(?i)merge\s+authori[sz]ed", out), out
+    assert "abc" in out and "MERGEABLE" in out and "fresh" in out, out
+
+
+def test_875_ac3_parser_flag_only_while_the_bk_gate_is_red():
+    text = _notifier_text()
+    assert (
+        'if [ "$BK_NFAIL" -gt 0 ]; then MAFLAG="--exclude-merge-authorized"; fi' in text
+    )
+    assert 'scripts/pr_merge_blocking_boxes.py --body-file "$BODYFILE" $MAFLAG' in text
+    # #721 AC1: the latest-run-per-name reduction is kept
+    assert 'group_by([.name, .app]) | map(max_by([(.started_at // ""), .id]))' in text
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):
