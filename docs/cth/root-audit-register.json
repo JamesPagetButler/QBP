@@ -1,6 +1,6 @@
 {
   "register_version": "1.0",
-  "description": "Issue #654 D1/D2 — shrink-only, issue-linked register for the root GATE and chain-to-root audit (scripts/root_audit.py). Enumerated by the audit's first run (2026-09-11, ledger v5.4.0): 3 roots sorting into no four-bucket exit + 2 smuggled roots (open_roots); 16 chain ids cited but never encoded + 18 derived chains (principles / DERIV-* / PRED-*) that do not terminate (chain_debt); 2026-09-14 (#658 review fixes): +11 ledger-declared derived claims (provenance_kind derivation / internal-compute) under non-DERIV/PRED prefixes; round-2 fix +4 chains whose only ground is a dead (killed/incoherent/refuted/falsified) anchor — PROOF-fano — surfaced once the walker stopped recursing through dead anchors. Every entry is a burn-down item on the clock with a tracking issue, not an allowlist. 2026-09-18 (PR #659 rebased onto #658): AXIOM-1 entry REMOVED — it now sorts into bucket-3 OPEN (decision_state open + a two-entry kill_condition list; trigger #647), the merge-order handoff both PRs declared. 2026-09-18 (encode PR, ruling bundle v0.7 applied): AXIOM-2 entry REMOVED — AXIOM-2 is re-rooted into retired_axioms (its content now POST-boundary-encoding + META-2 + DERIV-encoding-level); the six new roots (META-2, POST-boundary-encoding, POST-hosting, POST-observer-associativity, POST-observation, INTERP-holographic-boundary) all sort into bucket-3 OPEN with kill lists — no register entry needed. 2026-11-16 (QBP#655 encode PR): META-1 entry REMOVED — META-1 is reclassified out of the root population per qbp-oppenheimer's theory ruling (epistemic meta-principle, not a physical root; cited by nothing in the ledger) and re-encoded as WISDOM-change-is-constant in anchors[] (not a ROOT_LISTS key); the single-object meta_axiom top-level key is removed from the ledger (not schema-required). No register entry needed. 2026-12-12 (QBP#857 PR): DERIV-crystallisation-spectral-moments entry REMOVED — its REF terminator REF-spectral-action-principle is pinned and not untested, so it now grounds under the issue #857 per-kind terminal rules (chain_debt 23 -> 22). The REF terminal rule is now live, so PRED-willow-j's entry clears as soon as REF-method-tpd is pinned and its status moves off untested (its resolution text, written before the rule existed, is unchanged). Three entries were ADDED under the F1 ruling on that PR (a DEFN/CONV/WISDOM record with its own chain, or a theory/derivation/internal-compute kind, is walked and not terminal): PRED-profile-function-f0-f2-ratio, PRED-cutoff-scale-0p04-Planck and PRED-inv-alpha-GUT-16pi, which chain through WISDOM-003-there-is-only-f-u to the unverified PROOF-beta-function-3-times-7 (chain_debt 22 -> 25 with the removal above counted). The owners that newly dangle in report-only kinds are not carried by this register.",
+  "description": "Issue #654 D1/D2 — shrink-only, issue-linked register for the root GATE and chain-to-root audit (scripts/root_audit.py). Enumerated by the audit's first run (2026-09-11, ledger v5.4.0): 3 roots sorting into no four-bucket exit + 2 smuggled roots (open_roots); 16 chain ids cited but never encoded + 18 derived chains (principles / DERIV-* / PRED-*) that do not terminate (chain_debt); 2026-09-14 (#658 review fixes): +11 ledger-declared derived claims (provenance_kind derivation / internal-compute) under non-DERIV/PRED prefixes; round-2 fix +4 chains whose only ground is a dead (killed/incoherent/refuted/falsified) anchor — PROOF-fano — surfaced once the walker stopped recursing through dead anchors. Every entry is a burn-down item on the clock with a tracking issue, not an allowlist. 2026-09-18 (PR #659 rebased onto #658): AXIOM-1 entry REMOVED — it now sorts into bucket-3 OPEN (decision_state open + a two-entry kill_condition list; trigger #647), the merge-order handoff both PRs declared. 2026-09-18 (encode PR, ruling bundle v0.7 applied): AXIOM-2 entry REMOVED — AXIOM-2 is re-rooted into retired_axioms (its content now POST-boundary-encoding + META-2 + DERIV-encoding-level); the six new roots (META-2, POST-boundary-encoding, POST-hosting, POST-observer-associativity, POST-observation, INTERP-holographic-boundary) all sort into bucket-3 OPEN with kill lists — no register entry needed. 2026-11-16 (QBP#655 encode PR): META-1 entry REMOVED — META-1 is reclassified out of the root population per qbp-oppenheimer's theory ruling (epistemic meta-principle, not a physical root; cited by nothing in the ledger) and re-encoded as WISDOM-change-is-constant in anchors[] (not a ROOT_LISTS key); the single-object meta_axiom top-level key is removed from the ledger (not schema-required). No register entry needed. 2026-12-12 (QBP#857 PR): DERIV-crystallisation-spectral-moments entry REMOVED — its REF terminator REF-spectral-action-principle is pinned and not untested, so it now grounds under the issue #857 per-kind terminal rules (chain_debt 23 -> 22). The REF terminal rule is now live, so PRED-willow-j's entry clears as soon as REF-method-tpd is pinned and its status moves off untested (its resolution text, written before the rule existed, is unchanged). Three entries were ADDED under the F1 ruling on that PR (a DEFN/CONV/WISDOM record with its own chain, or a theory/derivation/internal-compute kind, is walked and not terminal): PRED-profile-function-f0-f2-ratio, PRED-cutoff-scale-0p04-Planck and PRED-inv-alpha-GUT-16pi, which chain through WISDOM-003-there-is-only-f-u to the unverified PROOF-beta-function-3-times-7 (chain_debt 22 -> 25 with the removal above counted). The owners that newly dangle in report-only kinds are not carried by this register. 2026-12-23 (issue #656 section C, the gate half of qbp-oppenheimer's per-kind ruling, issuecomment-7317538844): INSIGHT-, OBS-, COMP-, CONSTRAINT- and QBP-POS- anchors are claims and are now GATED like DERIV-/PRED-, so the owners of those kinds that dangle are no longer report-only. One itemised entry per newly failing owner is ADDED in the same commit, each with its dangling point: honest debt made visible by the ruling, not a baseline raise.",
   "policy": "SHRINK-ONLY. root_audit.py HARD-FAILS if: (1) any root sorts into no bucket, or any root-prefixed id lives outside the root lists, and is NOT listed in open_roots (a NEW unforced root — blocked: you cannot add a root without forcing it, killing it, or filing its issue); (2) any chain id fails to resolve, or any derived chain fails to terminate, and is NOT listed in chain_debt; (3) any listed entry is now fixed (the root sorts, the id resolves, the chain terminates) — remove the stale entry. Adding an entry is a visible, reviewed commit to this file with a tracking issue — NEVER a CI-driven or reflexive green-making step. GROWTH IS A REVIEW GATE, NOT A MACHINE GATE: the script cannot tell a new entry from an old one, so a same-commit root+entry passes the machine and is caught by the human reviewer (the register diff is in the PR); the machine enforces shrink-only staleness, resolution and issue-linking (the silent baseline raise is what defeated the FAULT-S4-005 ratchet; PATTERN-02). Entries carry no counts and no baseline: the population is itemised.",
   "open_roots": [],
   "chain_debt": [
@@ -291,6 +291,174 @@
       "resolution": "grounds when `PROOF-beta-function-3-times-7` is verified, or WISDOM-003-there-is-only-f-u's chain is otherwise grounded (a theory-kind WISDOM record with its own chain is walked, not terminal: QBP#857 F1 ruling by qbp-oppenheimer)",
       "added": "2026-12-12",
       "added_by": "qbp-implementor (QBP#857 PR)"
+    },
+    {
+      "id": "OBS-cbt-koide",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "OBS-cbt-koide -> PROOF-fano (dead anchor, status killed: grounds nothing)"
+      ],
+      "resolution": "dangles because its only chain step is PROOF-fano, a killed anchor that grounds nothing; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "OBS-finsler-gravity",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "OBS-finsler-gravity (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-urca-threshold-dim-O",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-urca-threshold-dim-O (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-branch-A-hypergraph-boundary",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-branch-A-hypergraph-boundary -> PROOF-division-algebra-entropy-cone-mapping (dead anchor, status incoherent: grounds nothing)",
+        "INSIGHT-branch-A-hypergraph-boundary -> COMP-branch-A-cmb-boundary-analysis (dead anchor, status incoherent: grounds nothing)"
+      ],
+      "resolution": "dangles because both chain steps (PROOF-division-algebra-entropy-cone-mapping, COMP-branch-A-cmb-boundary-analysis) are incoherent anchors that ground nothing; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-bcc-iron-fano-cube",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-bcc-iron-fano-cube (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-fano-cube-universal-compute-cell",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-fano-cube-universal-compute-cell (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-condensed-math-deferred",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-condensed-math-deferred (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-crystallisation-ssb-ingredients",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-crystallisation-ssb-ingredients (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-crystallisation-gauge-vs-physical",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-crystallisation-gauge-vs-physical (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-direct-gamma-fixed-ratio-generic",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-direct-gamma-fixed-ratio-generic -> CONJ-vconstants-keystone -> INSIGHT-crystallisation-ssb-ingredients (empty prediction_chain)"
+      ],
+      "resolution": "dangles because its chain runs through CONJ-vconstants-keystone to INSIGHT-crystallisation-ssb-ingredients, whose own chain is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "QBP-POS-emergent-time",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "QBP-POS-emergent-time (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-footprint-cd-dimension-pyrrhic",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-footprint-cd-dimension-pyrrhic (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-constants-no-content-distinct",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-constants-no-content-distinct (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "INSIGHT-loop-closure-structural-obstruction",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "INSIGHT-loop-closure-structural-obstruction (empty chain)"
+      ],
+      "resolution": "dangles because its own `prediction_chain` is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
+    },
+    {
+      "id": "QBP-POS-organization-not-generator",
+      "kind": "dangling-derived-chain",
+      "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+      "paths": [
+        "QBP-POS-organization-not-generator -> INSIGHT-footprint-cd-dimension-pyrrhic (empty prediction_chain)",
+        "QBP-POS-organization-not-generator -> INSIGHT-constants-no-content-distinct (empty prediction_chain)",
+        "QBP-POS-organization-not-generator -> INSIGHT-loop-closure-structural-obstruction (empty prediction_chain)"
+      ],
+      "resolution": "dangles because all three chain steps are INSIGHT records whose own chains are empty (INSIGHT-footprint-cd-dimension-pyrrhic, INSIGHT-constants-no-content-distinct, INSIGHT-loop-closure-structural-obstruction); supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "added": "2026-12-23",
+      "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
     }
   ]
 }

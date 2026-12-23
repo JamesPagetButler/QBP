@@ -55,16 +55,23 @@ through it, so a chain whose only ground is a dead anchor is DANGLING. A seen-se
 fails, never loops).
   * RESOLUTION is gated for EVERY chain: an id that is not in the ledger HARD-FAILS
     unless the missing id is listed in the register's `chain_debt`.
-  * TERMINATION is gated for `derived_principles`, DERIV-* / PRED-* anchors, and any anchor
-    whose declared `provenance_kind` is derivation or internal-compute:
-    an empty or dangling chain HARD-FAILS unless the chain's owner is listed in
-    `chain_debt`.
-  * Other anchor kinds (INSIGHT, REF, DEFN, FLAG, …) with non-terminating chains are
-    REPORTED (enumerated, counted by kind), not gated — because those kinds carry NO
-    DERIVATION OBLIGATION in the ledger (they are inputs, records or observations, not
-    derived claims), NEVER because they are many. The moment a kind is report-only to
-    tolerate its debt, that is PATTERN-02. A terminal owner (PROOF/MEAS/experimental)
-    is self-grounding: its own chain is checked for resolution only.
+  * TERMINATION is gated for `derived_principles`, every CLAIM kind of anchor (DERIV-*,
+    PRED-*, and since issue #656 section C, qbp-oppenheimer's per-kind ruling of
+    2026-12-01: INSIGHT-*, OBS-*, COMP-*, CONSTRAINT-*, QBP-POS-*), and any anchor whose
+    declared `provenance_kind` is derivation or internal-compute: an empty or dangling
+    chain HARD-FAILS unless the chain's owner is listed in `chain_debt`.
+  * Non-claim kinds with non-terminating chains are REPORTED (enumerated, counted by kind),
+    not gated, because the ruling gives them NO DERIVATION OBLIGATION, NEVER because they
+    are many: the open-state kinds (CONJ, FLAG, HYP, OPEN: they need no chain), dead
+    records of any kind (KILLED-*, or a dead status), and the terminal/input kinds (REF,
+    EXT, INST, DEFN, CONV, WISDOM; they ground by their own rule, see anchor_grounds, else
+    they are walked and reported). Prefixes outside the ruling's table (FIT, PARTIAL, Q27,
+    Q28) are a prefix-policy gap routed to issue #722 and stay reported until it rules.
+    The ruling's "an open-state record grounds nothing" (citing one as a ground is
+    dangling) is NOT enforced here yet: the walker still recurses through a CONJ/FLAG/HYP/
+    OPEN step. The moment a kind is report-only to tolerate its debt, that is PATTERN-02.
+    A terminal owner (PROOF/MEAS/experimental) is self-grounding: its own chain is checked
+    for resolution only.
 Ledger-only: reads the JSON, never proofs/**, never cross-repo — the intra-QBP C3
 discipline (a)+(b), none of clause (c). Complementary to check_anchor_manifest.py
 (theorem witnesses exist in source), not overlapping.
@@ -111,7 +118,19 @@ STATED_RECORD_KINDS = ("DEFN-", "CONV-", "WISDOM-")
 # (qbp-oppenheimer, F1 on PR #882, narrowed at seq 7648)
 DEFN_CONV_NOT_BARE_KINDS = ("derivation", "internal-compute")
 WISDOM_NOT_BARE_KINDS = ("theory", "derivation", "internal-compute")
-GATED_CHAIN_PREFIXES = ("DERIV-", "PRED-")
+# Claim kinds owe a chain that terminates (issue #656 section C, qbp-oppenheimer's per-kind
+# ruling, issuecomment-7317538844): DERIV/PRED, plus INSIGHT, OBS, COMP, CONSTRAINT and
+# QBP-POS. Spellings are the ledger's own id prefixes (the QBP-POS kind is `QBP-POS-`; both
+# `QBP-*` anchors use it). Open-state kinds (CONJ, FLAG, HYP, OPEN) and KILLED stay ungated.
+GATED_CHAIN_PREFIXES = (
+    "DERIV-",
+    "PRED-",
+    "INSIGHT-",
+    "OBS-",
+    "COMP-",
+    "CONSTRAINT-",
+    "QBP-POS-",
+)
 GATED_PROVENANCE_KINDS = (
     "derivation",
     "internal-compute",
@@ -927,7 +946,9 @@ def write_report(res, path, ledger_path, register_path):
     gated = {o: p for o, p in res["dangling"].items() if res["gated_owner"](o)}
     L += [
         "",
-        f"### Dangling gated chains — principles / DERIV-* / PRED-* ({len(gated)})",
+        f"### Dangling gated chains — principles / "
+        + " / ".join(f"{p}*" for p in GATED_CHAIN_PREFIXES)
+        + f" / derived-claim provenance_kind ({len(gated)})",
         "",
     ]
     for owner, paths in gated.items():
@@ -938,7 +959,9 @@ def write_report(res, path, ledger_path, register_path):
     other = {o: p for o, p in res["dangling"].items() if not res["gated_owner"](o)}
     L += [
         "",
-        f"### Reported, not gated — other kinds with non-terminating chains ({len(other)})",
+        f"### Reported, not gated — ungated kinds (open-state, dead, terminal/input, "
+        f"and prefixes the per-kind ruling leaves to issue #722) with non-terminating chains "
+        f"({len(other)})",
         "",
         "| kind | owners |",
         "|---|---|",

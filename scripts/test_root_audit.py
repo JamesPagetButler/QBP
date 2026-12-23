@@ -747,8 +747,9 @@ def _grade_ledger():
                 prediction_chain=["PROOF-v"],
             ),  # gated by kind, graded
             dict(
-                id="INSIGHT-ungated", prediction_chain=["PROOF-v"]
-            ),  # not a gated owner
+                id="INSIGHT-ungated", status="killed", prediction_chain=["PROOF-v"]
+            ),  # not a gated owner: INSIGHT is gated since issue #656 section C, so only a
+            # dead INSIGHT is ungated now
             dict(
                 id="DERIV-alg", prediction_chain=["PROOF-v"]
             ),  # not a physics-claim kind
