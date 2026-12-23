@@ -66,9 +66,11 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import hashlib
 import json
 import os
+import posixpath
 import re
 import sys
 import unicodedata
@@ -115,11 +117,14 @@ THEORY_LABEL = "tier-3-review"
 #   1. LANE_PATHS: the tier/lane docs and the PR templates; any CODEOWNERS.
 #   2. LANE_WORKFLOWS: the workflows that read or write PR review state, boxes,
 #      labels or tiers, or that gate merges or issue closes.
-#   3. every `scripts/…` path those workflows reference, plus the `scripts/`
+#   3. every `scripts/…` path those workflows reference — and (#877) every
+#      `scripts/…` path any POWER workflow references (any other workflow whose
+#      judging copy passes the backstop power test below) — plus the `scripts/`
 #      modules those scripts import (transitively) — derived at run time from the
 #      JUDGING copy, so a PR cannot drop its own gate from the set.  Any
-#      unreadable / missing lane workflow or script → None → fail closed (every
-#      `scripts/` and `.github/workflows/` path counts as lane).
+#      unreadable / missing lane workflow, unreadable workflow file, or
+#      unparseable script → None → fail closed (every `scripts/` and
+#      `.github/workflows/` path counts as lane).
 #   4. backstop: any CHANGED workflow whose head copy grants write permissions or
 #      calls `gh pr merge|edit|close` / `gh issue close|reopen|edit` (no head
 #      copy supplied → every changed workflow counts).
@@ -140,9 +145,275 @@ LANE_WORKFLOWS = (
     "closed-ac-sweep-tests.yml",
     "pending-upgrades.yml",
 )
+# RESIDUALS (#877 / PR #878; accepted, or not, at the beekeeper's HVR).  The
+# script derivation (workflow_scripts) fails closed on everything it cannot
+# attribute, EXCEPT these classes, which it cannot see:
+#  R1. An arbitrary binary or interpreter in a power step that persists a
+#      credential or exports state without a named form: e.g. a compiled tool,
+#      `curl` to an external sink, Python that persists via sockets / os.write /
+#      subprocess with a computed command.  Caught: GITHUB_ENV/OUTPUT/PATH/
+#      STATE, _PERSIST_RE forms, any `>`/tee in a run: or shell script, any
+#      .write()/os.system/shutil.copy in a Python script, any action but a
+#      non-persisting checkout.
+#  R2. Paths built at run time: `cd "$VAR"`, `cd "$(dirname "$0")"; ./t.sh`,
+#      `python3 "$S"`, `-m "$M"`, a script name read from a file or an env
+#      var, `find`/`ls scripts` piped to an interpreter (a bare `scripts`
+#      directory with no `/` + glob).
+#  R3. A script running another `scripts/` file through a computed path or
+#      another mechanism: a spawn through a variable (`cmd = [...];
+#      subprocess.run(cmd)`), an alias assignment (`r = subprocess.run`),
+#      `__import__("subprocess")`, a star-import (`from subprocess import *`),
+#      `importlib` with a computed name, exec of read text.  Followed: literal
+#      paths in subprocess / os / runpy / asyncio / pty spawn calls (direct,
+#      aliased module, `from … import`, functools.partial), in shell scripts,
+#      and imports (dotted, package, relative).  (Measured 2026-12-13: 46
+#      spawn calls with a non-constant argument sit in followed scripts, so
+#      failing closed on them would void the derivation.)
+#  R4. Cross-run channels into a power job: artifacts / caches from another
+#      run or workflow (workflow_run, actions/cache restore keys), and state
+#      left on a self-hosted runner.
+#  R5. Non-`scripts/` inputs a power step reads (config, JSON, data files)
+#      and remote code (`uses: owner/repo@ref`, remote reusable workflows):
+#      outside the `scripts/` derivation by design.
+#  R6. A workflow with no `permissions:` block reads as non-power: safe only
+#      while the repo default `default_workflow_permissions` is `read`.
+# R-notes (known false-positive boundaries, not residuals):
+#  - a docstring or message naming a scripts/ glob in a script run by a power
+#    step makes that job's later steps lane (fail closed).
+#  R7. Runner / shell names COMPUTED at run time (`$'\x6dake'`, `${X}ake`,
+#      `$(printf make)`) are not seen by the quote-stripped token scan.
+# Task runners and shells are NOT residual otherwise: deny by default
+# (`_run_denied`) — any quote-stripped token of a `run:` naming make/gmake/
+# just/task/tox/nox/invoke/npx/yarn/pnpm/eval/npm/poetry/pdm/hatch/uv/
+# pre-commit fails closed (prose too), and any shell token fails closed unless
+# its line is exactly `sh [-euxv…|-o pipefail] scripts/….sh [plain args]`.  A
+# `shell:` other than bash / sh fails closed.  `scripts/` globs fail closed too.
+# No runner config is followed.
 WF_DIR = ".github/workflows/"
 REPO_ROOT = os.path.dirname(HERE)
 _WF_SCRIPT_RE = re.compile(r"(?<![\w.-])scripts/[A-Za-z0-9_./-]*[A-Za-z0-9_]")
+# r7 (PR #878 code review): `python -m scripts.x[.y]` runs scripts/x.py (or a
+# package's module plus every enclosing __init__.py) without any `scripts/`.
+_M_SCRIPTS_RE = re.compile(
+    r"(?<![\w.-])-m\s*[\"']?scripts((?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?![A-Za-z0-9_])"
+)
+# r7: running FROM the scripts dir (bare names): `cd`/`pushd` into it, or a
+# `working-directory:` naming it.  The argument is checked for a `scripts` path
+# component.  Not `sparse-checkout: scripts` (a checkout filter).
+# Gemini r3: flags (`cd -- x`, `cd -P x`, `pushd -n x`) are skipped, and the
+# path is a run of adjacent quoted / unquoted segments (`"$W"/scripts`).  Linear:
+# each alternative starts on a disjoint first character (quote / non-quote).
+_CD_RE = re.compile(
+    r"(?<![\w.-])(?:cd|pushd)\s+(?:(?:-[A-Za-z@]+|--)\s+)*"
+    r"((?:\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|)'\"])+)"
+)
+_WD_RE = re.compile(r"(?<![\w.-])working-directory\s*:\s*([^\n#]*)")
+
+
+MAX_M_DEPTH = 32  # no real module is this deep; deeper → fail closed
+
+
+def _m_refs(text: str):
+    """`scripts/…` paths a `-m scripts.x[.y]` would run (existing or not: a PR
+    that ADDS one is then lane too), or None (fail closed) for a module deeper
+    than MAX_M_DEPTH — enumerating its enclosing __init__.py files is quadratic
+    (a 1 MiB `-mscripts.a.a…` line ran the judge out of memory)."""
+    out = set()
+    for tail in _M_SCRIPTS_RE.findall(text):
+        parts = [x for x in tail.split(".") if x]
+        if len(parts) > MAX_M_DEPTH:
+            return None
+        out.add("scripts/__init__.py")
+        for i in range(1, len(parts)):
+            out.add("scripts/" + "/".join(parts[:i]) + "/__init__.py")
+        base = "scripts/" + "/".join(parts) if parts else "scripts"
+        if parts:
+            out.add(base + ".py")
+        out.update({base + "/__init__.py", base + "/__main__.py"})
+    return out
+
+
+def _norm_ref(ref: str):
+    """r15: a `scripts/…` ref normalised (posixpath.normpath), or None if it
+    escapes `scripts/` (`scripts/../tools/x.py`) — fail closed."""
+    n = posixpath.normpath(ref)
+    return n if n.startswith("scripts/") else None
+
+
+def _plain_refs(text: str):
+    """Every `scripts/…` ref in `text`, NORMALISED (r15: `scripts/../scripts/x`
+    and `scripts/./a/../x` read as `scripts/x`): literal paths plus
+    `-m scripts.x`; None (fail closed) if `_m_refs` refuses or any ref escapes
+    `scripts/`."""
+    m = _m_refs(text)
+    if m is None:
+        return None
+    out = set()
+    for ref in set(_WF_SCRIPT_RE.findall(text)) | m:
+        n = _norm_ref(ref)
+        if n is None:
+            return None
+        out.add(n)
+    return out
+
+
+def _runs_from_scripts_dir(text: str) -> bool:
+    body = _drop_comment_lines(text)
+    for m in list(_CD_RE.finditer(body)) + list(_WD_RE.finditer(body)):
+        arg = m.group(1).strip().replace('"', "").replace("'", "")
+        if "scripts" in arg.split("/"):
+            return True
+    return False
+
+
+# r9 (PR #878 Red Team F2a): a `scripts/` path with a glob character runs a set
+# of scripts no literal ref names → fail closed.  A token scan, not one regex
+# (a `scripts/[path]*[*?[{]` regex rescans `scripts/scripts/…` quadratically):
+# split on shell separators, then any token holding a glob character and a
+# `scripts/` path component (`scripts/…`, `./scripts/…`, `…/scripts/…`).
+_TOKEN_SPLIT_RE = re.compile(r"[\s;&|()<>`'\"=,]+")
+_GLOB_CHARS_RE = re.compile(r"[*?\[{]")
+
+
+def _has_scripts_glob(text: str) -> bool:
+    for tok in _TOKEN_SPLIT_RE.split(text):
+        if not _GLOB_CHARS_RE.search(tok):
+            continue
+        if tok.startswith(("scripts/", "./scripts/")) or "/scripts/" in tok:
+            return True
+    return False
+
+
+# r9 (F2b) … r12 (Gemini r6): DENY BY DEFAULT, no shell parsing (every smarter
+# parser round found another hole: substitutions, redirects, stdin shells).
+# On each `run:` value (or a shell script a power step runs), full-line `#`
+# comments dropped:
+#  1. runner words, quoting-proof: every ' " \ is deleted (so ma""ke, m\ake
+#     and "make" all read `make`), then the text is split on
+#     [^A-Za-z0-9_.+-]+ (linear; `/` splits too, so a path's basename is its
+#     own token).  Any token in _RUNNER_NAMES → fail closed.  Prose such as
+#     `echo "make it so"` fails closed too — deliberately.
+#  2. shells, allow-list only: any token in _SHELL_NAMES → fail closed UNLESS
+#     every line holding one fully matches _SAFE_SHELL_LINE_RE: a shell running
+#     a `scripts/….sh` file (the derivation follows it) with plain args (no
+#     c / s flag, pipe, redirect, substitution or heredoc).
+# Backslash continuations are joined first; a trailing \r is stripped.
+# A `shell:` key passes only as `bash` or `sh` (r13: the scan reads POSIX).
+_RUNNER_NAMES = frozenset(
+    "make gmake just task tox nox invoke npx yarn pnpm eval npm poetry pdm"
+    " hatch uv pre-commit".split()
+)
+_SHELL_NAMES = frozenset("sh bash zsh dash ksh".split())
+_RUN_QUOTE_RE = re.compile(r"[\'\"\\]")
+_RUN_TOKEN_SPLIT_RE = re.compile(r"[^A-Za-z0-9_.+-]+")
+_SAFE_SHELL_LINE_RE = re.compile(
+    r"[ \t]*(?:ba|z|da|k)?sh(?:[ \t]+(?:-[euxv]+|-o[ \t]+pipefail))*"
+    # r14 (Gemini r8): segment-aware, no segment may start with `.` (so no
+    # `.` / `..` / hidden segment); `/` between segments keeps it linear
+    r"[ \t]+(?:\./)?scripts/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*"
+    r"[A-Za-z0-9_-][A-Za-z0-9_.-]*\.sh"
+    r"(?:[ \t]+[A-Za-z0-9_./=:-]+)*[ \t]*"
+)
+# r13 (Gemini r7): only the POSIX built-ins — `_run_denied` reads POSIX shell,
+# so a `shell: python` / `pwsh` / `cmd` / `powershell` body would go unread.
+_BUILTIN_SHELLS = frozenset({"bash", "sh"})
+_CONTINUATION_RE = re.compile(r"\\\r?\n")
+
+
+def _run_denied(run: str) -> bool:
+    """True (fail closed) if a `run:` value / shell source names a task runner
+    anywhere (quote-stripped tokens) or a shell outside the one safe form."""
+    # r13: join backslash continuations first, so a name split across lines
+    # (`ev\` + `al`) is one token; a trailing \r (CRLF) is stripped per line
+    body = _CONTINUATION_RE.sub("", _drop_comment_lines(run))
+    for line in body.split("\n"):
+        line = line.rstrip("\r")
+        toks = set(_RUN_TOKEN_SPLIT_RE.split(_RUN_QUOTE_RE.sub("", line)))
+        if toks & _RUNNER_NAMES:
+            return True
+        if toks & _SHELL_NAMES and not _SAFE_SHELL_LINE_RE.fullmatch(line):
+            return True
+    return False
+
+
+class _Frag(str):
+    """A followed fragment's text, carrying its parsed view: every string
+    (keys + values, `on` excluded), every `run:` value and every `shell:`
+    value."""
+
+    strings: tuple | list = ()
+    runs: tuple | list = ()
+    shells: tuple | list = ()
+
+
+def _run_values(node, key: str = "run", out=None) -> list:
+    """Every value of `key` (`run` or `shell`) under `node`; a non-string
+    value is kept as its str() (so it is judged, never skipped)."""
+    out = [] if out is None else out
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if str(k) == key:
+                out.append(v if isinstance(v, str) else str(v))
+            _run_values(v, key, out)
+    elif isinstance(node, list):
+        for x in node:
+            _run_values(x, key, out)
+    return out
+
+
+@functools.lru_cache(maxsize=512)
+def _yaml_view(text: str):
+    """(strings, run values, shell values) of a workflow / action file, `on`
+    excluded; None (fail closed) if it does not parse to a mapping."""
+    try:
+        import yaml
+
+        doc = yaml.safe_load(text)
+        if not isinstance(doc, dict):
+            return None
+        body = {k: v for k, v in doc.items() if k not in ("on", True)}
+        # r20: the recursive walks sit inside the guard too (a deep tree
+        # that parsed must not crash the judge)
+        return (
+            tuple(_yaml_strings(body)),
+            tuple(_run_values(body)),
+            tuple(_run_values(body, "shell")),
+        )
+    except Exception:  # incl. RecursionError, MemoryError
+        return None
+
+
+def _script_refs(text: str, file_kind=None):
+    """`_plain_refs`, or None (callers fail closed) if the text runs anything
+    from the scripts directory by bare name, names a `scripts/` glob, has a
+    `run:` that `_run_denied` refuses, or a non-built-in `shell:`.  `text` is a `_Frag`, a workflow / action file, or
+    (file_kind "py" / "sh") a script's own source."""
+    if _runs_from_scripts_dir(text):
+        return None
+    refs = _plain_refs(text)  # None too if a `-m` module is too deep
+    if refs is None:
+        return None
+    if file_kind is not None:
+        body = _drop_comment_lines(text)
+        strings, runs = [body], ([] if file_kind == "py" else [body])
+        shells: list = []
+    elif isinstance(text, _Frag):
+        strings, runs = list(text.strings), list(text.runs)
+        shells = list(text.shells)
+    else:
+        view = _yaml_view(text)
+        if view is None:
+            return None
+        strings, runs, shells = list(view[0]), list(view[1]), list(view[2])
+    if _has_scripts_glob("\n".join(strings)):
+        return None
+    if any(_run_denied(r) for r in runs):
+        return None
+    if any(v.strip() not in _BUILTIN_SHELLS for v in shells):
+        return None  # a custom `shell:` template runs anything
+    return refs
+
+
 # Backstop "power" (F2 on PR #838 round 5, made structural in round 6 / G2).
 #  - Permissions are read STRUCTURALLY: the head file is parsed with
 #    yaml.safe_load (anchors, aliases, block scalars and escapes all resolve), and
@@ -648,49 +919,776 @@ def _read(path: str):
         return None
 
 
-def _script_imports(text: str, root: str):
-    """`scripts/<m>.py` modules imported by a script, or None if unparseable."""
-    try:
-        tree = ast.parse(text)
-    except (SyntaxError, ValueError):
-        return None
-    out = set()
-    for node in ast.walk(tree):
-        names = []
-        if isinstance(node, ast.Import):
-            names = [a.name for a in node.names]
-        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
-            names = [node.module]
-        for n in names:
-            cand = f"scripts/{n.split('.')[0]}.py"
-            if os.path.isfile(os.path.join(root, cand)):
-                out.add(cand)
+_PY_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _module_files(root: str, parts: list) -> set:
+    """r20: the `scripts/` files importing the dotted module `parts` (relative
+    to scripts/) executes: every enclosing package's __init__.py plus the
+    module itself as `….py` or `…/__init__.py` — whichever exist."""
+    out: set = set()
+    d = "scripts"
+    for i, part in enumerate(parts):
+        if not _PY_IDENT_RE.fullmatch(part):
+            return out
+        d = f"{d}/{part}"
+        init = f"{d}/__init__.py"
+        if os.path.isfile(os.path.join(root, init)):
+            out.add(init)
+        if i == len(parts) - 1 and os.path.isfile(os.path.join(root, d + ".py")):
+            out.add(d + ".py")
     return out
 
 
-def workflow_scripts(root: str = REPO_ROOT):
-    """`scripts/…` paths the lane workflows reference, plus their transitive
-    `scripts/` imports.  None (callers fail closed) if any lane workflow or any
-    referenced .py script cannot be read or parsed — a partial read fails open."""
+def _module_roots(parts: list) -> list:
+    """The ways a dotted name can land under scripts/: with scripts/ itself
+    on sys.path (`python3 scripts/x.py` → `import pk.sub`), or from the repo
+    root as the `scripts` package (`import scripts.t`)."""
+    roots = [parts]
+    if parts and parts[0] == "scripts":
+        roots.append(parts[1:])
+    return roots
+
+
+def _script_imports(text: str, root: str, path=None):
+    """`scripts/` files a script's imports execute, or None if unparseable
+    (r20: a too-deep / too-large tree — RecursionError, MemoryError — too).
+    r20 (code review B5-B8): full dotted names (`import scripts.t`,
+    `import pk.sub`), `from M import n` as module M and as submodule M.n, and
+    relative imports (`from . import t`) resolved against `path`'s package.
+    A name resolving to nothing under scripts/ is not a scripts import."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+    pkg = posixpath.dirname(path).split("/")[1:] if path else None
+    out: set = set()
+    for node in ast.walk(tree):
+        targets = []  # dotted parts relative to a module root
+        if isinstance(node, ast.Import):
+            targets = [a.name.split(".") for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            mod = node.module.split(".") if node.module else []
+            if node.level:
+                if pkg is None or node.level - 1 > len(pkg):
+                    continue  # no anchor, or climbs above scripts/: not ours
+                base = pkg[: len(pkg) - (node.level - 1)]
+                parts = base + mod
+                targets = [parts] + [parts + [a.name] for a in node.names]
+                for t in targets:
+                    out |= _module_files(root, t)
+                continue
+            targets = [mod] + [mod + [a.name] for a in node.names if mod]
+        for t in targets:
+            for r in _module_roots(t):
+                out |= _module_files(root, r)
+                if r is not t and os.path.isfile(
+                    os.path.join(root, "scripts/__init__.py")
+                ):
+                    out.add("scripts/__init__.py")
+    return out
+
+
+def _yaml_strings(node, out=None) -> list:
+    """Every key and scalar value under `node`, as text (comments are gone)."""
+    out = [] if out is None else out
+    if isinstance(node, dict):
+        for k, v in node.items():
+            out.append(str(k))
+            _yaml_strings(v, out)
+    elif isinstance(node, list):
+        for x in node:
+            _yaml_strings(x, out)
+    elif node is not None:
+        out.append(str(node))
+    return out
+
+
+def _json_text(node) -> str:
+    """A parsed sub-tree as text `_permissions_power` can re-read (JSON is YAML;
+    no YAML emitter, so every yaml call in the gate stays a SafeLoader parse)."""
+    return json.dumps(node, default=str)
+
+
+def _uses_lines(node, out=None) -> list:
+    """`uses: <value>` / `working-directory: <value>` for every such key under
+    `node` (for `_LOCAL_USES_RE` and `_runs_from_scripts_dir`)."""
+    out = [] if out is None else out
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if str(k) in ("uses", "working-directory") and isinstance(v, str):
+                out.append(f"{k}: {v}")
+            _uses_lines(v, out)
+    elif isinstance(node, list):
+        for x in node:
+            _uses_lines(x, out)
+    return out
+
+
+def _frag_text(node) -> str:
+    """A followed fragment as text: its raw strings (for `scripts/` refs) plus
+    one `uses: …` / `working-directory: …` line per such key; a `_Frag`, so
+    the glob / task-runner checks see its parsed strings and `run:` values."""
+    strs = _yaml_strings(node)
+    f = _Frag("\n".join(strs + _uses_lines(node)) + "\n")
+    f.strings = strs
+    f.runs = _run_values(node)
+    f.shells = _run_values(node, "shell")
+    return f
+
+
+def _node_power(node, exempt_jobs=frozenset()) -> bool:
+    """The ONE power test on a parsed sub-tree: `_WF_POWER_RE` over its strings,
+    `_permissions_power` over its JSON text (a non-mapping node → power)."""
+    if not isinstance(node, dict):
+        return True
+    if _WF_POWER_RE.search("\n".join(_yaml_strings(node))):
+        return True
+    return _permissions_power(_json_text(node), exempt_jobs)
+
+
+# r6: a step that can hand what it holds to LATER steps / downstream jobs
+_LEAK_RE = re.compile(r"GITHUB_(?:ENV|OUTPUT|PATH|STATE)\b", re.IGNORECASE)
+# r9 (Red Team F1): credential persistence by a shell step or the scripts it
+# runs — named forms (gh auth, git config, credential files, registry logins,
+# ssh/gpg agents, the home directory, printenv) …
+_PERSIST_RE = re.compile(
+    r"\bgh[ \t]+auth\b|\bgit[ \t]+config\b|\binsteadof\b|credential\.helper"
+    r"|extraheader|\.netrc\b|\.npmrc\b|\.pypirc\b|\.git-credentials\b"
+    r"|\.docker/config|\b(?:docker|podman|buildah|skopeo|helm|npm|oras)[ \t]+login\b"
+    r"|\b(?:npm|yarn|pnpm|pip|poetry)[ \t]+config\b|\bssh-add\b|\bssh-agent\b"
+    r"|\bgpg\b|~/|\$\{?HOME\b|\bprintenv\b|\bsetx?[ \t]+-a\b",
+    re.IGNORECASE,
+)
+# … and any redirection or tee in a power step's `run:` (or a shell script it
+# runs): the line may write a secret, or an env var holding one, to a file.
+_REDIRECT_RE = re.compile(r">|\btee\b")
+# … and any file write in a Python script a power step runs.
+_PY_WRITE_RE = re.compile(
+    r"\.write(?:_text|_bytes)?[ \t]*\(|\bos\.(?:system|putenv)\b|\bshutil\.copy"
+)
+
+
+def _step_leaks(step, root: str) -> bool:
+    """#877 r6: True if a (power) step can pass its power on (fail closed):
+    - its text names GITHUB_ENV / GITHUB_OUTPUT / GITHUB_PATH / GITHUB_STATE;
+    - it `uses:` anything but `actions/checkout@…` with `persist-credentials`
+      literally false (bool false or 'false'): checkout persists its token in
+      .git/config by default, and any other action can export (core.
+      exportVariable / setOutput write those files without naming them);
+    - r9 (F1): its text names a credential-persistence form (`_PERSIST_RE`),
+      or its `run:` redirects / tees (`_REDIRECT_RE`);
+    - a `scripts/…` file it runs (judging copy; transitively through refs and
+      `scripts/` imports) names one of those files or a persistence form,
+      redirects / tees (shell) or writes a file (Python), runs a glob, or
+      is refused by the deny-by-default run scan (`_run_denied`: a
+      quote-stripped runner token anywhere, or a shell outside the one safe
+      `sh file.sh args` form), or cannot be read/parsed;
+    - its shape is not the expected one."""
+    if not isinstance(step, dict):
+        return True
+    strs = "\n".join(_yaml_strings(step))
+    if _LEAK_RE.search(strs) or _PERSIST_RE.search(strs):
+        return True
+    run = step.get("run")
+    if run is not None and (not isinstance(run, str) or _REDIRECT_RE.search(run)):
+        return True
+    uses = step.get("uses")
+    if uses is not None:
+        if not isinstance(uses, str):
+            return True
+        if not uses.strip().lower().startswith("actions/checkout@"):
+            return True
+        w = step.get("with")
+        w = {} if w is None else w
+        if not isinstance(w, dict):
+            return True
+        pc = w.get("persist-credentials", True)
+        if not (pc is False or pc == "false"):
+            return True
+    seen: set = set()
+    refs = _script_refs(_frag_text(step))
+    if refs is None:
+        return True
+    todo = set(refs)
+    while todo:
+        ref = todo.pop()
+        if ref in seen:
+            continue
+        seen.add(ref)
+        full = os.path.join(root, ref)
+        if not os.path.isfile(full):
+            continue  # not a file (fragment / prose), as in workflow_scripts
+        t = _read(full)
+        if t is None or _LEAK_RE.search(t):
+            return True
+        kind = "py" if ref.endswith(".py") else "sh"
+        body = _drop_comment_lines(t)
+        if _PERSIST_RE.search(body):
+            return True
+        if (_PY_WRITE_RE if kind == "py" else _REDIRECT_RE).search(body):
+            return True
+        more = _script_refs(t, file_kind=kind)
+        if more is None:
+            return True
+        todo.update(more)
+        if ref.endswith(".py"):
+            imps = _script_imports(t, root, ref)
+            if imps is None:
+                return True
+            todo.update(imps)
+    return False
+
+
+def _power_fragments(
+    path: str, text: str, is_action: bool = False, root: str = REPO_ROOT
+) -> list:
+    """#877 r5: the parts of a POWER workflow (or composite action) that run
+    with that power, as texts to follow for `scripts/…` refs and local
+    `uses:`.  `[text]` (the whole file) whenever attribution is not certain.
+
+    - workflow level: power anywhere outside `jobs` (permissions, env,
+      defaults, `on`) → every job, every step: whole file.
+    - job level: workflow power, or power in the job outside `steps` (its
+      permissions — minus the allowlisted-job exemption — env, container,
+      services, a reusable call's uses/with/secrets) → the whole job.
+    - step level: job power, or power in the step itself.  A step is also
+      followed when ANY LATER step of its job is power: an earlier step can
+      steer a later one (GITHUB_ENV / GITHUB_PATH / BASH_ENV / the workspace).
+    - r6: after a power step that LEAKS (`_step_leaks`: GITHUB_ENV/OUTPUT/
+      PATH/STATE, a persisted checkout token, any other action), every later
+      step of its job is power, and every job that (transitively) `needs` that
+      job is power, whole.
+    - a power job pulls in, whole, every job it `needs` (transitively): their
+      outputs and artifacts feed it.
+    - job-level text of a job with any followed step is followed (its env and
+      defaults reach those steps); workflow-level text minus `on` likewise.
+    Fails closed to the whole file on: no strict parse (`_strict_doc`), any
+    unexpected shape, a `scripts/…` ref in the comment-stripped text that no
+    parsed node carries, or no power source found at all."""
+    whole = [text]
+    doc = _strict_doc(text)
+    if doc is None:
+        return whole
+    try:
+        refs_text = _plain_refs(_drop_comment_lines(text))
+        refs_doc = _plain_refs("\n".join(_yaml_strings(doc)))
+        if refs_text is None or refs_doc is None or not refs_text <= refs_doc:
+            return whole  # a ref the parser does not carry: cannot attribute
+        if is_action:
+            runs = doc.get("runs")
+            if not isinstance(runs, dict) or not isinstance(runs.get("steps"), list):
+                return whole  # docker / node action, or odd shape
+            top = {k: v for k, v in doc.items() if k != "runs"}
+            top["runs"] = {k: v for k, v in runs.items() if k != "steps"}
+            jobs = {"<action>": {"steps": runs["steps"]}}
+            exempt: frozenset = frozenset()
+            follow_top = top
+        else:
+            jobs = doc.get("jobs")
+            if not isinstance(jobs, dict) or not jobs:
+                return whole
+            top = {k: v for k, v in doc.items() if k != "jobs"}
+            follow_top = {k: v for k, v in top.items() if k not in ("on", True)}
+            exempt = frozenset(_allowlisted_jobs(path, text))
+        if _node_power(top):
+            return whole
+        job_power, direct, needs_of = {}, {}, {}
+        for jid, job in jobs.items():
+            if not isinstance(job, dict):
+                return whole
+            steps = job.get("steps", [])
+            if not isinstance(steps, list) or not all(
+                isinstance(x, dict) for x in steps
+            ):
+                return whole
+            needs = job.get("needs", [])
+            needs = [needs] if isinstance(needs, str) else needs
+            if not isinstance(needs, list) or any(n not in jobs for n in needs):
+                return whole
+            needs_of[jid] = needs
+            jtop = {k: v for k, v in job.items() if k != "steps"}
+            job_power[jid] = _node_power({"jobs": {jid: jtop}}, exempt)
+            direct[jid] = [_node_power(x) for x in steps]
+        leaks: dict = {}
+
+        def leak(jid, i):
+            if (jid, i) not in leaks:
+                leaks[(jid, i)] = _step_leaks(jobs[jid]["steps"][i], root)
+            return leaks[(jid, i)]
+
+        step_eff: dict = {}
+        tainted = {j: False for j in jobs}  # a leaking power step in this job
+        changed = True
+        while changed:
+            changed = False
+            for jid in jobs:
+                fwd, leaked = [], False
+                for i, d in enumerate(direct[jid]):
+                    p = job_power[jid] or d or leaked
+                    fwd.append(p)
+                    if p and not leaked and leak(jid, i):
+                        leaked = True
+                eff, later = [], False
+                for x in reversed(fwd):
+                    later = later or x
+                    eff.append(later)
+                eff.reverse()
+                step_eff[jid] = eff
+                upstream_taint = any(tainted[n] for n in needs_of[jid])
+                if (leaked or upstream_taint) and not tainted[jid]:
+                    tainted[jid] = changed = True  # transitive downstream
+                if upstream_taint and not job_power[jid]:
+                    job_power[jid] = changed = True
+                if job_power[jid] or any(eff):
+                    # a job with any power pulls in every job it needs, whole
+                    for n in needs_of[jid]:
+                        if not job_power[n]:
+                            job_power[n] = changed = True
+        if not any(job_power[j] or any(step_eff[j]) for j in jobs):
+            return whole  # power detected but not located: fail closed
+        out = []
+        for jid, job in jobs.items():
+            if job_power[jid]:
+                out.append(_frag_text(job))
+            elif any(step_eff[jid]):
+                out.append(_frag_text({k: v for k, v in job.items() if k != "steps"}))
+                out.extend(
+                    _frag_text(x)
+                    for x, e in zip(job.get("steps", []), step_eff[jid])
+                    if e
+                )
+        out.append(_frag_text(follow_top))
+        return out
+    except Exception:
+        return whole
+
+
+def _power_action_scripts(root: str, texts=None):
+    """#877: `scripts/…` paths referenced by every composite action
+    (`.github/actions/**/action.yml|yaml`) in the JUDGING copy that has power by
+    `_text_has_power`.  No actions directory → empty set (not an error).  A
+    directory that exists but cannot be walked, or an action file that cannot
+    be read → None (fail closed).  A symlinked action file is power.  Each
+    power action's text is appended to `texts` (if given) so its own local
+    `uses:` can be followed."""
+    top = os.path.join(root, ACTIONS_DIR.rstrip("/"))
+    if not os.path.lexists(top):
+        return set()
+    if os.path.islink(top) or not os.path.isdir(top):
+        return None
+    errors: list = []
     found = set()
+    for d, dirs, files in os.walk(top, onerror=errors.append):
+        if any(os.path.islink(os.path.join(d, x)) for x in dirs):
+            return None  # os.walk does not follow it: an unseen action, fail closed
+        for n in files:
+            if n not in ACTION_FILES:
+                continue
+            full = os.path.join(d, n)
+            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            text = _read(full)
+            if text is None:
+                return None
+            if os.path.islink(full) or _text_has_power(rel, text):
+                frags = (
+                    [text]
+                    if os.path.islink(full)
+                    else _power_fragments(rel, text, is_action=True, root=root)
+                )
+                for f in frags:
+                    refs = _script_refs(f)
+                    if refs is None:
+                        return None
+                    found.update(refs)
+                if texts is not None:
+                    texts.extend(frags)
+    if errors:
+        return None
+    return found
+
+
+# A local action / reusable-workflow call: `uses: ./<path>` (optionally quoted).
+# `,` `]` `}` end the path too, so flow style (`- {uses: ./x}`) yields `x`.
+_LOCAL_USES_RE = re.compile(r"(?<![\w.-])uses\s*:\s*[\"']?\./([^\s\"'#,\]}]*)")
+
+
+def _local_action_scripts(root: str, texts):
+    """#877: `scripts/…` paths referenced by every LOCAL action (`uses: ./<dir>`,
+    its `action.yml|yaml`) or local reusable workflow (`uses: ./<file>.yml`)
+    that one of `texts` (lane / power workflows, power actions) calls — and,
+    transitively, every local `uses:` inside those.  A called action runs with
+    the caller's token, so its OWN power is not consulted.  A visited set stops
+    cycles.  Full-line comments are ignored.  None (fail closed) if a reference
+    escapes the repo (by path or by a symlink resolving outside it), or its
+    action file / workflow is missing or unreadable."""
+    found: set = set()
+    seen: set = set()
+    todo = list(texts)
+    real_root = os.path.realpath(root)
+    while todo:
+        # G1 (PR #878 Gemini t2): full-line comments dropped first, so a
+        # commented-out `# uses: ./gone` cannot void the derivation.  The regex
+        # stays unanchored: flow style `- {uses: ./x}` is still followed.  An
+        # inline trailing comment naming a missing action still fails closed.
+        for ref in _LOCAL_USES_RE.findall(_drop_comment_lines(todo.pop())):
+            rel = os.path.normpath(ref.rstrip("/") or ".")
+            if rel in seen:
+                continue
+            seen.add(rel)
+            if os.path.isabs(rel) or rel == ".." or rel.startswith(".." + os.sep):
+                return None
+            full = os.path.join(root, rel)
+            if rel.endswith((".yml", ".yaml")):
+                cands = [full]
+            else:
+                cands = [os.path.join(full, n) for n in ACTION_FILES]
+            hits = [x for x in cands if os.path.lexists(x)]
+            if not hits:
+                return None
+            for x in hits:
+                # G2: a symlink (anywhere on the path) resolving outside the
+                # judging copy is never read — fail closed
+                rx = os.path.realpath(x)
+                if os.path.commonpath([rx, real_root]) != real_root:
+                    return None
+                text = _read(x)
+                if text is None:
+                    return None
+                refs = _script_refs(text)
+                if refs is None:
+                    return None
+                found.update(refs)
+                todo.append(text)
+    return found
+
+
+# r20 (code review): a followed file that is neither .py nor .sh is read by its
+# shebang; with none it is data (allow-listed extension), a Python script when
+# something runs it as `python… scripts/<it>`, and otherwise fails closed.
+_DATA_EXTS = frozenset({".json", ".yml", ".yaml", ".toml", ".txt", ".md", ".csv"})
+_PY_INVOKE_RE = re.compile(
+    r"(?<![\w.-])python[0-9.]*(?:[ \t]+-[A-Za-z]+)*[ \t]+[\"']?(?:\./)?"
+    r"(scripts/[A-Za-z0-9_./-]*[A-Za-z0-9_])"
+)
+
+
+def _py_invoked(text: str) -> set:
+    """Normalised `scripts/` paths `text` runs with a python interpreter."""
+    out = set()
+    for ref in _PY_INVOKE_RE.findall(text):
+        n = _norm_ref(ref)
+        if n is not None:
+            out.add(n)
+    return out
+
+
+def _follow_kind(path: str, text: str) -> str:
+    """ "py" / "sh" / "data" / "unknown" (no shebang, not data) / "deny" (a
+    shebang naming an interpreter the follow cannot read)."""
+    ext = posixpath.splitext(path)[1].lower()
+    if ext == ".py":
+        return "py"
+    if ext == ".sh":
+        return "sh"
+    first = text.split("\n", 1)[0]
+    if first.startswith("#!"):
+        toks = first[2:].split()
+        if not toks:
+            return "deny"
+        name = posixpath.basename(toks[0])
+        if name == "env":
+            rest = [t for t in toks[1:] if not t.startswith("-") and "=" not in t]
+            if not rest:
+                return "deny"
+            name = posixpath.basename(rest[0])
+        if name.startswith("python"):
+            return "py"
+        if name in _SHELL_NAMES:
+            return "sh"
+        return "deny"
+    if ext in _DATA_EXTS:
+        return "data"
+    return "unknown"
+
+
+def workflow_scripts(root: str = REPO_ROOT):
+    """`scripts/…` paths the lane workflows, the power workflows AND the power
+    composite actions (`_power_action_scripts`) reference, plus those of every
+    local action / reusable workflow they call (`_local_action_scripts`),
+    plus their transitive `scripts/` imports.  A power workflow (#877) is any
+    other `.github/workflows/*.yml|yaml` whose JUDGING copy (`root`) has power
+    by the backstop's own test (`_text_has_power`): a PR editing only a script a
+    write-holding workflow runs changes what that power executes, so it is lane.
+    None (callers fail closed) if the workflow directory cannot be listed, or any
+    lane workflow, any other workflow file, or any referenced .py script cannot
+    be read or parsed — a partial read fails open.  Within a power workflow or
+    action only the parts that hold the power are followed (`_power_fragments`,
+    fail closed to the whole file)."""
+    found = set()
+    power_texts: list = []  # lane + power callers whose local `uses:` are followed
     for n in LANE_WORKFLOWS:
         text = _read(os.path.join(root, WF_DIR, n))
         if text is None:
             return None
-        found.update(_WF_SCRIPT_RE.findall(text))
-    todo = [p for p in found if p.endswith(".py")]
-    while todo:
-        p = todo.pop()
-        if not os.path.isfile(os.path.join(root, p)):
-            continue  # a referenced path that is not a file (fragment / prose)
-        text = _read(os.path.join(root, p))
-        imports = None if text is None else _script_imports(text, root)
-        if imports is None:
+        refs = _script_refs(text)
+        if refs is None:
             return None
-        for m in imports - found:
+        found.update(refs)
+        power_texts.append(text)
+    try:
+        names = sorted(os.listdir(os.path.join(root, WF_DIR)))
+    except OSError:
+        return None
+    for n in names:
+        if n in LANE_WORKFLOWS or not n.endswith((".yml", ".yaml")):
+            continue
+        full = os.path.join(root, WF_DIR, n)
+        if os.path.isdir(full) and not os.path.islink(full):
+            continue  # GitHub runs top-level workflow files only
+        text = _read(full)  # bounded: a link to /dev/zero → None, never a hang
+        if text is None:
+            return None
+        # a symlinked workflow is power without judging what it points at
+        if os.path.islink(full) or _text_has_power(WF_DIR + n, text):
+            # r5: only the jobs / steps that hold the power (else the whole file)
+            frags = (
+                [text]
+                if os.path.islink(full)
+                else _power_fragments(WF_DIR + n, text, root=root)
+            )
+            for f in frags:
+                refs = _script_refs(f)
+                if refs is None:
+                    return None
+                found.update(refs)
+            power_texts.extend(frags)
+    acts = _power_action_scripts(root, power_texts)
+    if acts is None:
+        return None
+    found.update(acts)
+    local = _local_action_scripts(root, power_texts)
+    if local is None:
+        return None
+    found.update(local)
+    # Transitive follow (r17, Red Team F1): a `.py` adds its `scripts/` imports
+    # AND the literal `scripts/` refs inside its subprocess / os / runpy spawn
+    # calls (`_follow_py_refs`, an AST walk); a `.sh` adds the refs its
+    # source names, under the same deny-by-default run scan and glob check as a
+    # run: (`_script_refs(…, file_kind="sh")`).  Any unreadable / unparseable /
+    # refused file, or a ref escaping scripts/ → None (fail closed).
+    # r20 (code review): every file in `found` is followed by its kind
+    # (`_follow_kind`: extension, else shebang, else data / python-invoked /
+    # fail closed); a file inside scripts/ whose real path leaves scripts/ (a
+    # symlink escape) fails closed, and one pointing elsewhere inside scripts/
+    # adds its target too (an edit to the target is the same execution).
+    real_scripts = os.path.realpath(os.path.join(root, "scripts"))
+    py_invoked: set = set()
+    for t in power_texts:
+        py_invoked |= _py_invoked(t)
+    todo = sorted(found)
+    deferred: list = []
+    done: set = set()
+    while todo or deferred:
+        if not todo:
+            # a no-shebang, non-data file: python only if something runs it so
+            ready = [d for d in deferred if d in py_invoked]
+            if not ready:
+                return None
+            deferred = [d for d in deferred if d not in py_invoked]
+            todo.extend(ready)
+            for r in ready:
+                done.discard(r)
+        p = todo.pop()
+        if p in done:
+            continue
+        done.add(p)
+        full = os.path.join(root, p)
+        if not os.path.isfile(full):
+            continue  # a referenced path that is not a file (fragment / prose)
+        rp = os.path.realpath(full)
+        if os.path.commonpath([rp, real_scripts]) != real_scripts:
+            return None  # resolves outside scripts/ (symlink escape)
+        target = "scripts/" + os.path.relpath(rp, real_scripts).replace(os.sep, "/")
+        if target != p and target not in found:
+            found.add(target)
+            todo.append(target)
+        text = _read(full)
+        if text is None:
+            return None
+        kind = _follow_kind(p, text)
+        if kind == "unknown" and p in py_invoked:
+            kind = "py"
+        if kind == "deny":
+            return None
+        if kind == "data":
+            continue
+        if kind == "unknown":
+            deferred.append(p)
+            continue
+        if kind == "py":
+            imports = _script_imports(text, root, p)
+            literal = _follow_py_refs(text)
+            spawn_texts = _spawn_call_texts(text)
+            if imports is None or literal is None or spawn_texts is None:
+                return None
+            for t in spawn_texts:
+                py_invoked |= _py_invoked(t)
+            new = imports | literal
+        else:
+            new = _follow_sh_refs(text)
+            if new is None:
+                return None
+            py_invoked |= _py_invoked(_drop_comment_lines(text))
+        for m in new - found:
             found.add(m)
             todo.append(m)
     return found
+
+
+# r17 (Red Team F1, option 2), r18 (Gemini r10): the calls through which a
+# Python script runs another file.  Only string constants INSIDE these calls'
+# arguments are read (never prose, docstrings or test fixtures).
+_SPAWN_CALLS = {
+    "subprocess": frozenset(
+        {
+            "run",
+            "call",
+            "check_call",
+            "check_output",
+            "Popen",
+            "getoutput",
+            "getstatusoutput",
+        }
+    ),
+    "os": frozenset({"system", "popen"}),
+    "runpy": frozenset({"run_path", "run_module"}),
+    "asyncio": frozenset({"create_subprocess_exec", "create_subprocess_shell"}),
+    "pty": frozenset({"spawn"}),
+}
+_OS_SPAWN_PREFIXES = ("exec", "spawn", "posix_spawn")
+_RUN_MODULE = ("runpy", "run_module")  # its first constant is a module name
+_PARTIAL = ("functools", "partial")  # partial(<spawn fn>, args…)
+_ALIASED_MODULES = frozenset(_SPAWN_CALLS) | {"functools"}
+
+
+def _is_spawn_call(mod: str, name: str) -> bool:
+    if name in _SPAWN_CALLS.get(mod, ()):
+        return True
+    return mod == "os" and name.startswith(_OS_SPAWN_PREFIXES)
+
+
+def _fold_str(node):
+    """A str constant, or a `+` chain of them folded into one string; else None
+    (r18: `"scripts/" + "x.py"` is one ref, not two words)."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _fold_str(node.left), _fold_str(node.right)
+        if left is not None and right is not None:
+            return left + right
+    return None
+
+
+def _call_strs(nodes) -> list:
+    """Every (folded) str constant anywhere inside `nodes`, in source order
+    (so `["python3", "-m", "scripts.x"]` joins as `python3 -m scripts.x`)."""
+    out: list = []
+    todo = list(reversed(list(nodes)))
+    while todo:
+        n = todo.pop()
+        folded = _fold_str(n)
+        if folded is not None:
+            out.append(folded)
+            continue
+        todo.extend(reversed(list(ast.iter_child_nodes(n))))
+    return out
+
+
+def _run_module_text(pos: list, kws: list) -> str:
+    """r19 (Gemini r11): runpy.run_module's module name — the `mod_name=`
+    keyword wherever it sits, else the first positional — read as `-m <name>`;
+    every other argument's constants are space-joined after it as usual."""
+    mod = next((k.value for k in kws if k.arg == "mod_name"), None)
+    if mod is None and pos:
+        mod = pos[0]
+    rest = [a for a in pos + [k.value for k in kws] if a is not mod]
+    name = _fold_str(mod) if mod is not None else None
+    head = "-m " + name if name is not None else ""
+    return " ".join([head] + _call_strs(rest))
+
+
+def _follow_py_refs(text: str):
+    """r17/r18: `scripts/` refs a followed Python script passes to a spawn call
+    (see `_spawn_call_texts`); None (fail closed) on a SyntaxError / too-deep
+    tree, or a ref in such a call escaping scripts/."""
+    texts = _spawn_call_texts(text)
+    if texts is None:
+        return None
+    out: set = set()
+    for joined in texts:
+        refs = _plain_refs(joined)
+        if refs is None:
+            return None
+        out |= refs
+    return out
+
+
+def _spawn_call_texts(text: str):
+    """r17/r18: the text each spawn call in a Python script passes
+    (`_SPAWN_CALLS`, os.exec* / os.spawn* / os.posix_spawn*), matched by
+    `mod.fn(...)` (module aliases followed) or a direct `from mod import fn
+    [as x]`; also `functools.partial(<spawn fn>, …)`.  The (folded) string
+    constants in a call's arguments are space-joined and read with
+    `_plain_refs` (so `["python3", "-m", "scripts.x"]` maps too); for
+    `runpy.run_module` they are read as `-m <name>`.  A list of those joined
+    texts, or None on a SyntaxError / too-deep tree."""
+    try:
+        tree = ast.parse(text)
+        mod_alias: dict = {}
+        direct: dict = {}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for a in node.names:
+                    if a.name in _ALIASED_MODULES:
+                        mod_alias[a.asname or a.name] = a.name
+            elif isinstance(node, ast.ImportFrom) and not node.level:
+                if node.module in _ALIASED_MODULES:
+                    for a in node.names:
+                        direct[a.asname or a.name] = (node.module, a.name)
+
+        def resolve(f):
+            if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
+                if f.value.id in mod_alias:
+                    return (mod_alias[f.value.id], f.attr)
+            elif isinstance(f, ast.Name) and f.id in direct:
+                return direct[f.id]
+            return None
+
+        out: list = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            target = resolve(node.func)
+            pos, kws = list(node.args), list(node.keywords)
+            if target == _PARTIAL and node.args:
+                target = resolve(node.args[0])
+                pos = pos[1:]
+            if target is None or not _is_spawn_call(*target):
+                continue
+            if target == _RUN_MODULE:
+                joined = _run_module_text(pos, kws)
+            else:
+                joined = " ".join(_call_strs(pos + [k.value for k in kws]))
+            out.append(joined)
+        return out
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+
+
+def _follow_sh_refs(text: str):
+    """r17: refs a followed shell script names (deny-by-default scan)."""
+    return _script_refs(text, file_kind="sh")
 
 
 def _workflow_has_power(path: str) -> bool:
@@ -708,6 +1706,13 @@ def _workflow_has_power(path: str) -> bool:
     text = _read(full)
     if text is None:
         return True
+    return _text_has_power(path, text)
+
+
+def _text_has_power(path: str, text: str) -> bool:
+    """The one power test, on a workflow / action file's text (`path` is its
+    repo-relative path: it selects the YAML walk and the allowlist entries).
+    Shared by the changed-file backstop and the power-workflow script follow."""
     if _WF_POWER_RE.search(text):
         return True
     exempt = {}
@@ -775,8 +1780,14 @@ def is_theory_bearing(labels, changed) -> bool:
 
 
 def touches_lane(changed, root: str = REPO_ROOT) -> bool:
-    derived = workflow_scripts(root)
-    for p in changed:
+    try:
+        derived = workflow_scripts(root)
+    except (RecursionError, MemoryError):
+        derived = None  # r20 backstop: never crash the judge; fail closed
+    for raw in changed:
+        # r15/r16: normalise once; EVERY check below sees the normal path
+        # (`./.github/workflows/x.yml` is `.github/workflows/x.yml`)
+        p = posixpath.normpath(raw)
         if any(p == lp or (lp.endswith("/") and p.startswith(lp)) for lp in LANE_PATHS):
             return True
         if os.path.basename(p) == "CODEOWNERS":
