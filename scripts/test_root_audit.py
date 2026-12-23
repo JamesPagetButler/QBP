@@ -332,6 +332,8 @@ if __name__ == "__main__":
 
 import types  # noqa: E402
 
+import pytest  # noqa: E402
+
 ROOT_AUDIT_SRC = pathlib.Path(__file__).resolve().parent / "root_audit.py"
 
 
@@ -1059,6 +1061,10 @@ _MUT_OPEN_PASS_THROUGH = (
     "                # issue #656 ruling R2",
     "            if False:\n                # issue #656 ruling R2",
 )
+_MUT_GRADE_OPEN_PASS_THROUGH = (
+    "            and not node.startswith(OPEN_STATE_PREFIXES)\n",
+    "",
+)
 _MUT_MARGINAL_DEAD = ('    "falsified",\n', '    "falsified",\n    "marginal",\n')
 _PROOF_OK = dict(
     id="PROOF-ok", status="coherent", proof_state="verified", prediction_chain=[]
@@ -1073,9 +1079,13 @@ def _e_obs(**kw):
     return dict(id="OBS-e", provenance="E", prediction_chain=[], **kw)
 
 
-def _through_conj_ledger():
-    conj = dict(id="CONJ-c", status="coherent", prediction_chain=["PROOF-ok"])
-    return _chain_ledger("PRED-q", ["CONJ-c"], conj, _PROOF_OK)
+OPEN_STATE = ("CONJ-", "FLAG-", "HYP-", "OPEN-")
+
+
+def _through_open_state_ledger(prefix):
+    """PRED-q -> <open-state step> -> PROOF-ok (verified): the step beyond grounds."""
+    step = dict(id=f"{prefix}c", status="coherent", prediction_chain=["PROOF-ok"])
+    return _chain_ledger("PRED-q", [f"{prefix}c"], step, _PROOF_OK)
 
 
 def _fails(res, owner):
@@ -1123,18 +1133,25 @@ def test_legacy_e_rule_is_unchanged_for_ungated_kinds():
     )
 
 
-def test_path_through_conj_dangles_even_when_the_step_beyond_grounds():
-    res = ra.audit(_through_conj_ledger(), {}, {}, [])
+def test_open_state_fixture_matches_the_code():
+    assert set(OPEN_STATE) == set(ra.OPEN_STATE_PREFIXES)
+
+
+@pytest.mark.parametrize("prefix", OPEN_STATE)
+def test_path_through_open_state_step_dangles_even_when_the_step_beyond_grounds(prefix):
+    """Gemini t2 nit: each open-state prefix, end to end, as an intermediate step."""
+    res = ra.audit(_through_open_state_ledger(prefix), {}, {}, [])
     assert _fails(res, "PRED-q")
-    assert "open-state record" in res["dangling"]["PRED-q"][0]
+    assert res["dangling"]["PRED-q"] == [
+        f"PRED-q -> {prefix}c (open-state record: grounds nothing, not a pass-through)"
+    ]
     # and it is not counted as grounded by the report-only grade either
     assert "PRED-q" not in {o for o, _, _ in res["algebra_grounded"]}
     # an E-tagged open-state record is never a terminal either
-    for p in ("CONJ-", "FLAG-", "HYP-", "OPEN-"):
-        rec = dict(id=f"{p}e", provenance="E", status="coherent", prediction_chain=[])
-        assert not ra.anchor_grounds(f"{p}e", rec), p
-        res = ra.audit(_chain_ledger("PRED-c", [f"{p}e"], rec), {}, {}, [])
-        assert _fails(res, "PRED-c"), p
+    rec = dict(id=f"{prefix}e", provenance="E", status="coherent", prediction_chain=[])
+    assert not ra.anchor_grounds(f"{prefix}e", rec)
+    res = ra.audit(_chain_ledger("PRED-c", [f"{prefix}e"], rec), {}, {}, [])
+    assert _fails(res, "PRED-c")
 
 
 def test_r1_r2_mutants_are_killed():
@@ -1146,9 +1163,26 @@ def test_r1_r2_mutants_are_killed():
     assert (
         m.audit(_chain_ledger("PRED-c", ["OBS-e"], bare), {}, {}, [])["failures"] == []
     )
-    # (b) the walker passes through an open-state step: the CONJ path reaches PROOF-ok
+    # (b) the walker passes through an open-state step: the path reaches PROOF-ok
     m = _load_mutant(_MUT_OPEN_PASS_THROUGH)
-    assert m.audit(_through_conj_ledger(), {}, {}, [])["failures"] == []
+    for prefix in OPEN_STATE:
+        led = _through_open_state_ledger(prefix)
+        assert m.audit(led, {}, {}, [])["failures"] == [], prefix
+    # (d) Gemini t2 minor: the grade's visitor (chain_terminators) passes through an
+    #     open-state step: PRED-q reaches PROOF-ok there and is graded algebra-grounded
+    m = _load_mutant(_MUT_GRADE_OPEN_PASS_THROUGH)
+    for prefix in OPEN_STATE:
+        led = _through_open_state_ledger(prefix)
+        assert "PRED-q" not in {
+            o for o, _, _ in ra.audit(led, {}, {}, [])["algebra_grounded"]
+        }
+        graded = {
+            o: half for o, _, half in m.audit(led, {}, {}, [])["algebra_grounded"]
+        }
+        assert graded.get("PRED-q") is True, (
+            prefix,
+            graded,
+        )  # listed (and flagged half)
     # (c) `marginal` counted as dead: the live marginal claim escapes the gate
     m = _load_mutant(_MUT_MARGINAL_DEAD)
     led = _marginal_claim_ledger()
