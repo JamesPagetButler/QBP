@@ -20,9 +20,15 @@ Rules:
   * more than one tier label                    -> no change (ambiguous; leave it to
     a human).
 
-Classification mirrors the old inline bash `case` exactly:
-  tier-3: any path matching scripts/check_tier3_label.py THEORY_GLOBS (single source;
-          imported, not copied)
+Changed paths are read with `previous_filename` as well as `filename` (issue #839), so a
+rename out of a theory path classifies tier-3 from the OLD path.
+
+Classification mirrors the old inline bash `case` exactly, plus (issue #839) the guard's
+theory prefixes, which are a superset of the globs (docs/theory/, any file under proofs/ or
+archive/cth-inventory/, not only .lean / .json):
+  tier-3: any path matching scripts/check_tier3_label.py THEORY_GLOBS, OR starting with a
+          prefix of scripts/merge_blocking_check.py THEORY_PATHS (the merge guard's own
+          list, issue #839 AC1) — both single-sourced, neither copied
   tier-2: otherwise any path matching TIER2_GLOBS below
   tier-1: otherwise.
 Bash `case` patterns and `fnmatch.fnmatchcase` agree here: `*` crosses `/` in both, a
@@ -82,6 +88,36 @@ def _load_theory_globs() -> List[str]:
 THEORY_GLOBS = _load_theory_globs()
 
 
+def _load_guard_theory_paths() -> Tuple[str, ...]:
+    """THEORY_PATHS (path PREFIXES) from scripts/merge_blocking_check.py, the merge guard's
+    own theory list (issue #839 AC1: one list, not a copy). Read with `ast`, not imported:
+    that module pulls in the box parser and the label job must not depend on it importing.
+    Fails loudly if the assignment is missing or not a literal tuple of strings."""
+    import ast
+
+    path = os.path.join(HERE, "merge_blocking_check.py")
+    with open(path, encoding="utf-8") as fh:
+        tree = ast.parse(fh.read(), filename=path)
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            getattr(t, "id", "") == "THEORY_PATHS" for t in node.targets
+        ):
+            val = ast.literal_eval(node.value)
+            if (
+                not isinstance(val, tuple)
+                or not val
+                or not all(isinstance(x, str) and x for x in val)
+            ):
+                raise SystemExit(
+                    "merge_blocking_check.THEORY_PATHS is not a tuple of str"
+                )
+            return val
+    raise SystemExit("THEORY_PATHS not found in merge_blocking_check.py")
+
+
+GUARD_THEORY_PATHS = _load_guard_theory_paths()
+
+
 def _matches(path: str, globs: Iterable[str]) -> bool:
     return any(fnmatch.fnmatchcase(path, g) for g in globs)
 
@@ -90,7 +126,7 @@ def classify(paths: Iterable[str]) -> int:
     """Tier (1, 2 or 3) of a PR from its changed paths."""
     tier = 1
     for p in paths:
-        if _matches(p, THEORY_GLOBS):
+        if _matches(p, THEORY_GLOBS) or p.startswith(GUARD_THEORY_PATHS):
             return 3
         if _matches(p, TIER2_GLOBS):
             tier = 2
@@ -162,6 +198,12 @@ def decide(
 # ── thin CLI (gh I/O) ────────────────────────────────────────────────────────
 
 
+# pulls-API files cap, and the sentinel that makes an over-cap PR theory-bearing; the same
+# values merge-blocking-boxes.yml uses (a path under a guard theory prefix, so tier-3).
+ENUMERATION_CAP = 3000
+ENUMERATION_INCOMPLETE = "proofs/__enumeration_incomplete__"
+
+
 def _gh(args: List[str]) -> str:
     return subprocess.run(
         ["gh", *args], check=True, capture_output=True, text=True
@@ -176,12 +218,41 @@ def read_labels(repo: str, pr: str) -> List[str]:
 
 
 def read_changed_paths(repo: str, pr: str) -> List[str]:
-    """Changed paths — same method as the old inline bash (issue #839 swaps this one
-    function)."""
+    """Changed paths for classification: BOTH the new `filename` and, for a rename, the
+    old `previous_filename` (issue #839). `gh pr view --json files` carries only the new
+    path (and caps at 100 files), so a rename OUT of a theory path (e.g. proofs/A.lean ->
+    misc/A.lean) was not classified theory-bearing. This is the same paginated pulls-API
+    read, with the same count check and 3000-file cap handling, as merge-blocking-boxes.yml
+    (PR #838 F1 / K10): one TSV row per changed file, fail closed on a row/changed_files
+    mismatch, and a PR past the API's 3000-file cap gets a theory sentinel path ("when in
+    doubt, theory").  A failed read raises (never an empty list that classifies tier 1).
+    """
     out = _gh(
-        ["pr", "view", pr, "--repo", repo, "--json", "files", "--jq", ".files[].path"]
+        [
+            "api",
+            f"repos/{repo}/pulls/{pr}/files?per_page=100",
+            "--paginate",
+            "--jq",
+            '.[] | [.filename, (.previous_filename // "")] | @tsv',
+        ]
     )
-    return [ln for ln in out.splitlines() if ln]
+    rows = [ln for ln in out.splitlines() if ln]
+    paths = [x for row in rows for x in row.split("\t") if x]
+    n_pr = int(
+        _gh(["api", f"repos/{repo}/pulls/{pr}", "--jq", ".changed_files"]).strip()
+    )
+    if n_pr > ENUMERATION_CAP:
+        print(
+            f"::warning::PR has {n_pr} changed files; the files API caps at "
+            f"{ENUMERATION_CAP}: treated as theory-bearing"
+        )
+        paths.append(ENUMERATION_INCOMPLETE)
+    elif len(rows) != n_pr:
+        raise SystemExit(
+            f"::error::changed-file enumeration mismatch (api={len(rows)}, pr={n_pr}): "
+            "failing closed, no label change"
+        )
+    return paths
 
 
 def read_timeline(repo: str, pr: str) -> List[dict]:
