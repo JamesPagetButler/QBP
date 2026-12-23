@@ -178,27 +178,52 @@ def _bk_branch(text=None):
     return text[a:b]
 
 
-def test_875_ac3_nudge_asks_the_beekeeper_for_the_tick():
-    text = _notifier_text()
-    branch = _bk_branch(text)
-    # the branch sits in the ALL-GREEN chain, after the generic nudges, before ✅
-    allg = text.index("# ── ALL-GREEN:")
-    assert allg < text.index(branch) < text.index("## ✅ ALL GREEN — merge-ready")
+def _render_bk_nudge(gates):
+    branch = _bk_branch()
     body_cmd = branch.split("then\n", 1)[1]
     body_cmd = "\n".join(
         ln for ln in body_cmd.splitlines() if not ln.strip().startswith("#")
     )
     script = (
         "set -euo pipefail\nMARKER='<!-- m -->'; TOTAL=31; TS=now; SHA=abc;"
-        " FRESH=fresh; MERGEABLE=MERGEABLE\n" + body_cmd + '\nprintf "%s" "$BODY"\n'
+        " FRESH=fresh; MERGEABLE=MERGEABLE\n"
+        f"BK_GATE='{BK_GATE}'\nGATES='{json.dumps(gates)}'\n"
+        + body_cmd
+        + '\nprintf "%s" "$BODY"\n'
     )
     r = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    out = r.stdout
-    assert "ALL GREEN except `Beekeeper: merge authorized`" in out, out
-    assert "please tick **Merge authorized**" in out, out
-    assert re.search(r"(?i)merge\s+authori[sz]ed", out), out
+    return r.stdout
+
+
+BK_RUN_URL = "https://github.com/o/r/actions/runs/1/job/2"
+
+
+def test_875_ac3_nudge_asks_the_beekeeper_for_the_tick():
+    text = _notifier_text()
+    branch = _bk_branch(text)
+    # the branch sits in the ALL-GREEN chain, after the generic nudges, before ✅
+    allg = text.index("# ── ALL-GREEN:")
+    assert allg < text.index(branch) < text.index("## ✅ ALL GREEN — merge-ready")
+    gates = GREEN_GATES + [dict(_run(BK_GATE, "failure"), html_url=BK_RUN_URL)]
+    out = _render_bk_nudge(gates)
+    heading = [ln for ln in out.splitlines() if ln.startswith("## ")]
+    assert len(heading) == 1, out
+    # F6: never "✅ ALL GREEN" while a required check is red
+    assert heading[0].startswith("## 🟢 READY FOR YOUR TICK"), heading
+    assert "ALL GREEN" not in heading[0], heading
+    assert "every check is green except `Beekeeper: merge authorized`" in heading[0]
+    assert "**Beekeeper: tick Merge authorized**" in out, out
+    # F3: does not assume the box is unticked; links the failed run
+    assert "If it is already ticked, re-run that check: " + BK_RUN_URL in out, out
+    assert "(last run: `failure`)" in out, out
+    assert re.search(r"(?i)merge\s+authori[sz]ed", out), out  # gh-events _AUTH_RE
     assert "abc" in out and "MERGEABLE" in out and "fresh" in out, out
+
+
+def test_875_f3_infra_failure_nudge_names_the_conclusion_and_has_a_fallback():
+    out = _render_bk_nudge([_run(BK_GATE, "cancelled")])  # no html_url in the run
+    assert "re-run that check: the check on this head (last run: `cancelled`)" in out
 
 
 def test_875_ac3_parser_flag_only_while_the_bk_gate_is_red():
@@ -207,8 +232,78 @@ def test_875_ac3_parser_flag_only_while_the_bk_gate_is_red():
         'if [ "$BK_NFAIL" -gt 0 ]; then MAFLAG="--exclude-merge-authorized"; fi' in text
     )
     assert 'scripts/pr_merge_blocking_boxes.py --body-file "$BODYFILE" $MAFLAG' in text
-    # #721 AC1: the latest-run-per-name reduction is kept
-    assert 'group_by([.name, .app]) | map(max_by([(.started_at // ""), .id]))' in text
+
+
+# ── #875 F4: the #721 AC1 latest-run-per-name reduction, by BEHAVIOUR. The real jq
+# program is extracted and run on paginated check-run pages, then fed through the
+# real verdict-classify block.
+def _latest_per_name_prog(text=None):
+    text = text or _notifier_text()
+    a = text.index("# BEGIN latest-per-name")
+    b = text.index("# END latest-per-name")
+    m = re.search(r"LATEST_PER_NAME='(.*?)'\s*$", text[a:b], re.S | re.M)
+    assert m, "LATEST_PER_NAME not found between the markers"
+    assert 'jq -s --arg self "$SELF" "$LATEST_PER_NAME"' in text
+    return m.group(1)
+
+
+def _reduce(pages, prog=None):
+    prog = prog if prog is not None else _latest_per_name_prog()
+    r = subprocess.run(
+        ["jq", "-s", "--arg", "self", "pr-check-status-notify", prog],
+        input="\n".join(json.dumps(p) for p in pages),
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def _bk(conclusion, started, rid):
+    return dict(
+        _run(BK_GATE, conclusion), id=rid, started_at=started, app=15368, html_url=""
+    )
+
+
+def _f4_rows_hold(prog=None):
+    old_cancel = _bk("cancelled", "2026-12-22T01:11:00Z", 10)
+    new_ok = _bk("success", "2026-12-22T01:12:20Z", 11)
+    old_ok = _bk("success", "2026-12-22T01:11:00Z", 10)
+    new_fail = _bk("failure", "2026-12-22T01:12:20Z", 11)
+    others = [
+        dict(r, id=i, started_at="x", app=15368) for i, r in enumerate(GREEN_GATES)
+    ]
+    self_run = dict(
+        _run("pr-check-status-notify", "failure"), id=99, started_at="z", app=1
+    )
+    for pages, want in (
+        # older cancelled BK run + newer success on the same sha → BK green
+        ([others + [old_cancel], [new_ok, self_run]], 0),
+        ([[new_ok], others + [old_cancel]], 0),  # page order does not matter
+        # the reverse: older success, newer failure → BK red
+        ([others + [old_ok], [new_fail]], 1),
+    ):
+        runs = _reduce(pages, prog)
+        assert [r["name"] for r in runs].count(BK_GATE) == 1, runs
+        assert "pr-check-status-notify" not in [r["name"] for r in runs], runs
+        got = _classify(GREEN_TECH + runs)
+        assert got == (0, 0, want), (pages, got, want)
+
+
+def test_875_f4_latest_run_per_name_decides_the_bk_gate():
+    _f4_rows_hold()
+
+
+def test_875_f4_mutant_no_latest_reduction_is_killed():
+    prog = _latest_per_name_prog()
+    cut = '\n                          | group_by([.name, .app]) | map(max_by([(.started_at // ""), .id]))'
+    assert prog.count(cut) == 1, prog
+    try:
+        _f4_rows_hold(prog.replace(cut, ""))
+        killed = False
+    except AssertionError:
+        killed = True
+    assert killed, "F4 mutant (every historical run counted) survived"
 
 
 if __name__ == "__main__":
