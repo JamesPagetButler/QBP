@@ -437,8 +437,19 @@ def _grounds(m):
         "conv_blank_description": g("CONV-a", description="   "),
         "wisdom_non_string": g("WISDOM-a", description=5),
         "wisdom_described": g("WISDOM-b", description="change is constant"),
-        "other_provenance_E": g("OBS-a", provenance="E"),
-        "other_no_provenance": g("OBS-b"),
+        # "any other kind" = outside the gated claim kinds and the open-state kinds (#656 R1/R2)
+        "other_provenance_E": g("FIT-a", provenance="E"),
+        "other_no_provenance": g("FIT-b"),
+        # issue #656 R1: a gated claim kind grounds only under the MEAS rule, never on bare E
+        "claim_bare_E": g("OBS-a", provenance="E", status="coherent"),
+        "claim_experiment_marginal": g(
+            "OBS-b", provenance="E", provenance_kind="experiment", status="marginal"
+        ),
+        "claim_meas_rule": g(
+            "OBS-c", provenance="E", provenance_kind="experiment", status="coherent"
+        ),
+        # issue #656 R2: an open-state record never grounds, E-tagged or not
+        "open_state_E": g("CONJ-a", provenance="E", status="coherent"),
         "ref_dead_even_if_pinned": g("REF-i", status="killed", measured_source=PIN),
     }
 
@@ -488,6 +499,10 @@ EXPECTED_GROUNDS = {
     "wisdom_described": True,
     "other_provenance_E": True,
     "other_no_provenance": False,
+    "claim_bare_E": False,
+    "claim_experiment_marginal": False,
+    "claim_meas_rule": True,
+    "open_state_E": False,
     "ref_dead_even_if_pinned": False,
 }
 
@@ -500,7 +515,26 @@ def test_per_kind_grounding_rules_fail_closed():
 
 
 # Each mutant removes ONE check from the real source; the named scenarios must flip.
+_MUT_BARE_E_SITE = (
+    "    if node.startswith(GATED_CHAIN_PREFIXES):\n",
+    "    if False:\n",
+)
 GROUND_MUTANTS = [
+    (
+        "gated claim kinds ground on bare E again (#656 R1 undone)",
+        [_MUT_BARE_E_SITE],
+        {"claim_bare_E"},
+    ),
+    (
+        "open-state records ground on E again (#656 R2 undone in anchor_grounds)",
+        [
+            (
+                "        return False  # issue #656 ruling R2: an open question grounds nothing",
+                "        return a.get('provenance') == 'E'",
+            )
+        ],
+        {"open_state_E"},
+    ),
     (
         "PROOF without the proof_state check",
         [('return a.get("proof_state") == "verified"', "return True")],
@@ -509,17 +543,21 @@ GROUND_MUTANTS = [
     (
         "MEAS without the measurement-provenance check",
         [('a.get("provenance_kind") in MEASUREMENT_PROVENANCE_KINDS', "True")],
-        {"meas_theory_kind", "meas_theory_external", "meas_no_kind"},
+        {"meas_theory_kind", "meas_theory_external", "meas_no_kind", "claim_bare_E"},
     ),
     (
         "MEAS without the forcing-status check",
         [
             (
-                '            and a.get("status") in FORCING_STATUSES\n        )\n    if node.startswith(PINNED_SOURCE_KINDS)',
-                "            and True\n        )\n    if node.startswith(PINNED_SOURCE_KINDS)",
+                '        and a.get("status") in FORCING_STATUSES\n    )\n',
+                "        and True\n    )\n",
             )
         ],
-        {"meas_experiment_untested", "meas_experiment_no_status"},
+        {
+            "meas_experiment_untested",
+            "meas_experiment_no_status",
+            "claim_experiment_marginal",
+        },
     ),
     (
         "REF/EXT without the untested exclusion",
@@ -977,3 +1015,111 @@ def test_report_lists_new_claim_kinds_as_gated(tmp_path):
     for prefix in NEW_CLAIM_PREFIXES:
         assert f"{prefix}*" in gated_hdr, gated_hdr
     assert "- `INSIGHT-x`" in text.split("### Dangling gated")[1].split("### Cycles")[0]
+
+
+# ---- issue #656 fix round: rulings R1 (no bare-E grounding for claims) and R2 (open-state) ----
+# qbp-oppenheimer, issuecomment-7977608262. Each mutant below is the real source with one check
+# undone; the named test case must flip, so each mutant is KILLED.
+
+_MUT_BARE_E = _MUT_BARE_E_SITE
+_MUT_OPEN_PASS_THROUGH = (
+    "            if node.startswith(OPEN_STATE_PREFIXES):\n"
+    "                # issue #656 ruling R2",
+    "            if False:\n                # issue #656 ruling R2",
+)
+_MUT_MARGINAL_DEAD = ('    "falsified",\n', '    "falsified",\n    "marginal",\n')
+_PROOF_OK = dict(
+    id="PROOF-ok", status="coherent", proof_state="verified", prediction_chain=[]
+)
+
+
+def _marginal_claim_ledger():
+    return _chain_ledger("INSIGHT-m", [])
+
+
+def _e_obs(**kw):
+    return dict(id="OBS-e", provenance="E", prediction_chain=[], **kw)
+
+
+def _through_conj_ledger():
+    conj = dict(id="CONJ-c", status="coherent", prediction_chain=["PROOF-ok"])
+    return _chain_ledger("PRED-q", ["CONJ-c"], conj, _PROOF_OK)
+
+
+def _fails(res, owner):
+    return any(f.startswith(f"CHAIN DANGLING {owner}") for f in res["failures"])
+
+
+def test_live_marginal_claim_with_empty_chain_stays_gated():
+    led = _marginal_claim_ledger()
+    led["anchors"][0]["status"] = "marginal"
+    res = ra.audit(led, {}, {}, [])
+    assert res["gated_owner"]("INSIGHT-m") and _fails(res, "INSIGHT-m")
+
+
+def test_e_tagged_obs_grounds_only_under_the_meas_rule():
+    bare = _e_obs(status="coherent")  # E, but no measurement provenance_kind
+    marginal = _e_obs(status="marginal", provenance_kind="experiment")
+    theory = _e_obs(status="coherent", provenance_kind="theory")
+    good = _e_obs(status="coherent", provenance_kind="experiment")
+    for bad in (bare, marginal, theory):
+        assert not ra.anchor_grounds("OBS-e", bad), bad
+        # as an owner: its own empty chain is gated
+        own = ra.audit(
+            {"derived_principles": [], "inputs": [], "anchors": [dict(bad)]}, {}, {}, []
+        )
+        assert _fails(own, "OBS-e"), bad
+        # as a cited ground: the citing claim dangles
+        cited = ra.audit(_chain_ledger("PRED-c", ["OBS-e"], bad), {}, {}, [])
+        assert _fails(cited, "PRED-c"), bad
+    assert ra.anchor_grounds("OBS-e", good)
+    own = ra.audit(
+        {"derived_principles": [], "inputs": [], "anchors": [dict(good)]}, {}, {}, []
+    )
+    assert own["failures"] == [] and "OBS-e" not in own["dangling"]
+    cited = ra.audit(_chain_ledger("PRED-c", ["OBS-e"], good), {}, {}, [])
+    assert cited["failures"] == []
+
+
+def test_legacy_e_rule_is_unchanged_for_ungated_kinds():
+    """R1 is scoped to gated claim kinds: a non-gated, non-open-state kind (here FIT-) still
+    grounds on provenance E."""
+    fit = dict(id="FIT-e", provenance="E", status="coherent", prediction_chain=[])
+    assert ra.anchor_grounds("FIT-e", fit)
+    assert (
+        ra.audit(_chain_ledger("PRED-c", ["FIT-e"], fit), {}, {}, [])["failures"] == []
+    )
+
+
+def test_path_through_conj_dangles_even_when_the_step_beyond_grounds():
+    res = ra.audit(_through_conj_ledger(), {}, {}, [])
+    assert _fails(res, "PRED-q")
+    assert "open-state record" in res["dangling"]["PRED-q"][0]
+    # and it is not counted as grounded by the report-only grade either
+    assert "PRED-q" not in {o for o, _, _ in res["algebra_grounded"]}
+    # an E-tagged open-state record is never a terminal either
+    for p in ("CONJ-", "FLAG-", "HYP-", "OPEN-"):
+        rec = dict(id=f"{p}e", provenance="E", status="coherent", prediction_chain=[])
+        assert not ra.anchor_grounds(f"{p}e", rec), p
+        res = ra.audit(_chain_ledger("PRED-c", [f"{p}e"], rec), {}, {}, [])
+        assert _fails(res, "PRED-c"), p
+
+
+def test_r1_r2_mutants_are_killed():
+    # (a) bare E grounds a gated claim again: the E-tagged OBS without a measurement kind
+    #     grounds, so the citing PRED passes silently
+    m = _load_mutant(_MUT_BARE_E)
+    bare = _e_obs(status="coherent")
+    assert m.anchor_grounds("OBS-e", bare)
+    assert (
+        m.audit(_chain_ledger("PRED-c", ["OBS-e"], bare), {}, {}, [])["failures"] == []
+    )
+    # (b) the walker passes through an open-state step: the CONJ path reaches PROOF-ok
+    m = _load_mutant(_MUT_OPEN_PASS_THROUGH)
+    assert m.audit(_through_conj_ledger(), {}, {}, [])["failures"] == []
+    # (c) `marginal` counted as dead: the live marginal claim escapes the gate
+    m = _load_mutant(_MUT_MARGINAL_DEAD)
+    led = _marginal_claim_ledger()
+    led["anchors"][0]["status"] = "marginal"
+    mres = m.audit(led, {}, {}, [])
+    assert not mres["gated_owner"]("INSIGHT-m") and mres["failures"] == []

@@ -1,6 +1,6 @@
 {
   "register_version": "1.0",
-  "description": "Issue #654 D1/D2 — shrink-only, issue-linked register for the root GATE and chain-to-root audit (scripts/root_audit.py). Enumerated by the audit's first run (2026-09-11, ledger v5.4.0): 3 roots sorting into no four-bucket exit + 2 smuggled roots (open_roots); 16 chain ids cited but never encoded + 18 derived chains (principles / DERIV-* / PRED-*) that do not terminate (chain_debt); 2026-09-14 (#658 review fixes): +11 ledger-declared derived claims (provenance_kind derivation / internal-compute) under non-DERIV/PRED prefixes; round-2 fix +4 chains whose only ground is a dead (killed/incoherent/refuted/falsified) anchor — PROOF-fano — surfaced once the walker stopped recursing through dead anchors. Every entry is a burn-down item on the clock with a tracking issue, not an allowlist. 2026-09-18 (PR #659 rebased onto #658): AXIOM-1 entry REMOVED — it now sorts into bucket-3 OPEN (decision_state open + a two-entry kill_condition list; trigger #647), the merge-order handoff both PRs declared. 2026-09-18 (encode PR, ruling bundle v0.7 applied): AXIOM-2 entry REMOVED — AXIOM-2 is re-rooted into retired_axioms (its content now POST-boundary-encoding + META-2 + DERIV-encoding-level); the six new roots (META-2, POST-boundary-encoding, POST-hosting, POST-observer-associativity, POST-observation, INTERP-holographic-boundary) all sort into bucket-3 OPEN with kill lists — no register entry needed. 2026-11-16 (QBP#655 encode PR): META-1 entry REMOVED — META-1 is reclassified out of the root population per qbp-oppenheimer's theory ruling (epistemic meta-principle, not a physical root; cited by nothing in the ledger) and re-encoded as WISDOM-change-is-constant in anchors[] (not a ROOT_LISTS key); the single-object meta_axiom top-level key is removed from the ledger (not schema-required). No register entry needed. 2026-12-12 (QBP#857 PR): DERIV-crystallisation-spectral-moments entry REMOVED — its REF terminator REF-spectral-action-principle is pinned and not untested, so it now grounds under the issue #857 per-kind terminal rules (chain_debt 23 -> 22). The REF terminal rule is now live, so PRED-willow-j's entry clears as soon as REF-method-tpd is pinned and its status moves off untested (its resolution text, written before the rule existed, is unchanged). Three entries were ADDED under the F1 ruling on that PR (a DEFN/CONV/WISDOM record with its own chain, or a theory/derivation/internal-compute kind, is walked and not terminal): PRED-profile-function-f0-f2-ratio, PRED-cutoff-scale-0p04-Planck and PRED-inv-alpha-GUT-16pi, which chain through WISDOM-003-there-is-only-f-u to the unverified PROOF-beta-function-3-times-7 (chain_debt 22 -> 25 with the removal above counted). The owners that newly dangle in report-only kinds are not carried by this register. 2026-12-23 (issue #656 section C, the gate half of qbp-oppenheimer's per-kind ruling, issuecomment-7317538844): INSIGHT-, OBS-, COMP-, CONSTRAINT- and QBP-POS- anchors are claims and are now GATED like DERIV-/PRED-, so the owners of those kinds that dangle are no longer report-only. One itemised entry per newly failing owner is ADDED in the same commit, each with its dangling point: honest debt made visible by the ruling, not a baseline raise.",
+  "description": "Issue #654 D1/D2 — shrink-only, issue-linked register for the root GATE and chain-to-root audit (scripts/root_audit.py). Enumerated by the audit's first run (2026-09-11, ledger v5.4.0): 3 roots sorting into no four-bucket exit + 2 smuggled roots (open_roots); 16 chain ids cited but never encoded + 18 derived chains (principles / DERIV-* / PRED-*) that do not terminate (chain_debt); 2026-09-14 (#658 review fixes): +11 ledger-declared derived claims (provenance_kind derivation / internal-compute) under non-DERIV/PRED prefixes; round-2 fix +4 chains whose only ground is a dead (killed/incoherent/refuted/falsified) anchor — PROOF-fano — surfaced once the walker stopped recursing through dead anchors. Every entry is a burn-down item on the clock with a tracking issue, not an allowlist. 2026-09-18 (PR #659 rebased onto #658): AXIOM-1 entry REMOVED — it now sorts into bucket-3 OPEN (decision_state open + a two-entry kill_condition list; trigger #647), the merge-order handoff both PRs declared. 2026-09-18 (encode PR, ruling bundle v0.7 applied): AXIOM-2 entry REMOVED — AXIOM-2 is re-rooted into retired_axioms (its content now POST-boundary-encoding + META-2 + DERIV-encoding-level); the six new roots (META-2, POST-boundary-encoding, POST-hosting, POST-observer-associativity, POST-observation, INTERP-holographic-boundary) all sort into bucket-3 OPEN with kill lists — no register entry needed. 2026-11-16 (QBP#655 encode PR): META-1 entry REMOVED — META-1 is reclassified out of the root population per qbp-oppenheimer's theory ruling (epistemic meta-principle, not a physical root; cited by nothing in the ledger) and re-encoded as WISDOM-change-is-constant in anchors[] (not a ROOT_LISTS key); the single-object meta_axiom top-level key is removed from the ledger (not schema-required). No register entry needed. 2026-12-12 (QBP#857 PR): DERIV-crystallisation-spectral-moments entry REMOVED — its REF terminator REF-spectral-action-principle is pinned and not untested, so it now grounds under the issue #857 per-kind terminal rules (chain_debt 23 -> 22). The REF terminal rule is now live, so PRED-willow-j's entry clears as soon as REF-method-tpd is pinned and its status moves off untested (its resolution text, written before the rule existed, is unchanged). Three entries were ADDED under the F1 ruling on that PR (a DEFN/CONV/WISDOM record with its own chain, or a theory/derivation/internal-compute kind, is walked and not terminal): PRED-profile-function-f0-f2-ratio, PRED-cutoff-scale-0p04-Planck and PRED-inv-alpha-GUT-16pi, which chain through WISDOM-003-there-is-only-f-u to the unverified PROOF-beta-function-3-times-7 (chain_debt 22 -> 25 with the removal above counted). The owners that newly dangle in report-only kinds are not carried by this register. 2026-12-23 (issue #656 section C, the gate half of qbp-oppenheimer's per-kind ruling, issuecomment-7317538844): INSIGHT-, OBS-, COMP-, CONSTRAINT- and QBP-POS- anchors are claims and are now GATED like DERIV-/PRED-, so the owners of those kinds that dangle are no longer report-only. One itemised entry per newly failing owner is ADDED in the same commit, each with its dangling point: honest debt made visible by the ruling, not a baseline raise. Same PR, fix round (qbp-oppenheimer rulings R1 and R2, issuecomment-7977608262): a gated claim kind grounds itself only under the MEAS rule, never on a bare provenance E; an open-state record (CONJ/FLAG/HYP/OPEN) is never a terminal or a pass-through. No owner newly fails on the live ledger; the `paths` of the registered owners whose path now ends at an open-state CONJ step are updated to the new dangling point, and no entry is added or removed.",
   "policy": "SHRINK-ONLY. root_audit.py HARD-FAILS if: (1) any root sorts into no bucket, or any root-prefixed id lives outside the root lists, and is NOT listed in open_roots (a NEW unforced root — blocked: you cannot add a root without forcing it, killing it, or filing its issue); (2) any chain id fails to resolve, or any derived chain fails to terminate, and is NOT listed in chain_debt; (3) any listed entry is now fixed (the root sorts, the id resolves, the chain terminates) — remove the stale entry. Adding an entry is a visible, reviewed commit to this file with a tracking issue — NEVER a CI-driven or reflexive green-making step. GROWTH IS A REVIEW GATE, NOT A MACHINE GATE: the script cannot tell a new entry from an old one, so a same-commit root+entry passes the machine and is caught by the human reviewer (the register diff is in the PR); the machine enforces shrink-only staleness, resolution and issue-linking (the silent baseline raise is what defeated the FAULT-S4-005 ratchet; PATTERN-02). Entries carry no counts and no baseline: the population is itemised.",
   "open_roots": [],
   "chain_debt": [
@@ -55,7 +55,7 @@
       "kind": "dangling-derived-chain",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
       "paths": [
-        "DERIV-vaidya-accreting-horizon-spacelike -> CONJ-condensed-math-for-transition-state -> INSIGHT-condensed-math-deferred (empty prediction_chain)"
+        "DERIV-vaidya-accreting-horizon-spacelike -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
       "resolution": "supply the derivation chain to {root | PROOF | MEAS | experimental anchor} or KILL the claim",
       "added": "2026-09-11",
@@ -66,7 +66,7 @@
       "kind": "dangling-derived-chain",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
       "paths": [
-        "DERIV-hubble-half-entropy-factor -> CONJ-condensed-math-for-transition-state -> INSIGHT-condensed-math-deferred (empty prediction_chain)"
+        "DERIV-hubble-half-entropy-factor -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
       "resolution": "supply the derivation chain to {root | PROOF | MEAS | experimental anchor} or KILL the claim",
       "added": "2026-09-11",
@@ -209,7 +209,7 @@
       "kind": "dangling-derived-chain (provenance_kind derivation/internal-compute)",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
       "paths": [
-        "INSIGHT-echo-harmony-z2 -> CONJ-condensed-math-for-transition-state -> INSIGHT-condensed-math-deferred (empty prediction_chain)"
+        "INSIGHT-echo-harmony-z2 -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
       "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
       "added": "2026-09-14",
@@ -220,7 +220,7 @@
       "kind": "dangling-derived-chain (provenance_kind derivation/internal-compute)",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
       "paths": [
-        "INSIGHT-resonance-vs-amplification-scale-invariance -> INSIGHT-echo-harmony-z2 -> CONJ-condensed-math-for-transition-state -> INSIGHT-condensed-math-deferred (empty prediction_chain)"
+        "INSIGHT-resonance-vs-amplification-scale-invariance -> INSIGHT-echo-harmony-z2 -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
       "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
       "added": "2026-09-14",
@@ -231,7 +231,7 @@
       "kind": "dangling-derived-chain (provenance_kind derivation/internal-compute)",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
       "paths": [
-        "INSIGHT-threshold-transition-new-stable-state -> INSIGHT-resonance-vs-amplification-scale-invariance -> INSIGHT-echo-harmony-z2 -> CONJ-condensed-math-for-transition-state -> INSIGHT-condensed-math-deferred (empty prediction_chain)"
+        "INSIGHT-threshold-transition-new-stable-state -> INSIGHT-resonance-vs-amplification-scale-invariance -> INSIGHT-echo-harmony-z2 -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
       "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
       "added": "2026-09-14",
@@ -242,7 +242,7 @@
       "kind": "dangling-derived-chain (provenance_kind derivation/internal-compute)",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
       "paths": [
-        "INSIGHT-s2-dirac-eta-vanishes -> CONJ-condensed-math-for-transition-state -> INSIGHT-condensed-math-deferred (empty prediction_chain)"
+        "INSIGHT-s2-dirac-eta-vanishes -> CONJ-condensed-math-for-transition-state (open-state record: grounds nothing, not a pass-through)"
       ],
       "resolution": "supply a derivation chain to a LIVE {root | PROOF | MEAS | experimental anchor} (a killed/incoherent/refuted terminator grounds nothing) or KILL the claim",
       "added": "2026-09-14",
@@ -397,9 +397,9 @@
       "kind": "dangling-derived-chain",
       "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
       "paths": [
-        "INSIGHT-direct-gamma-fixed-ratio-generic -> CONJ-vconstants-keystone -> INSIGHT-crystallisation-ssb-ingredients (empty prediction_chain)"
+        "INSIGHT-direct-gamma-fixed-ratio-generic -> CONJ-vconstants-keystone (open-state record: grounds nothing, not a pass-through)"
       ],
-      "resolution": "dangles because its chain runs through CONJ-vconstants-keystone to INSIGHT-crystallisation-ssb-ingredients, whose own chain is empty; supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
+      "resolution": "dangles at open-state CONJ-vconstants-keystone (an open question grounds nothing and is not a pass-through, issue #656 ruling R2); supply a derivation chain to a grounding terminal (root, input, or an anchor passing its kind's rule) or KILL the claim (gated since issue #656 section C: this kind is a claim)",
       "added": "2026-12-23",
       "added_by": "qbp-oppenheimer (issue #656 section C gate PR)"
     },

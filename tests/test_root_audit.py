@@ -79,9 +79,17 @@ def _ledger():
         "anchors": [
             dict(_anchor("PROOF-x", []), proof_state="verified"),
             dict(_anchor("MEAS-y", ["DERIV-b"], prov="E"), status="coherent"),
-            _anchor("OBS-z", [], prov="E"),
+            # an OBS grounds itself only under the MEAS rule (issue #656 ruling R1): a bare
+            # provenance E is not enough, so it also carries a measurement kind + forcing status
+            dict(
+                _anchor("OBS-z", [], prov="E"),
+                provenance_kind="experiment",
+                status="coherent",
+            ),
             _anchor("PRED-p", ["DERIV-b", "OBS-z"]),
-            _anchor("INSIGHT-i", []),
+            _anchor(
+                "HYP-i", []
+            ),  # open-state: INSIGHT is gated since issue #656 section C
             _anchor("FLAG-t", []),
             _anchor("DERIV-y", ["PROOF-x"]),
             dict(_anchor("FLAG-dead", []), status="incoherent"),
@@ -100,9 +108,10 @@ def test_buckets_and_unsorted():
     assert b["META-1"] is None and b["AXIOM-1"] is None
     unsorted = [f for f in res["failures"] if f.startswith("UNSORTED ROOT")]
     assert {f.split()[2] for f in unsorted} == {"META-1", "AXIOM-1"}
-    # INSIGHT with an empty chain is reported, never gated (no derivation obligation)
-    assert not any("INSIGHT-i" in f for f in res["failures"])
-    assert res["ungated_dangling"]["INSIGHT"] == 1
+    # an open-state HYP with an empty chain is reported, never gated (no derivation
+    # obligation); INSIGHT is a gated claim kind since issue #656 section C
+    assert not any("HYP-i" in f for f in res["failures"])
+    assert res["ungated_dangling"]["HYP"] == 1
 
 
 def test_register_is_the_only_escape_and_is_shrink_only():
@@ -153,7 +162,7 @@ def test_forced_by_must_resolve_and_be_proof_or_meas():
     assert any(
         "POST-forced" in x and "do not resolve" in x for x in _run(L)["failures"]
     )
-    L["axioms"][3]["forced_by"] = ["INSIGHT-i"]
+    L["axioms"][3]["forced_by"] = ["HYP-i"]
     assert any("POST-forced" in x and "not a forcing" in x for x in _run(L)["failures"])
 
 
@@ -379,7 +388,7 @@ def test_dead_anchors_ground_and_force_nothing():
     assert any(x.startswith("CHAIN DANGLING DERIV-via-dead") for x in f)
     # an experimental anchor that is refuted is not a terminator either
     L = _ledger()
-    L["anchors"][2]["status"] = "refuted"  # OBS-z (provenance E)
+    L["anchors"][2]["status"] = "refuted"  # OBS-z (experiment, was coherent)
     L["anchors"].append(_anchor("PRED-via-refuted", ["OBS-z"]))
     assert any(
         x.startswith("CHAIN DANGLING PRED-via-refuted") for x in _run(L)["failures"]

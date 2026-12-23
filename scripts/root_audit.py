@@ -50,8 +50,14 @@ verified`; MEAS-* a measurement provenance_kind and a forcing status; REF-/EXT-/
 pinned `measured_source` (REF/EXT also a status other than `untested`) and no declared
 derived-claim kind; DEFN-/CONV-/WISDOM- a non-empty `description`, no chain of its own and no
 derivation/internal-compute kind (WISDOM: also not theory), i.e. a bare definition. See `anchor_grounds`.
+Issue #656 ruling R1 (qbp-oppenheimer, issuecomment-7977608262): an anchor in a GATED claim
+kind (GATED_CHAIN_PREFIXES) does NOT ground on a bare `provenance: "E"` tag; it grounds itself
+only under the MEAS rule (a measurement provenance_kind AND a forcing status), fail-closed. The
+legacy E rule is unchanged for kinds outside that set.
 A dead anchor grounds nothing AND ends the path: the walker never recurses
-through it, so a chain whose only ground is a dead anchor is DANGLING. A seen-set on the current path catches cycles (A→B→A
+through it, so a chain whose only ground is a dead anchor is DANGLING. Issue #656 ruling R2: an
+open-state record (CONJ-, FLAG-, HYP-, OPEN-) is likewise never a terminal and never a
+pass-through: a path that reaches one DANGLES at it, whatever lies beyond it. A seen-set on the current path catches cycles (A→B→A
 fails, never loops).
   * RESOLUTION is gated for EVERY chain: an id that is not in the ledger HARD-FAILS
     unless the missing id is listed in the register's `chain_debt`.
@@ -67,9 +73,8 @@ fails, never loops).
     EXT, INST, DEFN, CONV, WISDOM; they ground by their own rule, see anchor_grounds, else
     they are walked and reported). Prefixes outside the ruling's table (FIT, PARTIAL, Q27,
     Q28) are a prefix-policy gap routed to issue #722 and stay reported until it rules.
-    The ruling's "an open-state record grounds nothing" (citing one as a ground is
-    dangling) is NOT enforced here yet: the walker still recurses through a CONJ/FLAG/HYP/
-    OPEN step. The moment a kind is report-only to tolerate its debt, that is PATTERN-02.
+    An open-state record also grounds nothing for anyone else: citing one as a ground
+    dangles at it (ruling R2, enforced by walk_chain). The moment a kind is report-only to tolerate its debt, that is PATTERN-02.
     A terminal owner (PROOF/MEAS/experimental) is self-grounding: its own chain is checked
     for resolution only.
 Ledger-only: reads the JSON, never proofs/**, never cross-repo — the intra-QBP C3
@@ -107,6 +112,11 @@ TERMINAL_ANCHOR_PREFIXES = ("PROOF-", "MEAS-")
 #                            `description`, no `prediction_chain` of its own, and no derivation /
 #                            internal-compute `provenance_kind` (WISDOM also not `theory`: it
 #                            states claims; a `theory` tag on a DEFN/CONV is vocabulary). F1, PR #882
+#   gated claim kinds        (GATED_CHAIN_PREFIXES: DERIV, PRED, INSIGHT, OBS, COMP, CONSTRAINT,
+#                            QBP-POS) terminal only under the MEAS rule: a measurement
+#                            provenance_kind AND a forcing status. A bare `provenance: "E"` tag is
+#                            an assertion, not evidence (issue #656 ruling R1)
+#   CONJ-, FLAG-, HYP-, OPEN- never terminal, and never a pass-through (issue #656 ruling R2)
 #   any other kind           terminal only on `provenance: "E"` (the legacy experimental-fact rule)
 # A dead status (DEAD_STATUSES) is never terminal, whatever the kind.
 MEASUREMENT_PROVENANCE_KINDS = ("experiment",)
@@ -131,6 +141,8 @@ GATED_CHAIN_PREFIXES = (
     "CONSTRAINT-",
     "QBP-POS-",
 )
+# Issue #656 ruling R2: open-state records ground nothing and are not walked through.
+OPEN_STATE_PREFIXES = ("CONJ-", "FLAG-", "HYP-", "OPEN-")
 GATED_PROVENANCE_KINDS = (
     "derivation",
     "internal-compute",
@@ -443,15 +455,21 @@ def _pinned_source(a):
     )
 
 
+def meets_meas_rule(a):
+    """The MEAS rule: a measurement provenance_kind AND a forcing status (fail-closed). Used for
+    MEAS-* and, by issue #656 ruling R1, for every gated claim kind."""
+    return (
+        a.get("provenance_kind") in MEASUREMENT_PROVENANCE_KINDS
+        and a.get("status") in FORCING_STATUSES
+    )
+
+
 def anchor_grounds(node, a):
     """Can the LIVE anchor `node` ground a chain? The per-kind rules above; fail closed."""
     if node.startswith("PROOF-"):
         return a.get("proof_state") == "verified"
     if node.startswith("MEAS-"):
-        return (
-            a.get("provenance_kind") in MEASUREMENT_PROVENANCE_KINDS
-            and a.get("status") in FORCING_STATUSES
-        )
+        return meets_meas_rule(a)
     if node.startswith(PINNED_SOURCE_KINDS):
         if a.get("provenance_kind") in GATED_PROVENANCE_KINDS:
             # a record that DECLARES itself a derived claim (derivation / internal-compute)
@@ -480,6 +498,12 @@ def anchor_grounds(node, a):
             return False
         d = a.get("description")
         return isinstance(d, str) and bool(d.strip())
+    if node.startswith(OPEN_STATE_PREFIXES):
+        return False  # issue #656 ruling R2: an open question grounds nothing
+    if node.startswith(GATED_CHAIN_PREFIXES):
+        # issue #656 ruling R1: a claim kind grounds itself only under the MEAS rule; a bare
+        # `provenance: "E"` tag does not ground it (fail-closed)
+        return meets_meas_rule(a)
     return a.get("provenance") == "E"
 
 
@@ -502,7 +526,11 @@ def chain_terminators(
                 visit(n, path + [node])
             return
         a = anchors.get(node)
-        if a is not None and a.get("status") not in DEAD_STATUSES:
+        if (
+            a is not None
+            and a.get("status") not in DEAD_STATUSES
+            and not node.startswith(OPEN_STATE_PREFIXES)
+        ):
             for n in _as_list(a.get("prediction_chain")):
                 if n != node:
                     visit(n, path + [node])
@@ -572,6 +600,14 @@ def walk_chain(owner, start_ids, roots, principles, anchors, inputs_ids=frozense
                 dangling.append(
                     " -> ".join(path + [node])
                     + f" (dead anchor, status {anchors[node].get('status')}: grounds nothing)"
+                )
+                return
+            if node.startswith(OPEN_STATE_PREFIXES):
+                # issue #656 ruling R2: an open-state step ends the path as dangling; the
+                # walker never recurses through an open question
+                dangling.append(
+                    " -> ".join(path + [node])
+                    + " (open-state record: grounds nothing, not a pass-through)"
                 )
                 return
             nxt = [
@@ -987,6 +1023,13 @@ def write_report(res, path, ledger_path, register_path):
         "| DEFN-*, CONV-*, WISDOM-* | a BARE definition: non-empty `description`, no `prediction_chain` of its own, no "
         f"{'/'.join(DEFN_CONV_NOT_BARE_KINDS)} `provenance_kind` (WISDOM also not "
         "`theory`); otherwise it is walked |",
+        "| gated claim kinds ("
+        + ", ".join(f"{p}*" for p in GATED_CHAIN_PREFIXES)
+        + ") | the MEAS rule: a measurement `provenance_kind` AND a forcing status; a bare "
+        "`provenance: E` does not ground them (issue #656 R1) |",
+        "| "
+        + ", ".join(f"{p}*" for p in OPEN_STATE_PREFIXES)
+        + " | never; a path that reaches one dangles at it (issue #656 R2) |",
         "| any other kind | `provenance: E` (legacy experimental-fact rule) |",
         "",
         "Every rule fails closed (a missing field means not terminal) and a dead status grounds "
