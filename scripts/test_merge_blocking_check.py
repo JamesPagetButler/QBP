@@ -4084,7 +4084,11 @@ def _skip(reason):
     self-test) print SKIP and let the caller return."""
     if "pytest" in sys.modules:
         sys.modules["pytest"].skip(reason)
+    _SKIPPED.append(reason)  # counted in the plain runner's summary line
     print(f"SKIP: {reason}")
+
+
+_SKIPPED: list = []
 
 
 def _load_pre875_check(tmp):
@@ -4308,15 +4312,527 @@ def test_875_f1_mutant_pre_fix_pyyaml_step_is_killed():
             assert _judge_head_code_violations(mut, judges), (jid, new)
 
 
+# ---- #875 N1 (Red Team round 2, PR #887): ALLOWLIST PIN of both judge jobs ------
+# The denylist above (`_judge_head_code_violations`) is a second layer only: it
+# cannot see an absolute interpreter path, `..` traversal, `-c 'exec(open(…))'`,
+# bash/sh/make/./ of a head file, BASH_ENV / LD_PRELOAD via $GITHUB_ENV or `env:`,
+# a local or setup-python action, or `shell: python`.  The pin below holds the
+# EXACT text of every step of both judge jobs (and the workflow's trigger,
+# permissions, concurrency and top-level keys), so ANY edit to a judge job fails
+# here until the pin is updated in the same visible diff.
+#
+# REVIEWER DUTY when JUDGE_PIN changes: re-read every changed step for head code
+# (the judge's cwd is the PR HEAD checkout): any interpreter / shell / make /
+# ./ call of a head path, `..` out of base/ or $SRC_DIR, exec/runpy/import of a
+# cwd file, env that a shell or the loader reads (BASH_ENV, ENV, LD_*, PYTHON*),
+# writes to $GITHUB_ENV / $GITHUB_PATH, any `uses:` other than actions/checkout,
+# any `shell:`, `working-directory:` or `continue-on-error:`.
+# Regenerate: python3 -c 'import sys; sys.path.insert(0, "scripts");
+#   import test_merge_blocking_check as t, json;
+#   print(json.dumps(t._judge_pin_view(), indent=1, ensure_ascii=False, sort_keys=True))'
+
+JUDGE_STEP_KEYS = frozenset({"name", "id", "if", "run", "env", "uses", "with"})
+JUDGE_JOB_KEYS = frozenset({"name", "runs-on", "steps"})
+JUDGE_CHECKOUT = "actions/checkout@v4"
+
+
+def _judge_pin_view(wf=None):
+    """Canonical, diff-friendly view: workflow header + both judge jobs, every
+    `run:` split into lines."""
+    import copy
+
+    import yaml
+
+    if wf is None:
+        wf = yaml.safe_load(open(WORKFLOW, encoding="utf-8"))
+    wf = copy.deepcopy(wf)
+    jobs, judges = wf["jobs"], ("merge-blocking-boxes", "beekeeper-merge-authorized")
+    view = {
+        "top_level_keys": sorted(str(k) for k in wf),
+        "name": wf.get("name"),
+        "on": wf.get("on", wf.get(True)),
+        "permissions": wf.get("permissions"),
+        "concurrency": wf.get("concurrency"),
+        "job_ids": sorted(jobs),
+        "jobs": {},
+    }
+    for jid in judges:
+        job = jobs.get(jid)
+        if isinstance(job, dict):
+            for st in job.get("steps") or []:
+                if isinstance(st, dict) and isinstance(st.get("run"), str):
+                    st["run"] = st["run"].split("\n")
+        view["jobs"][jid] = job
+    return view
+
+
+def _judge_pin_violations(wf=None):
+    """None when both judge jobs match JUDGE_PIN exactly and pass the structural
+    allowlist; else a readable report (unified diff of the canonical view)."""
+    import difflib
+
+    view = _judge_pin_view(wf)
+    problems = []
+    for jid, job in view["jobs"].items():
+        if not isinstance(job, dict):
+            problems.append(f"{jid}: job missing")
+            continue
+        extra = set(job) - JUDGE_JOB_KEYS
+        if extra:
+            problems.append(f"{jid}: job keys beyond the allowlist: {sorted(extra)}")
+        for i, st in enumerate(job.get("steps") or []):
+            extra = set(st) - JUDGE_STEP_KEYS
+            if extra:
+                problems.append(
+                    f"{jid} step {i}: keys beyond the allowlist: {sorted(extra)}"
+                )
+            if "uses" in st and st["uses"] != JUDGE_CHECKOUT:
+                problems.append(
+                    f"{jid} step {i}: uses {st['uses']!r} (only {JUDGE_CHECKOUT})"
+                )
+    for k in ("env", "defaults"):
+        if k in view["top_level_keys"]:
+            problems.append(f"workflow-level `{k}:` reaches the judge jobs")
+    dump = lambda v: json.dumps(v, indent=1, ensure_ascii=False, sort_keys=True)
+    want, got = dump(JUDGE_PIN), dump(view)
+    if want != got:
+        diff = "\n".join(
+            difflib.unified_diff(
+                want.splitlines(),
+                got.splitlines(),
+                "JUDGE_PIN",
+                "workflow",
+                lineterm="",
+            )
+        )
+        problems.append("judge jobs differ from JUDGE_PIN:\n" + diff)
+    return "\n".join(problems) or None
+
+
+def test_875_n1_judge_jobs_match_the_allowlist_pin():
+    v = _judge_pin_violations()
+    assert v is None, v + "\n(update JUDGE_PIN in the same diff; see REVIEWER DUTY)"
+    # second layer stays: every python call isolated
+    jobs, judges = _judge_jobs()
+    assert _judge_head_code_violations(jobs, judges) == []
+
+
+# Red Team's evade vectors (round 2, scratchpad evade.py) plus the obvious
+# siblings: each inserted / applied to EITHER judge job must break the pin.
+N1_EVADE_RUNS = (
+    "/usr/bin/python3 scripts/evil.py",
+    "PY=python3; $PY scripts/evil.py",
+    "bash scripts/evil.sh",
+    "sh ./evil.sh",
+    "./scripts/evil",
+    "python3 -I base/../scripts/evil.py",
+    'python3 -I "$SRC_DIR/../scripts/evil.py"',
+    "python3 -I -c 'import runpy; runpy.run_path(\"evil.py\")'",
+    "python3 -I -c 'exec(open(\"evil.py\").read())'",
+    'echo "BASH_ENV=./evil.sh" >> "$GITHUB_ENV"',
+    'echo "LD_PRELOAD=./evil.so" >> "$GITHUB_ENV"',
+    'echo "$PWD/scripts" >> "$GITHUB_PATH"',
+    "make -f evil.mk",
+    "python3 -I -m evil",
+    "python3 -c 'import yaml'",
+)
+N1_EVADE_STEPS = (
+    {"uses": "./.github/actions/evil"},
+    {
+        "uses": "actions/setup-python@v5",
+        "with": {"python-version-file": ".python-version"},
+    },
+    {"name": "x", "shell": "python {0}", "run": "import yaml"},
+    {"name": "x", "run": "echo hi", "env": {"BASH_ENV": "./evil.sh"}},
+    {"name": "x", "run": "echo hi", "working-directory": "scripts"},
+)
+
+
+def _n1_mutants():
+    """(label, mutated workflow dict) for every evade vector × judge job."""
+    import copy
+
+    import yaml
+
+    wf = yaml.safe_load(open(WORKFLOW, encoding="utf-8"))
+    out = []
+    for jid in ("merge-blocking-boxes", "beekeeper-merge-authorized"):
+        for run_ in N1_EVADE_RUNS:
+            for where in ("insert", "append-to-verdict"):
+                m = copy.deepcopy(wf)
+                steps = m["jobs"][jid]["steps"]
+                if where == "insert":
+                    steps.insert(-1, {"name": "x", "run": run_})
+                else:  # hidden inside an existing, pinned step
+                    steps[-1]["run"] = run_ + "\n" + steps[-1]["run"]
+                out.append((f"{jid}/{where}: {run_}", m))
+        for st in N1_EVADE_STEPS:
+            m = copy.deepcopy(wf)
+            m["jobs"][jid]["steps"].insert(-1, copy.deepcopy(st))
+            out.append((f"{jid}/step: {st}", m))
+        # env / shell at job level, a continue-on-error verdict, a changed checkout
+        for key, val in (
+            ("env", {"BASH_ENV": "./evil.sh"}),
+            ("defaults", {"run": {"shell": "python {0}"}}),
+            ("container", "ubuntu"),
+        ):
+            m = copy.deepcopy(wf)
+            m["jobs"][jid][key] = val
+            out.append((f"{jid}/job {key}", m))
+        m = copy.deepcopy(wf)
+        m["jobs"][jid]["steps"][-1]["continue-on-error"] = True
+        out.append((f"{jid}/continue-on-error verdict", m))
+        m = copy.deepcopy(wf)
+        m["jobs"][jid]["steps"][1]["with"][
+            "ref"
+        ] = "${{ github.event.pull_request.head.sha }}"
+        out.append((f"{jid}/base checkout points at head", m))
+    for key, val in (
+        ("env", {"BASH_ENV": "./evil.sh"}),
+        ("defaults", {"run": {"shell": "python {0}"}}),
+    ):
+        m = copy.deepcopy(wf)
+        m[key] = val
+        out.append((f"workflow {key}", m))
+    m = copy.deepcopy(wf)
+    m["on"] = {"pull_request_target": {"types": ["opened"]}}
+    m.pop(True, None)
+    out.append(("trigger pull_request_target", m))
+    m = copy.deepcopy(wf)
+    m["permissions"] = {"contents": "write", "pull-requests": "write"}
+    out.append(("write permissions", m))
+    return out
+
+
+def test_875_n1_every_evade_vector_breaks_the_pin():
+    muts = _n1_mutants()
+    assert len(muts) >= 2 * (2 * len(N1_EVADE_RUNS) + len(N1_EVADE_STEPS)), len(muts)
+    survivors = [label for label, wf in muts if _judge_pin_violations(wf) is None]
+    assert survivors == [], f"pin mutants SURVIVED: {survivors}"
+    # and the report is readable: a unified diff naming the inserted text
+    label, wf = muts[0]
+    assert "+" in _judge_pin_violations(wf) and "evil" in _judge_pin_violations(wf)
+
+
+def test_875_n1_structural_allowlist_alone_catches_new_keys_and_actions():
+    """Even with the pin regenerated to match (a reviewer waved it through), the
+    structural layer still rejects foreign actions, shell/working-directory/
+    continue-on-error keys and workflow/job-level env."""
+    global JUDGE_PIN
+    real = JUDGE_PIN
+    try:
+        for label, wf in _n1_mutants():
+            if not any(
+                w in label
+                for w in (
+                    "step: {'uses'",
+                    "shell",
+                    "working-directory",
+                    "job env",
+                    "job defaults",
+                    "job container",
+                    "continue-on-error",
+                    "workflow env",
+                    "workflow defaults",
+                )
+            ):
+                continue
+            JUDGE_PIN = json.loads(json.dumps(_judge_pin_view(wf)))
+            assert _judge_pin_violations(wf) is not None, label
+    finally:
+        JUDGE_PIN = real
+
+
+JUDGE_PIN = json.loads(r"""
+{
+ "concurrency": {
+  "cancel-in-progress": true,
+  "group": "merge-blocking-boxes-${{ github.event.pull_request.number }}"
+ },
+ "job_ids": [
+  "beekeeper-merge-authorized",
+  "merge-blocking-boxes",
+  "merge-blocking-head-selftest"
+ ],
+ "jobs": {
+  "beekeeper-merge-authorized": {
+   "name": "Beekeeper: merge authorized",
+   "runs-on": "ubuntu-latest",
+   "steps": [
+    {
+     "uses": "actions/checkout@v4"
+    },
+    {
+     "uses": "actions/checkout@v4",
+     "with": {
+      "path": "base",
+      "ref": "${{ github.event.pull_request.base.sha }}"
+     }
+    },
+    {
+     "id": "src",
+     "name": "Select the verdict source (base selector only — never a head script, F1 PR",
+     "run": [
+      "set -euo pipefail",
+      "SEL=base/scripts/merge_blocking_verdict_source.py",
+      "[ -f \"$SEL\" ] || { echo \"::error::base selector missing — refusing to run a head copy\"; exit 1; }",
+      "python3 -I \"$SEL\" --base base --head .",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "if": "steps.src.outputs.source == 'base'",
+     "name": "Self-test the base copy (the judge must pass its own fixtures before it judges)",
+     "run": [
+      "set -euo pipefail",
+      "for t in test_pr_merge_blocking_boxes test_merge_blocking_check; do",
+      "  if [ -f \"$SRC_DIR/scripts/$t.py\" ]; then",
+      "    python3 -I \"$SRC_DIR/scripts/$t.py\"",
+      "  else",
+      "    echo \"::warning::$SRC_DIR/scripts/$t.py absent on the base — base self-test skipped\"",
+      "  fi",
+      "done",
+      ""
+     ]
+    },
+    {
+     "name": "Require PyYAML (H3, PR",
+     "run": [
+      "python3 -I -c 'import yaml' || { echo \"::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows\"; exit 1; }",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "GH_TOKEN": "${{ github.token }}",
+      "PR": "${{ github.event.pull_request.number }}",
+      "REPO": "${{ github.repository }}"
+     },
+     "name": "Fetch the PR body (latest, via API — not the event snapshot)",
+     "run": [
+      "set -euo pipefail",
+      "gh api \"repos/$REPO/pulls/$PR\" --jq '.body // \"\"' > /tmp/body.md",
+      "echo \"body: $(wc -c < /tmp/body.md) bytes for PR #$PR\"",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "GH_TOKEN": "${{ github.token }}",
+      "PR": "${{ github.event.pull_request.number }}",
+      "REPO": "${{ github.repository }}",
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "id": "scope",
+     "name": "Fetch the PR labels and changed files (#835 scope guard; latest, via API)",
+     "run": [
+      "set -euo pipefail",
+      "labels=$(gh api \"repos/$REPO/pulls/$PR\" --jq '[.labels[].name] | join(\",\")')",
+      "echo \"labels=$labels\" >> \"$GITHUB_OUTPUT\"",
+      "# paginated REST (gh pr view --json files caps at 100 files — K10); fail closed on mismatch.",
+      "# One TSV row per changed file: filename + previous_filename (set only on a rename),",
+      "# so a file renamed OUT of a theory path is still seen (F1 on PR #838).",
+      "gh api \"repos/$REPO/pulls/$PR/files?per_page=100\" --paginate \\",
+      "  --jq '.[] | [.filename, (.previous_filename // \"\")] | @tsv' > /tmp/files.tsv",
+      "n_api=$(grep -c . /tmp/files.tsv || true)   # entries, not paths (renames add a path)",
+      "tr '\\t' '\\n' < /tmp/files.tsv | grep -v '^$' > /tmp/changed.txt || true",
+      "n_pr=$(gh api \"repos/$REPO/pulls/$PR\" --jq .changed_files)",
+      "if [ \"$n_pr\" -gt 3000 ]; then",
+      "  echo \"::warning::PR has $n_pr changed files; the files API caps at 3000 — treated as theory-bearing (when in doubt, theory)\"",
+      "  echo \"proofs/__enumeration_incomplete__\" >> /tmp/changed.txt",
+      "elif [ \"$n_api\" != \"$n_pr\" ]; then",
+      "  echo \"::error::changed-file enumeration mismatch (api=$n_api, pr=$n_pr) — failing closed\"; exit 1",
+      "fi",
+      "echo \"labels=[$labels] changed=$n_api\"",
+      "if grep -q -- '--changed-file' \"$SRC_DIR/scripts/merge_blocking_check.py\"; then",
+      "  echo \"supported=1\" >> \"$GITHUB_OUTPUT\"",
+      "else",
+      "  echo \"::warning::judging copy predates the #835 scope guard — scope flags not passed\"",
+      "  echo \"supported=\" >> \"$GITHUB_OUTPUT\"",
+      "fi",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "LABELS": "${{ steps.scope.outputs.labels }}",
+      "SCOPE": "${{ steps.scope.outputs.supported }}",
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "name": "Beekeeper: merge authorized (red until the merge-authorized box is ticked)",
+     "run": [
+      "set -euo pipefail",
+      "if ! grep -q -- '--merge-authorized' \"$SRC_DIR/scripts/merge_blocking_check.py\"; then",
+      "  echo \"::warning::judging copy predates #875 (no --merge-authorized mode) — not judged here; its Merge-blocking boxes still counts the merge-authorized box\"",
+      "  exit 0",
+      "fi",
+      "python3 -I \"$SRC_DIR/scripts/merge_blocking_check.py\" --merge-authorized --body-file /tmp/body.md ${SCOPE:+\"--labels=$LABELS\" --changed-file=/tmp/changed.txt --head-root=.}",
+      ""
+     ]
+    }
+   ]
+  },
+  "merge-blocking-boxes": {
+   "name": "Merge-blocking boxes",
+   "runs-on": "ubuntu-latest",
+   "steps": [
+    {
+     "uses": "actions/checkout@v4"
+    },
+    {
+     "uses": "actions/checkout@v4",
+     "with": {
+      "path": "base",
+      "ref": "${{ github.event.pull_request.base.sha }}"
+     }
+    },
+    {
+     "id": "src",
+     "name": "Select the verdict source (base selector only — never a head script, F1 PR",
+     "run": [
+      "set -euo pipefail",
+      "SEL=base/scripts/merge_blocking_verdict_source.py",
+      "[ -f \"$SEL\" ] || { echo \"::error::base selector missing — refusing to run a head copy\"; exit 1; }",
+      "python3 -I \"$SEL\" --base base --head .",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "if": "steps.src.outputs.source == 'base'",
+     "name": "Self-test the base copy (the judge must pass its own fixtures before it judges)",
+     "run": [
+      "set -euo pipefail",
+      "for t in test_pr_merge_blocking_boxes test_merge_blocking_check; do",
+      "  if [ -f \"$SRC_DIR/scripts/$t.py\" ]; then",
+      "    python3 -I \"$SRC_DIR/scripts/$t.py\"",
+      "  else",
+      "    echo \"::warning::$SRC_DIR/scripts/$t.py absent on the base — base self-test skipped\"",
+      "  fi",
+      "done",
+      ""
+     ]
+    },
+    {
+     "name": "Require PyYAML (H3, PR",
+     "run": [
+      "python3 -I -c 'import yaml' || { echo \"::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows\"; exit 1; }",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "GH_TOKEN": "${{ github.token }}",
+      "PR": "${{ github.event.pull_request.number }}",
+      "REPO": "${{ github.repository }}"
+     },
+     "name": "Fetch the PR body (latest, via API — not the event snapshot)",
+     "run": [
+      "set -euo pipefail",
+      "gh api \"repos/$REPO/pulls/$PR\" --jq '.body // \"\"' > /tmp/body.md",
+      "echo \"body: $(wc -c < /tmp/body.md) bytes for PR #$PR\"",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "GH_TOKEN": "${{ github.token }}",
+      "PR": "${{ github.event.pull_request.number }}",
+      "REPO": "${{ github.repository }}",
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "id": "scope",
+     "name": "Fetch the PR labels and changed files (#835 scope guard; latest, via API)",
+     "run": [
+      "set -euo pipefail",
+      "labels=$(gh api \"repos/$REPO/pulls/$PR\" --jq '[.labels[].name] | join(\",\")')",
+      "echo \"labels=$labels\" >> \"$GITHUB_OUTPUT\"",
+      "# paginated REST (gh pr view --json files caps at 100 files — K10); fail closed on mismatch.",
+      "# One TSV row per changed file: filename + previous_filename (set only on a rename),",
+      "# so a file renamed OUT of a theory path is still seen (F1 on PR #838).",
+      "gh api \"repos/$REPO/pulls/$PR/files?per_page=100\" --paginate \\",
+      "  --jq '.[] | [.filename, (.previous_filename // \"\")] | @tsv' > /tmp/files.tsv",
+      "n_api=$(grep -c . /tmp/files.tsv || true)   # entries, not paths (renames add a path)",
+      "tr '\\t' '\\n' < /tmp/files.tsv | grep -v '^$' > /tmp/changed.txt || true",
+      "n_pr=$(gh api \"repos/$REPO/pulls/$PR\" --jq .changed_files)",
+      "if [ \"$n_pr\" -gt 3000 ]; then",
+      "  echo \"::warning::PR has $n_pr changed files; the files API caps at 3000 — treated as theory-bearing (when in doubt, theory)\"",
+      "  echo \"proofs/__enumeration_incomplete__\" >> /tmp/changed.txt",
+      "elif [ \"$n_api\" != \"$n_pr\" ]; then",
+      "  echo \"::error::changed-file enumeration mismatch (api=$n_api, pr=$n_pr) — failing closed\"; exit 1",
+      "fi",
+      "echo \"labels=[$labels] changed=$n_api\"",
+      "if grep -q -- '--changed-file' \"$SRC_DIR/scripts/merge_blocking_check.py\"; then",
+      "  echo \"supported=1\" >> \"$GITHUB_OUTPUT\"",
+      "else",
+      "  echo \"::warning::judging copy predates the #835 scope guard — scope flags not passed\"",
+      "  echo \"supported=\" >> \"$GITHUB_OUTPUT\"",
+      "fi",
+      ""
+     ]
+    },
+    {
+     "env": {
+      "LABELS": "${{ steps.scope.outputs.labels }}",
+      "SCOPE": "${{ steps.scope.outputs.supported }}",
+      "SRC_DIR": "${{ steps.src.outputs.dir }}"
+     },
+     "name": "Merge-blocking boxes (red iff an unticked box sits in a §2.2 region)",
+     "run": [
+      "python3 -I \"$SRC_DIR/scripts/merge_blocking_check.py\" --body-file /tmp/body.md ${SCOPE:+\"--labels=$LABELS\" --changed-file=/tmp/changed.txt --head-root=.}"
+     ]
+    }
+   ]
+  }
+ },
+ "name": "Merge-blocking boxes",
+ "on": {
+  "pull_request": {
+   "types": [
+    "opened",
+    "edited",
+    "synchronize",
+    "reopened",
+    "labeled",
+    "unlabeled"
+   ]
+  }
+ },
+ "permissions": {
+  "contents": "read",
+  "pull-requests": "read"
+ },
+ "top_level_keys": [
+  "True",
+  "concurrency",
+  "jobs",
+  "name",
+  "permissions"
+ ]
+}
+""")
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     failed = 0
     for t in tests:
         try:
+            n_skip = len(_SKIPPED)
             t()
-            print(f"PASS {t.__name__}")
+            print(f"{'SKIP' if len(_SKIPPED) > n_skip else 'PASS'} {t.__name__}")
         except AssertionError as e:
             failed += 1
             print(f"FAIL {t.__name__}: {e}")
-    print(f"{len(tests) - failed}/{len(tests)} passed")
+    # a skipped test returns normally here; count it apart so CI logs show when
+    # a leg (e.g. the real pre-#875 comparison on a shallow clone) did not run
+    skipped = len(_SKIPPED)
+    print(f"{len(tests) - failed - skipped}/{len(tests)} passed, {skipped} skipped")
+    for why in _SKIPPED:
+        print(f"SKIPPED: {why}")
     sys.exit(1 if failed else 0)
