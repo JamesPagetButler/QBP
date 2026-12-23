@@ -61,6 +61,13 @@
 # housekeeping / plain Tier 1: unchanged here, and the new check is green with a
 # "not required" notice.
 #
+# Isolated interpreter (#875 F1, Red Team on PR #887): every `python3` in a judge
+# job runs with `-I`. The cwd is the HEAD checkout, and `python3 -c` / `-m` put
+# the cwd on sys.path, so a PR adding a top-level `yaml.py` ran head code on the
+# judge runner (it could rewrite base/ before the verdict). `-I` drops the cwd /
+# script dir from sys.path and ignores PYTHON* env vars; the base scripts add
+# their own directory explicitly. Guard: test_875_no_judge_job_runs_head_code.
+#
 # Listed in the notifier's workflow_run list (enforced by #507 §3 drift lint).
 
 name: Merge-blocking boxes
@@ -110,7 +117,7 @@ jobs:
           set -euo pipefail
           SEL=base/scripts/merge_blocking_verdict_source.py
           [ -f "$SEL" ] || { echo "::error::base selector missing — refusing to run a head copy"; exit 1; }
-          python3 "$SEL" --base base --head .
+          python3 -I "$SEL" --base base --head .
       - name: Self-test the base copy (the judge must pass its own fixtures before it judges)
         if: steps.src.outputs.source == 'base'
         env:
@@ -119,7 +126,7 @@ jobs:
           set -euo pipefail
           for t in test_pr_merge_blocking_boxes test_merge_blocking_check; do
             if [ -f "$SRC_DIR/scripts/$t.py" ]; then
-              python3 "$SRC_DIR/scripts/$t.py"
+              python3 -I "$SRC_DIR/scripts/$t.py"
             else
               echo "::warning::$SRC_DIR/scripts/$t.py absent on the base — base self-test skipped"
             fi
@@ -128,7 +135,7 @@ jobs:
         # Without PyYAML the judge would treat EVERY workflow change as lane (fail
         # closed), silently undoing the narrow ruling; fail loudly instead.
         run: |
-          python3 -c 'import yaml' || { echo "::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows"; exit 1; }
+          python3 -I -c 'import yaml' || { echo "::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows"; exit 1; }
       - name: Fetch the PR body (latest, via API — not the event snapshot)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -176,7 +183,7 @@ jobs:
           SRC_DIR: ${{ steps.src.outputs.dir }}
           SCOPE: ${{ steps.scope.outputs.supported }}
           LABELS: ${{ steps.scope.outputs.labels }}
-        run: python3 "$SRC_DIR/scripts/merge_blocking_check.py" --body-file /tmp/body.md ${SCOPE:+"--labels=$LABELS" --changed-file=/tmp/changed.txt --head-root=.}
+        run: python3 -I "$SRC_DIR/scripts/merge_blocking_check.py" --body-file /tmp/body.md ${SCOPE:+"--labels=$LABELS" --changed-file=/tmp/changed.txt --head-root=.}
 
   # #875 AC2: the beekeeper's last tick is its OWN required check, so he sees
   # every other check (Merge-blocking boxes included) green BEFORE he ticks
@@ -203,7 +210,7 @@ jobs:
           set -euo pipefail
           SEL=base/scripts/merge_blocking_verdict_source.py
           [ -f "$SEL" ] || { echo "::error::base selector missing — refusing to run a head copy"; exit 1; }
-          python3 "$SEL" --base base --head .
+          python3 -I "$SEL" --base base --head .
       - name: Self-test the base copy (the judge must pass its own fixtures before it judges)
         if: steps.src.outputs.source == 'base'
         env:
@@ -212,7 +219,7 @@ jobs:
           set -euo pipefail
           for t in test_pr_merge_blocking_boxes test_merge_blocking_check; do
             if [ -f "$SRC_DIR/scripts/$t.py" ]; then
-              python3 "$SRC_DIR/scripts/$t.py"
+              python3 -I "$SRC_DIR/scripts/$t.py"
             else
               echo "::warning::$SRC_DIR/scripts/$t.py absent on the base — base self-test skipped"
             fi
@@ -221,7 +228,7 @@ jobs:
         # Without PyYAML the judge would treat EVERY workflow change as lane (fail
         # closed), silently undoing the narrow ruling; fail loudly instead.
         run: |
-          python3 -c 'import yaml' || { echo "::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows"; exit 1; }
+          python3 -I -c 'import yaml' || { echo "::error::PyYAML missing on the runner — the #835 backstop cannot judge workflows"; exit 1; }
       - name: Fetch the PR body (latest, via API — not the event snapshot)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -275,4 +282,4 @@ jobs:
             echo "::warning::judging copy predates #875 (no --merge-authorized mode) — not judged here; its Merge-blocking boxes still counts the merge-authorized box"
             exit 0
           fi
-          python3 "$SRC_DIR/scripts/merge_blocking_check.py" --merge-authorized --body-file /tmp/body.md ${SCOPE:+"--labels=$LABELS" --changed-file=/tmp/changed.txt --head-root=.}
+          python3 -I "$SRC_DIR/scripts/merge_blocking_check.py" --merge-authorized --body-file /tmp/body.md ${SCOPE:+"--labels=$LABELS" --changed-file=/tmp/changed.txt --head-root=.}

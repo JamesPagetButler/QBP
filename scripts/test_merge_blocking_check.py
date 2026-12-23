@@ -4,6 +4,7 @@
 Run: python3 scripts/test_merge_blocking_check.py   (also pytest-collectable)
 """
 
+import contextlib
 import json
 import os
 import re
@@ -1176,7 +1177,9 @@ def test_r8_h3_verdict_job_requires_pyyaml_before_the_verdict():
     assert len(idx) == 1, steps
     run_ = steps[idx[0]]["run"]
     assert (
-        "python3 -c 'import yaml'" in run_ and "exit 1" in run_ and "::error::" in run_
+        "python3 -I -c 'import yaml'" in run_
+        and "exit 1" in run_
+        and "::error::" in run_
     ), run_
     verdict = [
         i
@@ -1349,7 +1352,7 @@ def test_workflow_runs_the_verdict_from_the_base_checkout():
     assert (
         verdict["run"]
         .strip()
-        .startswith('python3 "$SRC_DIR/scripts/merge_blocking_check.py"')
+        .startswith('python3 -I "$SRC_DIR/scripts/merge_blocking_check.py"')
     ), verdict
     assert verdict["env"]["SRC_DIR"] == "${{ steps.src.outputs.dir }}", verdict
     # no step runs the verdict from a bare head path
@@ -3969,16 +3972,10 @@ def test_875_ac2_mutant_any_ticked_box_suffices_is_killed():
     assert killed, "AC2 mutant (one ticked box hides an unticked one) survived"
 
 
-def test_875_split_blocks_exactly_what_the_one_check_blocked():
-    """Both verdicts green ⇔ the pre-#875 `Merge-blocking boxes` green (the AC1
-    mutant IS the pre-#875 check): the split moves the last tick, it drops nothing.
-    Unscoped runs: the pair is never looser (AC2 fails closed on a missing box)."""
-    old = _mutant(
-        "check",
-        "unticked = [t for t in unticked if not is_merge_authorized_box(t)]",
-        "pass",
-        "pre875",
-    )
+PRE875_SHA = "657d5d1"  # master just before #875 (PR #887's base)
+
+
+def _split_bodies():
     boxes = (
         "",
         "- [ ] Merge authorized (beekeeper; QBP lane)\n",
@@ -3986,30 +3983,210 @@ def test_875_split_blocks_exactly_what_the_one_check_blocked():
         "- [ ] ~~Merge authorized~~ ⊘ pure housekeeping\n",
         "- [x] merge authorized\n- [ ] merge-authorized\n",
         "- [ ] HVR + merge authorized\n",
+        "* [ ] Merge authorized\n",  # `*` list marker
+        "+ [x] Merge authorized\n",  # `+` list marker
+        "1. [ ] Merge authorized\n",  # ordered marker: not a box to either parser
+        # a box after a closer is informational
+        "Informational (non-blocking):\n- [ ] Merge authorized\n",
+        "- [x] Merge authorized\nInformational (non-blocking):\n- [ ] merge authorized\n",
     )
-    hvr = ("", "- [x] Human Visual Review (beekeeper)\n", "- [ ] Human Visual Review\n")
-    scopes = (
-        T2,
-        T3,
-        (HK, ["scripts/x.py"]),
-        (["tier-1-review"], ["docs/x.md"]),
-        (None, None),
+    hvr = (
+        "",
+        "- [x] Human Visual Review (beekeeper)\n",
+        "- [ ] Human Visual Review\n",
+        "* [x] Human Visual Review\n",
     )
-    for b in boxes:
-        for h in hvr:
-            for labels, changed in scopes:
-                body = NO_BK_BOXES + h + b
-                new = (
-                    _inproc(c.check, body, labels, changed) == 0
-                    and _inproc(c.check_merge_authorized, body, labels, changed) == 0
-                )
-                was = _inproc(old, body, labels, changed) == 0
-                if labels is None:
-                    # unscoped (never in CI since #835): the AC2 verdict fails
-                    # closed on a MISSING box, so the pair is only ever stricter
-                    assert was or not new, (body, new, was)
-                else:
-                    assert new == was, (body, labels, changed, new, was)
+    bodies = [NO_BK_BOXES + h + b for b in boxes for h in hvr]
+    # two §2.2 regions (label + sentinel), the beekeeper's boxes in the second
+    for ma in (" ", "x"):
+        bodies.append(
+            "Sign-off required (merge-blocking):\n- [x] Red Team review\n\n"
+            "## Notes\nprose\n\n<!-- merge-blocking -->\n"
+            "- [x] Human Visual Review (beekeeper)\n"
+            f"- [{ma}] Merge authorized (beekeeper; QBP lane)\n<!-- /merge-blocking -->\n"
+        )
+    return bodies
+
+
+SPLIT_SCOPES = (
+    T2,
+    T3,
+    (HK, ["scripts/x.py"]),
+    (["tier-1-review"], ["docs/x.md"]),
+    (None, None),
+)
+
+
+@contextlib.contextmanager
+def _memo_lane(*globs):
+    """Memoise each judge's own `touches_lane` per changed-file list (the lane
+    derivation reads the repo; the inputs here never change), then restore it.
+    Each judge keeps its OWN derivation (old tree vs new tree)."""
+    reals = [g["touches_lane"] for g in globs]
+
+    def cached(real):
+        cache = {}
+
+        def f(changed, *a, **k):
+            key = tuple(changed)
+            if key not in cache:
+                cache[key] = real(changed, *a, **k)
+            return cache[key]
+
+        return f
+
+    for g, real in zip(globs, reals):
+        g["touches_lane"] = cached(real)
+    try:
+        yield
+    finally:
+        for g, real in zip(globs, reals):
+            g["touches_lane"] = real
+
+
+def _split_equivalence_holds(old_check):
+    with _memo_lane(c.__dict__, old_check.__globals__):
+        _split_equivalence_rows(old_check)
+
+
+def _split_equivalence_rows(old_check):
+    for body in _split_bodies():
+        for labels, changed in SPLIT_SCOPES:
+            new = (
+                _inproc(c.check, body, labels, changed) == 0
+                and _inproc(c.check_merge_authorized, body, labels, changed) == 0
+            )
+            was = _inproc(old_check, body, labels, changed) == 0
+            if labels is None:
+                # unscoped (never in CI since #835): the AC2 verdict fails
+                # closed on a MISSING box, so the pair is only ever stricter
+                assert was or not new, (body, new, was)
+            else:
+                assert new == was, (body, labels, changed, new, was)
+
+
+def test_875_split_blocks_exactly_what_the_one_check_blocked():
+    """Both verdicts green ⇔ the pre-#875 `Merge-blocking boxes` green, with the
+    AC1 mutant standing in for the pre-#875 check (runs everywhere, CI included).
+    The split moves the last tick, it drops nothing.  Unscoped runs: the pair is
+    never looser (AC2 fails closed on a missing box)."""
+    old = _mutant(
+        "check",
+        "unticked = [t for t in unticked if not is_merge_authorized_box(t)]",
+        "pass",
+        "pre875",
+    )
+    _split_equivalence_holds(old)
+
+
+def _skip(reason):
+    """pytest skip under pytest; under the plain-script runner (the judge's
+    self-test) print SKIP and let the caller return."""
+    if "pytest" in sys.modules:
+        sys.modules["pytest"].skip(reason)
+    print(f"SKIP: {reason}")
+
+
+def _load_pre875_check(tmp):
+    """`check` from the REAL pre-#875 tree (git archive of PRE875_SHA: scripts,
+    workflows, lane docs) loaded in isolation, or None when history is absent
+    (a shallow CI checkout)."""
+    import importlib.util
+    import tarfile
+    import io
+
+    r = subprocess.run(
+        [
+            "git",
+            "-C",
+            REPO,
+            "archive",
+            "--format=tar",
+            PRE875_SHA,
+            "scripts",
+            ".github",
+            "docs/workflows",
+        ],
+        capture_output=True,
+    )
+    if r.returncode != 0:
+        return None
+    with tarfile.open(fileobj=io.BytesIO(r.stdout)) as tf:
+        tf.extractall(tmp)
+    sdir = os.path.join(tmp, "scripts")
+    saved = {k: sys.modules.get(k) for k in ("pr_merge_blocking_boxes",)}
+    saved_path = list(sys.path)
+    try:
+        mods = {}
+        for name in ("pr_merge_blocking_boxes", "merge_blocking_check"):
+            spec = importlib.util.spec_from_file_location(
+                name if name == "pr_merge_blocking_boxes" else "mbc_pre875",
+                os.path.join(sdir, name + ".py"),
+            )
+            mod = importlib.util.module_from_spec(spec)
+            if name == "pr_merge_blocking_boxes":
+                sys.modules[name] = mod  # the old check imports the OLD parser
+            spec.loader.exec_module(mod)
+            mods[name] = mod
+        old = mods["merge_blocking_check"]
+        assert not hasattr(old, "check_merge_authorized"), "not the pre-#875 code"
+        assert old.REPO_ROOT == os.path.realpath(tmp) or old.REPO_ROOT == tmp
+        return old.check
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+        sys.path[:] = saved_path
+
+
+def test_875_f5_split_matches_the_real_pre875_code():
+    """F5 (Red Team, PR #887): the same equivalence against the REAL pre-#875
+    check (`git archive 657d5d1`), not a mutant of the new one."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        old = _load_pre875_check(tmp)
+        if old is None:
+            _skip(f"pre-#875 commit {PRE875_SHA} not in this clone (shallow checkout)")
+            return
+        _split_equivalence_holds(old)
+        # and the mutant really is the pre-#875 check on every row (scoped)
+        mut = _mutant(
+            "check",
+            "unticked = [t for t in unticked if not is_merge_authorized_box(t)]",
+            "pass",
+            "pre875b",
+        )
+        with _memo_lane(old.__globals__, mut.__globals__, c.__dict__):
+            for body in _split_bodies():
+                for labels, changed in SPLIT_SCOPES:
+                    assert _inproc(old, body, labels, changed) == _inproc(
+                        mut, body, labels, changed
+                    ), (body, labels)
+
+
+def test_875_f5_mutant_equivalence_catches_a_dropped_box():
+    """The equivalence is not vacuous: a 'new' pair that never asks for the
+    merge-authorized tick (AC2 always green) must break it."""
+    real = c.check_merge_authorized
+    c.check_merge_authorized = lambda *a, **k: 0
+    try:
+        old = _mutant(
+            "check",
+            "unticked = [t for t in unticked if not is_merge_authorized_box(t)]",
+            "pass",
+            "pre875c",
+        )
+        try:
+            _split_equivalence_holds(old)
+            killed = False
+        except AssertionError:
+            killed = True
+    finally:
+        c.check_merge_authorized = real
+    assert killed, "mutant (AC2 always green) survived the equivalence"
 
 
 def _judge_jobs():
@@ -4032,7 +4209,7 @@ def test_875_ac2_job_wiring_reads_the_judge_from_base():
     verdict = steps[-1]
     assert verdict["env"]["SRC_DIR"] == "${{ steps.src.outputs.dir }}", verdict
     assert (
-        'python3 "$SRC_DIR/scripts/merge_blocking_check.py" --merge-authorized '
+        'python3 -I "$SRC_DIR/scripts/merge_blocking_check.py" --merge-authorized '
         '--body-file /tmp/body.md ${SCOPE:+"--labels=$LABELS" '
         "--changed-file=/tmp/changed.txt --head-root=.}" in verdict["run"]
     ), verdict["run"]
@@ -4051,17 +4228,84 @@ def test_875_ac2_job_wiring_reads_the_judge_from_base():
     ]
 
 
-def test_875_no_judge_job_runs_head_code():
-    jobs, judges = _judge_jobs()
+_PY_CALL_RE = re.compile(r"(?<![\w./-])python[0-9.]*(?![\w.-])((?:[ \t]+\S+){0,2})")
+_JUDGE_TARGETS = ('"$SRC_DIR/', "$SRC_DIR/", '"$SEL"', "$SEL", "base/")
+# head-relative imports / exec other than a python call: env-driven import paths,
+# installs, sourcing scripts, moving the cwd
+_HEAD_EXEC_RE = re.compile(
+    r"PYTHON(?:PATH|HOME|STARTUP|USERBASE)|\bpip[0-9.]*\b"
+    r"|(?:^|[;&|(]|\bthen|\bdo)[ \t]*(?:source|\.)[ \t]+\S"  # sourcing a script
+    r"|\b(?:cd|pushd)\s",
+    re.M,
+)
+
+
+def _judge_head_code_violations(jobs, judges):
+    """(job, problem) for every judge-job step that could run HEAD code (#875 F1).
+
+    Every python call must start `python3 -I` (isolated: neither the cwd — the head
+    checkout — nor the script dir on sys.path, PYTHON* env ignored), then either
+    `-c` or a judge-side target ($SRC_DIR / the base selector / base/).  No `-m`,
+    no other flag first, and no PYTHONPATH / pip / source / cd anywhere in the job.
+    """
+    bad = []
     for jid in judges:
         for st in jobs[jid]["steps"]:
             run_ = st.get("run", "")
-            for m in re.finditer(r"python3\s+(\S+)", run_):
-                target = m.group(1).strip('"')
-                assert target.startswith(
-                    ("$SRC_DIR/", "base/", '"$SEL"', "$SEL", "-")
-                ), (jid, target)
-            assert "python3 scripts/" not in run_, (jid, st)
+            for m in _PY_CALL_RE.finditer(run_):
+                args = m.group(1).split()
+                if not args or args[0] != "-I":
+                    bad.append((jid, f"python call without -I: {m.group(0).strip()}"))
+                    continue
+                nxt = args[1] if len(args) > 1 else ""
+                if not (nxt == "-c" or nxt.startswith(_JUDGE_TARGETS)):
+                    bad.append(
+                        (jid, f"python target not judge-side: {m.group(0).strip()}")
+                    )
+            if _HEAD_EXEC_RE.search(run_):
+                bad.append((jid, f"head-relative exec/import form in: {run_[:80]!r}"))
+            for k in st.get("env", {}) or {}:
+                if str(k).upper().startswith("PYTHON"):
+                    bad.append((jid, f"env {k}"))
+        for k in jobs[jid].get("env", {}) or {}:
+            if str(k).upper().startswith("PYTHON"):
+                bad.append((jid, f"job env {k}"))
+    return bad
+
+
+def test_875_no_judge_job_runs_head_code():
+    jobs, judges = _judge_jobs()
+    assert _judge_head_code_violations(jobs, judges) == []
+    # not vacuous: both judge jobs call python, all of them isolated
+    for jid in judges:
+        runs = " ".join(st.get("run", "") for st in jobs[jid]["steps"])
+        assert runs.count("python3 -I ") >= 4, (jid, runs.count("python3 -I "))
+
+
+def test_875_f1_mutant_pre_fix_pyyaml_step_is_killed():
+    """The pre-fix step `python3 -c 'import yaml'` (cwd = head checkout, so a PR's
+    top-level yaml.py would run on the judge runner) must be rejected."""
+    import copy
+
+    jobs, judges = _judge_jobs()
+    for jid in judges:
+        for old, new in (
+            ("python3 -I -c 'import yaml'", "python3 -c 'import yaml'"),
+            (
+                'python3 -I "$SRC_DIR/scripts/merge_blocking_check.py"',
+                'python3 "$SRC_DIR/scripts/merge_blocking_check.py"',
+            ),
+            ('python3 -I "$SEL"', "python3 -I -m merge_blocking_verdict_source"),
+            ("set -euo pipefail", "set -euo pipefail; export PYTHONPATH=."),
+        ):
+            mut = copy.deepcopy(jobs)
+            hit = False
+            for st in mut[jid]["steps"]:
+                if old in st.get("run", ""):
+                    st["run"] = st["run"].replace(old, new)
+                    hit = True
+            assert hit, (jid, old)
+            assert _judge_head_code_violations(mut, judges), (jid, new)
 
 
 if __name__ == "__main__":
