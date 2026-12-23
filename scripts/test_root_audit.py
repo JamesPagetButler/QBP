@@ -860,3 +860,120 @@ def test_grade_shows_in_the_summary_line_and_report(tmp_path, capsys):
     assert ra.ALGEBRA_GROUNDED_LABEL in text and "`PRED-alg`" in text
     assert "status` on a non-numeric REF/EXT record is informational" in text
     assert rc == 0, out  # every gated dangling owner in the fixture is registered
+
+
+# ---- issue #656 section C: the gate half of the per-kind ruling ------------------------------
+# qbp-oppenheimer's ruling (issuecomment-7317538844): INSIGHT, OBS, COMP, CONSTRAINT and QBP-POS
+# are CLAIMS, so they are gated like DERIV-/PRED-. Open-state kinds (CONJ, FLAG, HYP, OPEN) and
+# KILLED stay report-only. Spellings are the ledger's own id prefixes.
+
+NEW_CLAIM_PREFIXES = ("INSIGHT-", "OBS-", "COMP-", "CONSTRAINT-", "QBP-POS-")
+UNGATED_PREFIXES = ("CONJ-", "FLAG-", "HYP-", "OPEN-", "KILLED-")
+_DANGLER = dict(id="FLAG-dangler", status="coherent", prediction_chain=[])
+
+
+def _claim_cases(prefix):
+    """(label, ledger) per chain shape: an empty chain, and a chain whose only step dangles."""
+    owner = f"{prefix}x"
+    return owner, [
+        ("empty", _chain_ledger(owner, [])),
+        ("dangling", _chain_ledger(owner, ["FLAG-dangler"], _DANGLER)),
+    ]
+
+
+def _reg(owner):
+    return {
+        owner: {
+            "id": owner,
+            "kind": "dangling-derived-chain",
+            "issue": "https://github.com/JamesPagetButler/QBP/issues/656",
+        }
+    }
+
+
+def test_gated_set_is_exactly_the_ruling():
+    assert set(ra.GATED_CHAIN_PREFIXES) == {"DERIV-", "PRED-", *NEW_CLAIM_PREFIXES}
+    assert not any(p.startswith(ra.GATED_CHAIN_PREFIXES) for p in UNGATED_PREFIXES)
+
+
+def test_new_claim_kinds_fail_unregistered_and_pass_registered():
+    for prefix in NEW_CLAIM_PREFIXES:
+        owner, cases = _claim_cases(prefix)
+        for label, led in cases:
+            bad = ra.audit(led, {}, {}, [])
+            assert bad["gated_owner"](owner), (prefix, label)
+            assert any(
+                f.startswith(f"CHAIN DANGLING {owner}:") for f in bad["failures"]
+            ), (prefix, label, bad["failures"])
+            assert prefix.rstrip("-") not in bad["ungated_dangling"], (prefix, label)
+            assert prefix.split("-")[0] not in bad["ungated_dangling"], (prefix, label)
+            good = ra.audit(led, {}, _reg(owner), [])
+            assert good["failures"] == [], (prefix, label, good["failures"])
+
+
+def test_new_claim_kind_that_grounds_needs_no_register():
+    proof = dict(
+        id="PROOF-ok", status="coherent", proof_state="verified", prediction_chain=[]
+    )
+    for prefix in NEW_CLAIM_PREFIXES:
+        owner = f"{prefix}x"
+        res = ra.audit(_chain_ledger(owner, ["PROOF-ok"], proof), {}, {}, [])
+        assert owner not in res["dangling"] and res["failures"] == [], prefix
+        # a register entry for a grounded owner is stale (shrink-only)
+        stale = ra.audit(_chain_ledger(owner, ["PROOF-ok"], proof), {}, _reg(owner), [])
+        assert any(
+            f.startswith(f"STALE REGISTER chain_debt {owner}")
+            for f in stale["failures"]
+        )
+
+
+def test_open_state_and_killed_kinds_stay_report_only():
+    for prefix in UNGATED_PREFIXES:
+        owner = f"{prefix}x"
+        led = _chain_ledger(owner, [])
+        if prefix == "KILLED-":
+            led["anchors"][0]["status"] = "killed"
+        res = ra.audit(led, {}, {}, [])
+        assert not res["gated_owner"](owner), prefix
+        assert res["failures"] == [], (prefix, res["failures"])
+        if prefix != "KILLED-":  # a live open-state owner is enumerated as report-only
+            assert owner in res["dangling"]
+            assert res["ungated_dangling"] == {prefix.rstrip("-"): 1}, prefix
+
+
+def test_dead_new_claim_kind_is_not_gated():
+    """A killed INSIGHT/OBS/… has no live derivation obligation, the same as a dead PRED."""
+    for prefix in NEW_CLAIM_PREFIXES:
+        owner = f"{prefix}x"
+        led = _chain_ledger(owner, [])
+        led["anchors"][0]["status"] = "killed"
+        res = ra.audit(led, {}, {}, [])
+        assert not res["gated_owner"](owner) and res["failures"] == [], prefix
+
+
+def test_dropping_each_new_claim_prefix_is_killed():
+    """Mutant per prefix: remove it from GATED_CHAIN_PREFIXES in the real source. The
+    unregistered empty-chain owner of that kind then passes silently: the mutant is KILLED
+    because this assertion sees the failure disappear."""
+    for prefix in NEW_CLAIM_PREFIXES:
+        mutant = _load_mutant((f'    "{prefix}",\n', ""))
+        assert prefix not in mutant.GATED_CHAIN_PREFIXES
+        owner = f"{prefix}x"
+        led = _chain_ledger(owner, [])
+        real = ra.audit(led, {}, {}, [])
+        mres = mutant.audit(led, {}, {}, [])
+        assert any(f.startswith(f"CHAIN DANGLING {owner}") for f in real["failures"])
+        assert mres["failures"] == [], (prefix, mres["failures"])  # gate lost: KILLED
+
+
+def test_report_lists_new_claim_kinds_as_gated(tmp_path):
+    led = _chain_ledger("INSIGHT-x", [])
+    res = ra.audit(led, {}, _reg("INSIGHT-x"), [])
+    res["kill_routes"] = None
+    rep = tmp_path / "r.md"
+    ra.write_report(res, str(rep), "l.json", "r.json")
+    text = rep.read_text()
+    gated_hdr = next(l for l in text.splitlines() if l.startswith("### Dangling gated"))
+    for prefix in NEW_CLAIM_PREFIXES:
+        assert f"{prefix}*" in gated_hdr, gated_hdr
+    assert "- `INSIGHT-x`" in text.split("### Dangling gated")[1].split("### Cycles")[0]
