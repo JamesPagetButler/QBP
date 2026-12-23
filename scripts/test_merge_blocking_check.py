@@ -4340,7 +4340,27 @@ JUDGE_CHECKOUT = "actions/checkout@v4"
 # R3-1/R3-2 (Red Team round 3, PR #887): the exact step env keys and checkout
 # shapes the judge jobs use today (checked against the workflow), and run-text
 # markers that hand the runner's environment to later steps.
-JUDGE_ENV_KEYS = frozenset({"GH_TOKEN", "PR", "REPO", "SRC_DIR", "SCOPE", "LABELS"})
+# R4-1 (Red Team round 4): the env VALUES are structural too — each key has one
+# fixed expression in both judge jobs today (checked against the workflow), and
+# e.g. `SRC_DIR: .` on the verdict step would make the HEAD copy the judge.
+JUDGE_ENV = {
+    "GH_TOKEN": "${{ github.token }}",
+    "PR": "${{ github.event.pull_request.number }}",
+    "REPO": "${{ github.repository }}",
+    "SRC_DIR": "${{ steps.src.outputs.dir }}",
+    "SCOPE": "${{ steps.scope.outputs.supported }}",
+    "LABELS": "${{ steps.scope.outputs.labels }}",
+}
+JUDGE_ENV_KEYS = frozenset(JUDGE_ENV)
+# R4-1: the base-selector step (`id: src`) run, exactly — its `--base base` is
+# what keeps the judge on the base checkout.
+JUDGE_SELECTOR_RUN = (
+    "set -euo pipefail\n"
+    "SEL=base/scripts/merge_blocking_verdict_source.py\n"
+    '[ -f "$SEL" ] || { echo "::error::base selector missing — refusing to run a head '
+    'copy"; exit 1; }\n'
+    'python3 -I "$SEL" --base base --head .\n'
+)
 JUDGE_BASE_WITH = {"path": "base", "ref": "${{ github.event.pull_request.base.sha }}"}
 JUDGE_RUN_MARKERS_RE = re.compile(r"GITHUB_ENV|GITHUB_PATH|BASH_ENV|LD_")
 JUDGE_VERDICT_CALL = {
@@ -4390,7 +4410,8 @@ def _judge_pin_violations(wf=None):
         any judge-job edit shows up as a JUDGE_PIN diff for the reviewer.
       * The structural allowlist holds even after a blind pin regeneration: job
         and step keys, `uses:` (checkout only), the two checkouts' exact shapes,
-        step env keys, workflow/job-level env/defaults, the named run-text
+        step env keys AND values (R4-1), the exact selector run, workflow/job-level
+        env/defaults, the named run-text
         markers (GITHUB_ENV / GITHUB_PATH / BASH_ENV / LD_) and the verdict step
         (no `if:`, the isolated judge call).  It cannot judge free `run:` text —
         that is the reviewer's job when the pin changes."""
@@ -4415,6 +4436,20 @@ def _judge_pin_violations(wf=None):
                 problems.append(
                     f"{jid} step {i}: uses {st['uses']!r} (only {JUDGE_CHECKOUT})"
                 )
+            for k, v in (
+                (st.get("env") or {}).items() if isinstance(st.get("env"), dict) else ()
+            ):
+                if k in JUDGE_ENV and v != JUDGE_ENV[k]:
+                    problems.append(
+                        f"{jid} step {i}: env {k}={v!r} (only {JUDGE_ENV[k]!r})"
+                    )
+            if st.get("id") == "src":
+                sel = st.get("run")
+                sel = "\n".join(sel) if isinstance(sel, list) else str(sel or "")
+                if sel != JUDGE_SELECTOR_RUN:
+                    problems.append(
+                        f"{jid} step {i}: selector run differs from JUDGE_SELECTOR_RUN"
+                    )
             env_extra = set(st.get("env") or {}) - JUDGE_ENV_KEYS
             if env_extra or not isinstance(st.get("env") or {}, dict):
                 problems.append(
@@ -4430,6 +4465,8 @@ def _judge_pin_violations(wf=None):
             if mk:
                 problems.append(f"{jid} step {i}: run text names {sorted(set(mk))}")
         steps = job.get("steps") or []
+        if [st.get("id") for st in steps].count("src") != 1:
+            problems.append(f"{jid}: exactly one `id: src` selector step required")
         checkouts = [i for i, st in enumerate(steps) if "uses" in st]
         if checkouts != [0, 1]:
             problems.append(
@@ -4588,6 +4625,37 @@ def _n1_mutants():
                 ),
             ),
             ("verdict if: false", lambda st: st[-1].__setitem__("if", "false")),
+            # R4-1 (Red Team round 4)
+            (
+                "verdict env SRC_DIR: .",
+                lambda st: st[-1]["env"].__setitem__("SRC_DIR", "."),
+            ),
+            (
+                "GH_TOKEN swapped",
+                lambda st: [
+                    e["env"].__setitem__("GH_TOKEN", "${{ secrets.EVIL }}")
+                    for e in st
+                    if "GH_TOKEN" in (e.get("env") or {})
+                ],
+            ),
+            (
+                "selector run --base .",
+                lambda st: [
+                    e.__setitem__("run", e["run"].replace("--base base", "--base ."))
+                    for e in st
+                    if e.get("id") == "src"
+                ],
+            ),
+            (
+                "selector id renamed",
+                lambda st: [
+                    e.__setitem__("id", "src2") for e in st if e.get("id") == "src"
+                ],
+            ),
+            (
+                "LABELS value swapped",
+                lambda st: st[-1]["env"].__setitem__("LABELS", "housekeeping"),
+            ),
             ("verdict run: exit 0", lambda st: st[-1].__setitem__("run", "exit 0")),
             (
                 "third checkout of attacker repo",
@@ -4640,7 +4708,8 @@ def test_875_n1_structural_allowlist_alone_catches_new_keys_and_actions():
     reviewer waved the diff through), the structural layer alone must still catch
     every mutant marked structural: foreign actions, shell / working-directory /
     continue-on-error keys, job/workflow env and defaults, step env beyond the
-    six keys, any change to the two checkouts' shapes, GITHUB_ENV / GITHUB_PATH /
+    six keys or with any value other than its fixed expression (R4-1), the
+    selector run (exact), any change to the two checkouts' shapes, GITHUB_ENV / GITHUB_PATH /
     BASH_ENV / LD_ in run text, and a verdict step with `if:` or without the
     isolated judge call.  It cannot judge free `run:` text (marked False)."""
     global JUDGE_PIN
@@ -4666,6 +4735,9 @@ def test_875_n1_structural_allowlist_alone_catches_new_keys_and_actions():
             "run writes $GITHUB_ENV",
             "verdict if: false",
             "verdict run: exit 0",
+            "verdict env SRC_DIR: .",
+            "GH_TOKEN swapped",
+            "selector run --base .",
         ):
             assert f"{jid}/R3 {name}" in caught, (jid, name)
         assert any("'env': {'BASH_ENV'" in x and jid in x for x in caught), jid
