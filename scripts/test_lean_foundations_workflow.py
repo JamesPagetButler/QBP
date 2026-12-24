@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WORKFLOW = os.path.join(HERE, "..", ".github", "workflows", "lean-foundations.yml")
 
 NON_PR_EVENTS = ("push", "schedule", "workflow_dispatch")
-GATED_JOBS = ("foundations-standard", "lake-build", "axiom-audit")
+GATED_JOBS = ("foundations-standard", "build-exec-gate", "lake-build", "axiom-audit")
 FAIL_CLOSED_IF = (
     "${{ !cancelled() && (needs.changes.result != 'success' || "
     "needs.changes.outputs.lean == 'true') }}"
@@ -228,6 +228,10 @@ def test_gated_jobs_keep_fail_closed_pattern():
         jobs["axiom-audit"]["name"] == "lake build (zero errors)"
     ), "required check name changed"
     assert "lake-build" in jobs["axiom-audit"]["needs"]
+    # QBP#836: lake build (which runs project code) may start only after the source gate
+    assert "build-exec-gate" in jobs["lake-build"]["needs"]
+    first = jobs["lake-build"]["steps"][0]
+    assert "build-exec-gate.result" in first["run"] and '!= "success"' in first["run"]
 
 
 def _report_job():

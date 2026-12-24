@@ -314,9 +314,9 @@ theorem full_chain_consistent : checkFullChainSummary = true := by
 -- SECTION 6: EVAL CHECKS
 -- ═══════════════════════════════════════════════════════════
 
-#eval checkSlaterBi            -- expect: true
-#eval checkSlaterSe            -- expect: true
-#eval checkBiScreening         -- expect: true
-#eval checkSeScreening         -- expect: true
-#eval checkBandInversion       -- expect: true
-#eval checkFullChainSummary    -- expect: true
+-- (#836: build-time `#eval checkSlaterBi` removed from this default-target module; kernel-checked by `slater_bi_correct`)
+-- (#836: build-time `#eval checkSlaterSe` removed from this default-target module; kernel-checked by `slater_se_correct`)
+-- (#836: build-time `#eval checkBiScreening` removed from this default-target module; kernel-checked by `bi_screening_valid`)
+-- (#836: build-time `#eval checkSeScreening` removed from this default-target module; kernel-checked by `se_screening_valid`)
+-- (#836: build-time `#eval checkBandInversion` removed from this default-target module; kernel-checked by `band_inversion_satisfied`)
+-- (#836: build-time `#eval checkFullChainSummary` removed from this default-target module; kernel-checked by `full_chain_consistent`)

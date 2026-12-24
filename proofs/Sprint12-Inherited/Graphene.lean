@@ -439,14 +439,14 @@ theorem mott_from_hessian : checkMottStructure = true := by
 -- SECTION 9: EVAL CHECKS
 -- ═══════════════════════════════════════════════════════════
 
-#eval checkCyclicProduct        -- expect: true
-#eval checkAntiCyclicProduct    -- expect: true
-#eval checkZ3Z2Structure        -- expect: true
-#eval checkC2zSquare            -- expect: true
-#eval checkC2zAction            -- expect: true
-#eval checkC2zTSquare           -- expect: true
-#eval checkProtectionType       -- expect: true
-#eval checkHelicity             -- expect: true
-#eval checkMoireHelicity        -- expect: true
-#eval checkAlphaObservation     -- expect: true
-#eval checkMottStructure        -- expect: true
+-- (#836: build-time `#eval checkCyclicProduct` removed from this default-target module; kernel-checked by `honeycomb_z3_cyclic`)
+-- (#836: build-time `#eval checkAntiCyclicProduct` removed from this default-target module; kernel-checked by `honeycomb_chirality`)
+-- (#836: build-time `#eval checkZ3Z2Structure` removed from this default-target module; kernel-checked by `graphene_z3z2`)
+-- (#836: build-time `#eval checkC2zSquare` removed from this default-target module; kernel-checked by `c2z_square_minus_one`)
+-- (#836: build-time `#eval checkC2zAction` removed from this default-target module; kernel-checked by `c2z_reverses_momentum`)
+-- (#836: build-time `#eval checkC2zTSquare` removed from this default-target module; kernel-checked by `c2zt_square_plus_one`)
+-- (#836: build-time `#eval checkProtectionType` removed from this default-target module; kernel-checked by `protection_type_differs`)
+-- (#836: build-time `#eval checkHelicity` removed from this default-target module; kernel-checked by `dirac_helicity`)
+-- (#836: build-time `#eval checkMoireHelicity` removed from this default-target module; kernel-checked by `moire_fragile_topology`)
+-- (#836: build-time `#eval checkAlphaObservation` removed from this default-target module; kernel-checked by `alpha_near_inv_sqrt3`)
+-- (#836: build-time `#eval checkMottStructure` removed from this default-target module; kernel-checked by `mott_from_hessian`)

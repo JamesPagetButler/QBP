@@ -34,6 +34,14 @@ lean_lib «QBPSprint12» where
   srcDir := "Sprint12-Inherited"
   roots := #[`Bi2Se3, `Crystallisation, `Elements, `Graphene, `Kitaev, `Quaternion, `Sedenion, `SedenionHessianTraceSq]
 
+-- #836: demos that used to be build-time `#eval`s inside default-target modules. NOT a default
+-- target (no @[default_target]): the CI gate builds none of it, no default-target module may import
+-- it (the build-execution gate refuses that), and nothing in it is evidence. If CI builds it at all,
+-- it is a separate, non-gating, informational job with its own workspace (no shared oleans).
+lean_lib «QBPDemos» where
+  srcDir := "QBPDemos"
+  roots := #[`Sprint12Demos, `LeftMulDetDemo]
+
 -- Phase 4d: Float oracle executable for differential testing.
 -- @[default_target] (#646): CI runs bare `lake build`, which compiles only the
 -- default targets. Without this, the oracle corpus (Main + FloatCompute) was
